@@ -37,7 +37,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build KuroCat NSIS installer
+      - name: Build ScreenShade NSIS installer
         run: npm run tauri:build -- --bundles nsis
 
       - name: Upload Windows installer
