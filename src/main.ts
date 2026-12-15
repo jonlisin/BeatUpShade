@@ -29,10 +29,10 @@ type TargetWindow = {
 };
 
 const defaults: Settings = {
-  height: 220,
-  width: 150,
+  height: 200,
+  width: 200,
   opacity: 100,
-  position: 50,
+  position: 69,
   color: "#e7a74f",
   image: null,
   presets: Array.from({ length: 10 }, (_, index) => ({
