@@ -16,7 +16,7 @@
         <div class="brand-mark">▰</div>
         <div>
           <h1>屏幕挡板</h1>
-          <p>轻量桌面遮挡与屏幕标尺</p>
+          <p>实时跟随窗口的左右对称遮罩</p>
         </div>
         <span class="window-badge">Windows 桌面工具</span>
       </header>
@@ -30,6 +30,19 @@
             </div>
             <span class="live-indicator"><i></i> 就绪</span>
           </div>
+          <section class="card target-card">
+            <div class="card-heading">
+              <div>
+                <span class="eyebrow">跟随目标</span>
+                <h3>选择目标窗口</h3>
+              </div>
+              <button class="button button-light refresh-button" id="refresh-windows" type="button">刷新</button>
+            </div>
+            <select id="target-window" aria-label="选择目标窗口">
+              <option value="">选择目标窗口…</option>
+            </select>
+            <p class="target-hint">启动时会优先识别 audition.exe；遮罩会实时贴合所选窗口边缘。</p>
+          </section>
           <div class="action-grid">
             <button class="button button-primary" id="show-shade"><span>▰</span>显示挡板</button>
             <button class="button button-light" id="hide-shade">隐藏挡板 <kbd>Esc</kbd></button>
@@ -41,22 +54,32 @@
             <div class="card-heading">
               <div>
                 <span class="eyebrow">挡板外观</span>
-                <h3>微调挡板</h3>
+                <h3>左右对称遮罩</h3>
               </div>
-              <span class="value-chip"><span id="height-value"></span></span>
+              <span class="value-chip">宽 <span id="width-value"></span></span>
             </div>
-            <label class="control-label" for="position">挡板位置</label>
+            <label class="control-label" for="position">遮罩垂直位置</label>
             <div class="position-value" id="position-value"></div>
             <input id="position" type="range" min="5" max="95" step="1" />
             <div class="range-labels"><span>顶部</span><span>底部</span></div>
             <div class="height-control">
-              <label class="control-label" for="height">挡板高度</label>
-              <input id="height" type="range" min="40" max="500" step="10" />
+              <label class="control-label" for="height">遮罩高度 <span class="position-value" id="height-value"></span></label>
+              <input id="height" type="range" min="40" max="1000" step="10" />
+              <div class="range-labels"><span>窄</span><span>宽</span></div>
+            </div>
+            <div class="height-control">
+              <label class="control-label" for="width">左右遮罩宽度（对称）</label>
+              <input id="width" type="range" min="20" max="800" step="10" />
               <div class="range-labels"><span>窄</span><span>宽</span></div>
             </div>
             <div class="setting-row">
-              <label class="control-label" for="band-color">挡板强调色</label>
-              <input id="band-color" type="color" aria-label="选择挡板颜色" />
+              <label class="control-label" for="band-color">遮罩颜色</label>
+              <input id="band-color" type="color" aria-label="选择遮罩颜色" />
+            </div>
+            <div class="setting-row image-setting">
+              <label class="control-label" for="mask-image">背景图片（PNG / SVG / JPEG / WebP / GIF / BMP）</label>
+              <input id="mask-image" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/bmp" />
+              <button class="button button-light" id="clear-image" type="button">移除图片</button>
             </div>
             <div class="toggle-list">
               <label class="toggle-row"><span><strong>显示刻度</strong><small>在挡板中央显示细刻度线</small></span><input id="ruler-enabled" type="checkbox" /></label>
@@ -84,11 +107,14 @@
                 <span>专注工作</span>
                 <span>清晰视野，不受干扰</span>
               </div>
-              <div class="preview-band">
-                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <div class="preview-mask preview-mask-left">
+                <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="preview-mask preview-mask-right">
+                <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i></div>
               </div>
             </div>
-            <p class="preview-hint">使用上方滑杆或全局快捷键 ↑ / ↓ 调整挡板尺寸</p>
+            <p class="preview-hint">两侧遮罩始终对称并贴合目标窗口边缘，可独立调节高度与宽度。</p>
           </section>
         </aside>
       </div>
@@ -96,13 +122,13 @@
       <footer class="app-footer"><span>SCREEN SHADE <b>0.1.0</b></span><span>设置仅保存在本机</span></footer>
     </main>
 
-    <main class="screen-overlay" aria-label="屏幕挡板">
-      <div class="shade-panel shade-panel-top"></div>
-      <div class="shade-band" id="shade-band">
-        <div class="band-handle"><span></span><span></span><span></span></div>
-        <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <main class="screen-overlay" aria-label="左右对称遮罩">
+      <div class="shade-mask shade-mask-left">
+        <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
-      <div class="shade-panel shade-panel-bottom"></div>
+      <div class="shade-mask shade-mask-right">
+        <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
     </main>
   </body>
 </html>
