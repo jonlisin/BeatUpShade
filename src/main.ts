@@ -33,7 +33,7 @@ const defaults: Settings = {
   width: 200,
   opacity: 100,
   position: 69,
-  color: "#e7a74f",
+  color: "#08090b",
   image: null,
   presets: Array.from({ length: 10 }, (_, index) => ({
     name: `预设${index + 1}`,
