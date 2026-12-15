@@ -5,12 +5,19 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 type Settings = {
   height: number;
   width: number;
+  opacity: number;
   position: number;
   color: string;
   image: string | null;
+  presets: WidthPreset[];
   ruler: boolean;
   locked: boolean;
   shortcutsEnabled: boolean;
+};
+
+type WidthPreset = {
+  name: string;
+  width: number;
 };
 
 type TargetWindow = {
@@ -24,9 +31,14 @@ type TargetWindow = {
 const defaults: Settings = {
   height: 220,
   width: 150,
+  opacity: 100,
   position: 50,
   color: "#e7a74f",
   image: null,
+  presets: Array.from({ length: 10 }, (_, index) => ({
+    name: `预设${index + 1}`,
+    width: (index + 1) * 50,
+  })),
   ruler: true,
   locked: false,
   shortcutsEnabled: true,
@@ -39,10 +51,11 @@ const settings = readSettings();
 const status = document.querySelector<HTMLElement>("#status");
 let overlayVisible = false;
 let targetWindowsInitialized = false;
+let presetsExpanded = false;
 
 function readSettings(): Settings {
   const saved = localStorage.getItem("screen-shade-settings");
-  if (!saved) return { ...defaults };
+  if (!saved) return { ...defaults, presets: defaults.presets.map((preset) => ({ ...preset })) };
   try {
     const parsed = JSON.parse(saved) as Partial<Settings>;
     return {
@@ -50,7 +63,9 @@ function readSettings(): Settings {
       ...parsed,
       height: Math.max(40, Math.min(1000, Number(parsed.height) || defaults.height)),
       width: Math.max(20, Math.min(800, Number(parsed.width) || defaults.width)),
+      opacity: Math.max(20, Math.min(100, Number(parsed.opacity) || defaults.opacity)),
       position: Math.max(5, Math.min(95, Number(parsed.position) || defaults.position)),
+      presets: normalizePresets(parsed.presets),
       color: typeof parsed.color === "string" && /^#[\da-f]{6}$/i.test(parsed.color)
         ? parsed.color
         : defaults.color,
@@ -59,8 +74,24 @@ function readSettings(): Settings {
         : null,
     };
   } catch {
-    return { ...defaults };
+    return { ...defaults, presets: defaults.presets.map((preset) => ({ ...preset })) };
   }
+}
+
+function normalizePresets(value: unknown): WidthPreset[] {
+  if (!Array.isArray(value)) {
+    return defaults.presets.map((preset) => ({ ...preset }));
+  }
+  return value.slice(0, 30).flatMap((item): WidthPreset[] => {
+    if (!item || typeof item !== "object") return [];
+    const preset = item as Partial<WidthPreset>;
+    const width = Number(preset.width);
+    if (!Number.isFinite(width)) return [];
+    return [{
+      name: typeof preset.name === "string" ? preset.name.slice(0, 24) : "自定义",
+      width: Math.round(Math.max(20, Math.min(800, width))),
+    }];
+  });
 }
 
 function saveSettings(): void {
@@ -71,6 +102,7 @@ function saveSettings(): void {
   }
   root.style.setProperty("--mask-height", `${settings.height}px`);
   root.style.setProperty("--mask-width", `${settings.width}px`);
+  root.style.setProperty("--mask-opacity", String(settings.opacity / 100));
   root.style.setProperty("--mask-position", `${settings.position}%`);
   root.style.setProperty("--mask-color", settings.color);
   if (settings.image) {
@@ -219,6 +251,8 @@ function renderSettings(): void {
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
   const heightValue = document.querySelector<HTMLElement>("#height-value");
   const widthValue = document.querySelector<HTMLElement>("#width-value");
+  const opacity = document.querySelector<HTMLInputElement>("#opacity");
+  const opacityValue = document.querySelector<HTMLElement>("#opacity-value");
   const positionValue = document.querySelector<HTMLElement>("#position-value");
 
   if (width) {
@@ -227,6 +261,14 @@ function renderSettings(): void {
     width.addEventListener("input", () => {
       setOverlaySettings({ width: Number(width.value) });
       if (widthValue) widthValue.textContent = `${width.value} px`;
+    });
+  }
+  if (opacity) {
+    opacity.value = String(settings.opacity);
+    if (opacityValue) opacityValue.textContent = `${settings.opacity}%`;
+    opacity.addEventListener("input", () => {
+      setOverlaySettings({ opacity: Number(opacity.value) });
+      if (opacityValue) opacityValue.textContent = `${opacity.value}%`;
     });
   }
   if (height) {
@@ -302,6 +344,7 @@ function renderSettings(): void {
       setOverlaySettings({ shortcutsEnabled: shortcuts.checked });
     });
   }
+  renderWidthPresets();
 
   document.querySelector("#show-shade")?.addEventListener("click", () => void setOverlayVisible(true));
   document.querySelector("#hide-shade")?.addEventListener("click", () => void setOverlayVisible(false));
@@ -323,9 +366,13 @@ function renderSettings(): void {
     }
   });
   document.querySelector("#reset-settings")?.addEventListener("click", () => {
-    Object.assign(settings, defaults);
+    Object.assign(settings, defaults, {
+      presets: defaults.presets.map((preset) => ({ ...preset })),
+    });
     saveSettings();
     syncControls();
+    presetsExpanded = false;
+    renderWidthPresets();
     if (isTauri) {
       void emit("shade-settings", settings).catch((error: unknown) => {
         showStatus(`同步设置失败：${error instanceof Error ? error.message : String(error)}`);
@@ -340,6 +387,8 @@ function renderSettings(): void {
 function syncControls(): void {
   const width = document.querySelector<HTMLInputElement>("#width");
   const widthValue = document.querySelector<HTMLElement>("#width-value");
+  const opacity = document.querySelector<HTMLInputElement>("#opacity");
+  const opacityValue = document.querySelector<HTMLElement>("#opacity-value");
   const height = document.querySelector<HTMLInputElement>("#height");
   const heightValue = document.querySelector<HTMLElement>("#height-value");
   const position = document.querySelector<HTMLInputElement>("#position");
@@ -350,6 +399,8 @@ function syncControls(): void {
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
   if (width) width.value = String(settings.width);
   if (widthValue) widthValue.textContent = `${settings.width} px`;
+  if (opacity) opacity.value = String(settings.opacity);
+  if (opacityValue) opacityValue.textContent = `${settings.opacity}%`;
   if (height) height.value = String(settings.height);
   if (heightValue) heightValue.textContent = `${settings.height} px`;
   if (position) {
@@ -362,6 +413,119 @@ function syncControls(): void {
   if (locked) locked.checked = settings.locked;
   if (shortcuts) shortcuts.checked = settings.shortcutsEnabled;
 }
+
+function renderWidthPresets(): void {
+  const buttons = document.querySelector<HTMLElement>("#width-presets");
+  const editor = document.querySelector<HTMLElement>("#preset-editor");
+  const expand = document.querySelector<HTMLButtonElement>("#expand-presets");
+  const add = document.querySelector<HTMLButtonElement>("#add-preset");
+  if (!buttons || !editor || !expand || !add) return;
+
+  buttons.replaceChildren();
+  settings.presets.forEach((preset, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "width-preset";
+    const name = document.createElement("span");
+    name.textContent = preset.name || "预设";
+    const value = document.createElement("small");
+    value.textContent = `${preset.width}px`;
+    button.append(name, value);
+    button.title = `${preset.name || "预设"}：${preset.width} px`;
+    button.setAttribute("aria-label", `应用${preset.name || "预设"}，宽度 ${preset.width} 像素`);
+    button.hidden = !presetsExpanded && index >= 10;
+    button.addEventListener("click", () => {
+      setOverlaySettings({ width: preset.width });
+      showStatus(`已应用预设“${preset.name || "未命名"}”：${preset.width} px`);
+    });
+    buttons.append(button);
+  });
+
+  editor.replaceChildren();
+  settings.presets.forEach((preset, index) => {
+    const row = document.createElement("div");
+    row.className = "preset-editor-row";
+    row.innerHTML = `
+      <label>名称<input type="text" maxlength="24" value="${escapeHtml(preset.name)}" data-preset-index="${index}" data-preset-field="name" aria-label="预设${index + 1}名称"></label>
+      <label>宽度（px）<input type="number" min="20" max="800" step="1" value="${preset.width}" data-preset-index="${index}" data-preset-field="width" aria-label="预设${index + 1}宽度"></label>
+      <button class="button button-light preset-delete" type="button" data-preset-delete="${index}" aria-label="删除预设${index + 1}">删除</button>
+    `;
+    editor.append(row);
+  });
+
+  expand.hidden = settings.presets.length <= 10;
+  expand.textContent = presetsExpanded ? "收起" : `展开（${settings.presets.length}）`;
+  add.disabled = settings.presets.length >= 30;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character] ?? character);
+}
+
+document.querySelector("#expand-presets")?.addEventListener("click", () => {
+  presetsExpanded = !presetsExpanded;
+  renderWidthPresets();
+});
+document.querySelector("#add-preset")?.addEventListener("click", () => {
+  if (settings.presets.length >= 30) return;
+  settings.presets.push({
+    name: `预设${settings.presets.length + 1}`,
+    width: settings.width,
+  });
+  presetsExpanded = settings.presets.length > 10;
+  saveSettings();
+  renderWidthPresets();
+});
+document.querySelector("#preset-editor")?.addEventListener("input", (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement)) return;
+  const index = Number(input.dataset.presetIndex);
+  const field = input.dataset.presetField;
+  const preset = settings.presets[index];
+  if (!preset || field !== "name") return;
+  preset.name = input.value.slice(0, 24);
+  saveSettings();
+  const button = document.querySelector<HTMLButtonElement>(`#width-presets button:nth-child(${index + 1})`);
+  if (button) {
+    const name = button.querySelector("span");
+    if (name) name.textContent = preset.name || "预设";
+    button.title = `${preset.name || "预设"}：${preset.width} px`;
+    button.setAttribute("aria-label", `应用${preset.name || "预设"}，宽度 ${preset.width} 像素`);
+  }
+});
+document.querySelector("#preset-editor")?.addEventListener("change", (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || input.dataset.presetField !== "width") return;
+  const preset = settings.presets[Number(input.dataset.presetIndex)];
+  if (!preset) return;
+  preset.width = Math.round(Math.max(20, Math.min(800, Number(input.value) || preset.width)));
+  input.value = String(preset.width);
+  saveSettings();
+  const button = document.querySelector<HTMLButtonElement>(
+    `#width-presets button:nth-child(${Number(input.dataset.presetIndex) + 1})`,
+  );
+  if (button) {
+    const value = button.querySelector("small");
+    if (value) value.textContent = `${preset.width}px`;
+    button.title = `${preset.name || "预设"}：${preset.width} px`;
+    button.setAttribute("aria-label", `应用${preset.name || "预设"}，宽度 ${preset.width} 像素`);
+  }
+});
+document.querySelector("#preset-editor")?.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return;
+  const button = target.closest<HTMLButtonElement>("[data-preset-delete]");
+  if (!button) return;
+  settings.presets.splice(Number(button.dataset.presetDelete), 1);
+  saveSettings();
+  renderWidthPresets();
+});
 
 saveSettings();
 

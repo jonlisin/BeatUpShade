@@ -69,8 +69,28 @@
             </div>
             <div class="height-control">
               <label class="control-label" for="width">左右遮罩宽度（对称）</label>
-              <input id="width" type="range" min="20" max="800" step="10" />
+              <input id="width" type="range" min="20" max="800" step="1" />
               <div class="range-labels"><span>窄</span><span>宽</span></div>
+            </div>
+            <section class="width-preset-section" aria-labelledby="preset-heading">
+              <div class="preset-heading">
+                <span class="control-label" id="preset-heading">宽度预设</span>
+                <div>
+                  <button class="text-button" id="expand-presets" type="button" hidden>展开</button>
+                  <button class="text-button" id="add-preset" type="button">＋ 添加</button>
+                </div>
+              </div>
+              <div class="width-presets" id="width-presets" aria-label="挡板宽度预设"></div>
+              <details class="preset-editor-details">
+                <summary>自定义预设名称和宽度</summary>
+                <div class="preset-editor" id="preset-editor"></div>
+                <p class="preset-hint">最多保存 30 个预设；宽度范围为 20–800 px。</p>
+              </details>
+            </section>
+            <div class="height-control">
+              <label class="control-label" for="opacity">挡板不透明度 <span class="position-value" id="opacity-value"></span></label>
+              <input id="opacity" type="range" min="20" max="100" step="1" />
+              <div class="range-labels"><span>20%</span><span>100%</span></div>
             </div>
             <div class="setting-row">
               <label class="control-label" for="band-color">遮罩颜色</label>
