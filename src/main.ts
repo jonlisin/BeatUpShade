@@ -102,7 +102,7 @@ function saveSettings(): void {
   }
   root.style.setProperty("--mask-height", `${settings.height}px`);
   root.style.setProperty("--mask-width", `${settings.width}px`);
-  root.style.setProperty("--mask-opacity", String(settings.opacity / 100));
+  root.style.setProperty("--mask-opacity-percent", `${settings.opacity}%`);
   root.style.setProperty("--mask-position", `${settings.position}%`);
   root.style.setProperty("--mask-color", settings.color);
   if (settings.image) {
@@ -110,6 +110,7 @@ function saveSettings(): void {
   } else {
     root.style.removeProperty("--mask-image");
   }
+  root.classList.toggle("mask-has-image", Boolean(settings.image));
   root.classList.toggle("ruler-hidden", !settings.ruler);
   root.classList.toggle("shade-locked", settings.locked);
 }
