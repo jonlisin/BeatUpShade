@@ -13,7 +13,7 @@
   --accent-dark: #9c5425;
   --mask-height: 220px;
   --mask-width: 150px;
-  --mask-opacity: 1;
+  --mask-opacity-percent: 100%;
   --mask-position: 50%;
   --mask-color: #e7a74f;
 }
@@ -189,14 +189,14 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   width: min(calc(var(--mask-width) / 3), 50%);
   height: clamp(20px, calc(var(--mask-height) / 3), 150px);
   transform: translateY(-50%);
-  border-top: 1px solid var(--mask-color);
-  border-bottom: 1px solid var(--mask-color);
-  background-color: color-mix(in srgb, var(--mask-color) 45%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
+  background-color: color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
   background-image: var(--mask-image);
   background-position: center;
   background-size: cover;
-  opacity: var(--mask-opacity);
 }
+.mask-has-image .preview-mask { border-color: transparent; background-color: transparent; }
 .preview-mask-left { left: 0; }
 .preview-mask-right { right: 0; }
 .preview-hint { padding: 10px 13px 12px; color: #928b80; font-size: 9px; }
@@ -214,15 +214,15 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   width: min(var(--mask-width), 50%);
   height: var(--mask-height);
   transform: translateY(-50%);
-  border-top: 1px solid color-mix(in srgb, var(--mask-color) 80%, white);
-  border-bottom: 1px solid color-mix(in srgb, var(--mask-color) 80%, white);
-  background-color: color-mix(in srgb, var(--mask-color) 50%, transparent);
+  border-top: 1px solid color-mix(in srgb, color-mix(in srgb, var(--mask-color) 80%, white) var(--mask-opacity-percent), transparent);
+  border-bottom: 1px solid color-mix(in srgb, color-mix(in srgb, var(--mask-color) 80%, white) var(--mask-opacity-percent), transparent);
+  background-color: color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
   background-image: var(--mask-image);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-  opacity: var(--mask-opacity);
 }
+.mask-has-image .shade-mask { border-color: transparent; background-color: transparent; }
 .shade-mask-left { left: 0; }
 .shade-mask-right { right: 0; }
 .ruler-ticks { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-evenly; pointer-events: none; }
