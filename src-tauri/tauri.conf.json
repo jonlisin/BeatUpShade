@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "屏幕挡板",
+  "productName": "ScreenShade",
   "version": "0.1.0",
   "identifier": "com.jonlisin.screenshade",
   "build": {
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "屏幕挡板",
+        "title": "ScreenShade",
         "width": 900,
         "height": 680,
         "minWidth": 760,
@@ -23,7 +23,7 @@
       },
       {
         "label": "overlay",
-        "title": "屏幕挡板",
+        "title": "ScreenShade",
         "url": "index.html",
         "width": 1280,
         "height": 720,
