@@ -193,7 +193,7 @@ mod native {
     }
 
     pub fn list_windows() -> Vec<TargetWindow> {
-        let mut windows = Vec::new();
+        let mut windows: Vec<TargetWindow> = Vec::new();
         unsafe {
             EnumWindows(Some(collect_window), &mut windows as *mut _ as Lparam);
         }
