@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="150" height="130" viewBox="0 0 150 130">
-  <g fill="#fff" fill-opacity=".16" font-family="Arial Black, Impact, sans-serif" font-size="35" font-weight="900" letter-spacing="-1">
-    <text x="-41" y="65" transform="rotate(-45)">BEAT UP</text>
-    <text x="34" y="140" transform="rotate(-45)">BEAT UP</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="100" viewBox="0 0 120 100">
+  <g fill="#aeb2b6" fill-opacity=".33" stroke="#050607" stroke-opacity=".42" stroke-width="1" paint-order="stroke" font-family="Arial Black, Impact, sans-serif" font-size="28" font-weight="900" letter-spacing="-1">
+    <text x="-34" y="49" transform="rotate(-45)">BEAT UP</text>
+    <text x="25" y="109" transform="rotate(-45)">BEAT UP</text>
   </g>
 </svg>
