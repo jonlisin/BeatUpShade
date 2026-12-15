@@ -230,14 +230,16 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: url("/beat-up-watermark.svg") repeat;
-  background-size: 120px 100px;
+  background: url("/beat-up-watermark.svg") space;
+  background-size: min(var(--mask-width), 100px) min(var(--mask-width), 100px);
   opacity: .9;
   content: "";
   pointer-events: none;
 }
-.preview-mask::after { background-size: 40px 33.333px; }
-.preview-mask-right::before, .shade-mask-right::before { transform: scaleX(-1); }
+.preview-mask::after {
+  background-repeat: space;
+  background-size: min(calc(var(--mask-width) / 3), 33.333px) min(calc(var(--mask-width) / 3), 33.333px);
+}
 .mask-has-image .preview-mask { background-color: transparent; }
 .preview-hint { padding: 10px 13px 12px; color: #928b80; font-size: 9px; }
 .app-footer { padding-top: 14px; border-top: 1px solid #e8e1d7; color: #aaa49a; font-size: 9px; }
