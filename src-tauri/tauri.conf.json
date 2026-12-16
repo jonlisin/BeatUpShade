@@ -40,12 +40,14 @@
         "title": "BeatUpShade",
         "url": "index.html",
         "width": 780,
-        "height": 92,
+        "height": 132,
+        "minWidth": 680,
+        "minHeight": 132,
         "transparent": true,
         "decorations": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
-        "resizable": false,
+        "resizable": true,
         "visible": false,
         "shadow": false
       }

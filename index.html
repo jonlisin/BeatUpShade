@@ -152,11 +152,19 @@
     </main>
 
     <section class="floating-toolbar" aria-label="迷你悬浮条">
-      <div class="floating-toolbar-title" id="toolbar-drag-handle" aria-label="拖动迷你悬浮条">
-        <span>BEATUPSHADE</span><span>宽度预设</span>
+      <div class="floating-toolbar-main">
+        <div class="floating-toolbar-title" id="toolbar-drag-handle" data-tauri-drag-region aria-label="拖动迷你悬浮条">
+          <span>BEATUPSHADE</span><span>宽度预设</span>
+        </div>
+        <div class="floating-presets" id="floating-presets"></div>
+        <button class="floating-expand" id="floating-expand" type="button" aria-expanded="false" hidden>更多</button>
       </div>
-      <div class="floating-presets" id="floating-presets"></div>
-      <button class="floating-expand" id="floating-expand" type="button" aria-expanded="false" hidden>更多</button>
+      <div class="floating-width-control">
+        <label for="floating-width">挡板宽度</label>
+        <input id="floating-width" type="range" min="20" max="800" step="1" />
+        <output id="floating-width-value" for="floating-width">200 px</output>
+      </div>
+      <div class="floating-resize-handle" id="floating-resize-handle" role="presentation" aria-label="拖动调整悬浮条大小"></div>
     </section>
 
     <main class="screen-overlay" aria-label="左右对称遮罩">

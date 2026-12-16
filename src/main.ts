@@ -551,6 +551,13 @@ function renderMiniPresets(): void {
   expand.setAttribute("aria-expanded", String(toolbarExpanded));
 }
 
+function syncMiniWidthControl(): void {
+  const slider = document.querySelector<HTMLInputElement>("#floating-width");
+  const value = document.querySelector<HTMLOutputElement>("#floating-width-value");
+  if (slider) slider.value = String(settings.width);
+  if (value) value.value = `${settings.width} px`;
+}
+
 saveSettings();
 
 if (isOverlayWindow) {
@@ -568,18 +575,61 @@ if (isOverlayWindow) {
   document.body.classList.add("mini-toolbar-mode");
   root.classList.add("mini-toolbar-mode");
   renderMiniPresets();
-  document.querySelector<HTMLElement>("#toolbar-drag-handle")?.addEventListener("mousedown", (event) => {
-    if (event.button !== 0) return;
-    void getCurrentWindow().startDragging().catch((error: unknown) => {
-      console.error(`移动迷你悬浮条失败：${error instanceof Error ? error.message : String(error)}`);
-    });
+  syncMiniWidthControl();
+  document.querySelector<HTMLInputElement>("#floating-width")?.addEventListener("input", (event) => {
+    const slider = event.currentTarget as HTMLInputElement;
+    setOverlaySettings({ width: Number(slider.value) });
+    syncMiniWidthControl();
+  });
+  document.querySelector<HTMLElement>("#floating-resize-handle")?.addEventListener("pointerdown", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const handle = event.currentTarget as HTMLElement;
+    try {
+      const current = getCurrentWindow();
+      const factor = await current.scaleFactor();
+      const size = await current.innerSize();
+      const start = {
+        x: event.clientX,
+        y: event.clientY,
+        width: size.width / factor,
+        height: size.height / factor,
+      };
+      handle.setPointerCapture(event.pointerId);
+      const resize = (moveEvent: PointerEvent) => {
+        void current.setSize(new LogicalSize(
+          Math.max(680, start.width + moveEvent.clientX - start.x),
+          Math.max(132, start.height + moveEvent.clientY - start.y),
+        )).catch((error: unknown) => {
+          console.error(`调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
+        });
+      };
+      const stopResizing = (upEvent: PointerEvent) => {
+        handle.removeEventListener("pointermove", resize);
+        handle.removeEventListener("pointerup", stopResizing);
+        handle.removeEventListener("pointercancel", stopResizing);
+        if (handle.hasPointerCapture(upEvent.pointerId)) handle.releasePointerCapture(upEvent.pointerId);
+      };
+      handle.addEventListener("pointermove", resize);
+      handle.addEventListener("pointerup", stopResizing);
+      handle.addEventListener("pointercancel", stopResizing);
+    } catch (error) {
+      console.error(`开始调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
+    }
   });
   document.querySelector("#floating-expand")?.addEventListener("click", async () => {
     toolbarExpanded = !toolbarExpanded;
     root.classList.toggle("toolbar-expanded", toolbarExpanded);
     renderMiniPresets();
     try {
-      await getCurrentWindow().setSize(new LogicalSize(780, toolbarExpanded ? 178 : 92));
+      const current = getCurrentWindow();
+      const factor = await current.scaleFactor();
+      const size = await current.innerSize();
+      const rows = Math.ceil(settings.presets.length / 10);
+      const requiredHeight = 132 + Math.max(0, rows - 1) * 48;
+      if (toolbarExpanded && size.height / factor < requiredHeight) {
+        await current.setSize(new LogicalSize(size.width / factor, requiredHeight));
+      }
     } catch (error) {
       console.error(`调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
     }
@@ -588,6 +638,7 @@ if (isOverlayWindow) {
     Object.assign(settings, payload);
     saveSettings();
     renderMiniPresets();
+    syncMiniWidthControl();
   });
 } else {
   renderSettings();
