@@ -29,6 +29,13 @@ type TargetWindow = {
   selected: boolean;
 };
 
+type PickerHighlight = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 const defaults: Settings = {
   height: 200,
   width: 200,
@@ -198,14 +205,14 @@ async function loadTargetWindows(): Promise<void> {
     selector.replaceChildren(new Option("选择目标窗口…", ""));
     for (const item of windows) {
       const option = new Option(
-        `${item.isDefault ? "★ " : ""}${item.title} — ${item.processName || "未知进程"}`,
+        `${item.isDefault ? "★ " : ""}${item.title || "无标题窗口"} — ${item.processName || "未知进程"}`,
         String(item.handle),
       );
       option.selected = item.selected;
       selector.add(option);
     }
     if (selected) {
-      showStatus(`正在跟随：${selected.title}`);
+      showStatus(`正在跟随：${selected.title || selected.processName || "无标题窗口"}`);
     } else if (windows.length === 0) {
       showStatus("未发现可用窗口；启动目标程序后刷新列表");
     }
@@ -218,6 +225,10 @@ function applyAction(action: string): void {
   switch (action) {
     case "toggle-overlay":
       void setOverlayVisible(!overlayVisible);
+      break;
+    case "minimize-width":
+      setOverlaySettings({ width: 20 });
+      showStatus("挡板宽度已缩至最短：20 px");
       break;
     case "increase-height":
       if (selectedMask && !settings.locked) setOverlaySettings({ height: Math.min(250, settings.height + 1) });
@@ -676,6 +687,76 @@ void initializeSettingsPersistence();
 if (isOverlayWindow) {
   document.body.classList.add("overlay-mode");
   root.classList.add("overlay-mode");
+  let pickerScaleFactor: number | null = null;
+  let pendingPickerHighlight: PickerHighlight | null = null;
+  const pickerHighlight = document.querySelector<HTMLElement>("#window-picker-highlight");
+  const renderPickerHighlight = () => {
+    if (!pickerHighlight || !pendingPickerHighlight || pickerScaleFactor === null) return;
+    pickerHighlight.hidden = false;
+    pickerHighlight.style.left = `${pendingPickerHighlight.left / pickerScaleFactor}px`;
+    pickerHighlight.style.top = `${pendingPickerHighlight.top / pickerScaleFactor}px`;
+    pickerHighlight.style.width = `${pendingPickerHighlight.width / pickerScaleFactor}px`;
+    pickerHighlight.style.height = `${pendingPickerHighlight.height / pickerScaleFactor}px`;
+  };
+  const reportMaskDragging = (dragging: boolean) => {
+    void invoke("set_mask_dragging", { dragging }).catch((error: unknown) => {
+      console.error(`同步挡板拖拽状态失败：${error instanceof Error ? error.message : String(error)}`);
+    });
+  };
+  for (const mask of document.querySelectorAll<HTMLElement>(".screen-overlay .shade-mask")) {
+    const side = mask.classList.contains("shade-mask-left") ? "left" : "right";
+    const resizeHandle = mask.querySelector<HTMLElement>(".shade-resize-handle");
+    mask.addEventListener("pointerdown", (event) => {
+      if (event.target instanceof Element && event.target.closest(".shade-resize-handle")) return;
+      if (settings.locked) return;
+      void emit("mask-selected", side).catch((error: unknown) => {
+        console.error(`选中挡板失败：${error instanceof Error ? error.message : String(error)}`);
+      });
+    });
+    resizeHandle?.addEventListener("pointerdown", (event) => {
+      if (settings.locked) return;
+      event.preventDefault();
+      event.stopPropagation();
+      selectedMask = side;
+      root.classList.toggle("mask-selected-left", side === "left");
+      root.classList.toggle("mask-selected-right", side === "right");
+      void emit("mask-selected", side).catch((error: unknown) => {
+        console.error(`选中挡板失败：${error instanceof Error ? error.message : String(error)}`);
+      });
+      reportMaskDragging(true);
+
+      const pointerId = event.pointerId;
+      const startX = event.clientX;
+      const startWidth = settings.width;
+      let lastWidth = startWidth;
+      try {
+        resizeHandle?.setPointerCapture(pointerId);
+      } catch (error) {
+        console.error(`捕获挡板拖拽指针失败：${error instanceof Error ? error.message : String(error)}`);
+      }
+      const resize = (moveEvent: PointerEvent) => {
+        if (settings.locked || moveEvent.pointerId !== pointerId) return;
+        const direction = side === "left" ? 1 : -1;
+        const width = Math.round(Math.max(20, Math.min(800, startWidth + (moveEvent.clientX - startX) * direction)));
+        if (width === lastWidth) return;
+        lastWidth = width;
+        void emit("mask-width-dragged", { side, width }).catch((error: unknown) => {
+          console.error(`同步挡板宽度失败：${error instanceof Error ? error.message : String(error)}`);
+        });
+      };
+      const stopDragging = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== pointerId) return;
+        resizeHandle?.removeEventListener("pointermove", resize);
+        resizeHandle?.removeEventListener("pointerup", stopDragging);
+        resizeHandle?.removeEventListener("pointercancel", stopDragging);
+        if (resizeHandle?.hasPointerCapture(pointerId)) resizeHandle.releasePointerCapture(pointerId);
+        reportMaskDragging(false);
+      };
+      resizeHandle?.addEventListener("pointermove", resize);
+      resizeHandle?.addEventListener("pointerup", stopDragging);
+      resizeHandle?.addEventListener("pointercancel", stopDragging);
+    });
+  }
   void listen<Settings>("shade-settings", ({ payload }) => {
     Object.assign(settings, payload);
     saveSettings();
@@ -683,6 +764,32 @@ if (isOverlayWindow) {
   void listen<string | null>("mask-selected", ({ payload }) => {
     root.classList.toggle("mask-selected-left", payload === "left");
     root.classList.toggle("mask-selected-right", payload === "right");
+  });
+  void listen<boolean>("window-picker-mode", ({ payload }) => {
+    root.classList.toggle("window-picker-active", payload);
+    root.classList.remove("window-picker-has-highlight");
+    if (payload) {
+      pickerScaleFactor = null;
+      void getCurrentWindow().scaleFactor().then((factor) => {
+        pickerScaleFactor = factor;
+        renderPickerHighlight();
+      }).catch((error: unknown) => {
+        console.error(`读取窗口缩放比例失败：${error instanceof Error ? error.message : String(error)}`);
+      });
+    } else {
+      pickerScaleFactor = null;
+      pendingPickerHighlight = null;
+      if (pickerHighlight) pickerHighlight.hidden = true;
+    }
+  });
+  void listen<PickerHighlight | null>("window-picker-highlight", ({ payload }) => {
+    pendingPickerHighlight = payload;
+    root.classList.toggle("window-picker-has-highlight", Boolean(payload));
+    if (!payload) {
+      if (pickerHighlight) pickerHighlight.hidden = true;
+      return;
+    }
+    renderPickerHighlight();
   });
 } else if (isMiniToolbar) {
   document.body.classList.add("mini-toolbar-mode");
@@ -760,6 +867,14 @@ if (isOverlayWindow) {
     void listen<{ width: number; height: number }>("interaction-adjusted", ({ payload }) => {
       setOverlaySettings({ width: payload.width, height: payload.height });
     });
+    void listen<{ side: string; width: number }>("mask-width-dragged", ({ payload }) => {
+      if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) {
+        console.error("收到无效的挡板宽度拖拽事件");
+        return;
+      }
+      selectedMask = payload.side;
+      setOverlaySettings({ width: Math.max(20, Math.min(800, Math.round(payload.width))) });
+    });
     void listen<number>("width-preset-selected", ({ payload }) => {
       const preset = settings.presets.find((item) => item.width === payload);
       setOverlaySettings({ width: payload });
@@ -792,7 +907,8 @@ if (isOverlayWindow) {
       || event.target instanceof HTMLSelectElement
       || event.target instanceof HTMLTextAreaElement
     ) return;
-    if (!isTauri && event.key === "Escape") applyAction("toggle-overlay");
+    if (!isTauri && event.key === "Escape") applyAction("minimize-width");
+    if (!isTauri && event.key === "F3") applyAction("toggle-overlay");
     if (event.key === "ArrowUp") applyAction("increase-height");
     if (event.key === "ArrowDown") applyAction("decrease-height");
     if (event.key === "ArrowLeft") applyAction("decrease-width");

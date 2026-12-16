@@ -119,7 +119,8 @@
           <section class="card shortcut-card">
             <span class="eyebrow">快捷键</span>
             <h3>快速控制</h3>
-            <div class="shortcut-row"><span>显示 / 隐藏挡板</span><kbd>Esc</kbd></div>
+            <div class="shortcut-row"><span>显示 / 隐藏挡板</span><kbd>F3</kbd></div>
+            <div class="shortcut-row"><span>挡板缩至最短宽度（20 px）</span><kbd>Esc</kbd></div>
             <div class="shortcut-row"><span>选中挡板后微调宽度</span><kbd>← / →</kbd></div>
             <div class="shortcut-row"><span>选中挡板后微调高度</span><kbd>↑ / ↓</kbd></div>
             <div class="shortcut-row"><span>显示 / 隐藏迷你悬浮条</span><kbd>F12</kbd></div>
@@ -143,7 +144,7 @@
                 <span class="shade-track"></span>
               </div>
             </div>
-            <p class="preview-hint">两侧遮罩始终对称并贴合目标窗口边缘，可独立调节高度与宽度。</p>
+            <p class="preview-hint">两侧遮罩始终对称并贴合目标窗口边缘；拖动挡板内侧边缘可调节宽度。</p>
           </section>
         </aside>
       </div>
@@ -168,15 +169,20 @@
     </section>
 
     <main class="screen-overlay" aria-label="左右对称遮罩">
+      <div class="window-picker-dimmer"></div>
+      <div class="window-picker-highlight" id="window-picker-highlight" hidden></div>
+      <div class="window-picker-hint">移动鼠标高亮窗口，单击选择</div>
       <div class="shade-mask shade-mask-left">
         <span class="shade-track"></span>
         <span class="shade-track"></span>
         <span class="shade-track"></span>
+        <span class="shade-resize-handle" data-side="left" aria-hidden="true"></span>
       </div>
       <div class="shade-mask shade-mask-right">
         <span class="shade-track"></span>
         <span class="shade-track"></span>
         <span class="shade-track"></span>
+        <span class="shade-resize-handle" data-side="right" aria-hidden="true"></span>
       </div>
     </main>
   </body>
