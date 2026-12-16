@@ -222,7 +222,10 @@ fn set_overlay_visible(
 
 #[cfg(windows)]
 mod native {
-    use super::{InteractionAdjusted, InteractionSettings, TargetWindow, toggle_mini_toolbar};
+    use super::{
+        InteractionAdjusted, InteractionSettings, PickerHighlight, TargetWindow,
+        toggle_mini_toolbar,
+    };
     use std::{ffi::c_void, thread, time::Duration};
     use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
