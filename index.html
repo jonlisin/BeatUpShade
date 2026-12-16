@@ -152,10 +152,11 @@
     </main>
 
     <section class="floating-toolbar" aria-label="迷你悬浮条">
-      <div class="floating-toolbar-title" data-tauri-drag-region>
+      <div class="floating-toolbar-title" id="toolbar-drag-handle" aria-label="拖动迷你悬浮条">
         <span>BEATUPSHADE</span><span>宽度预设</span>
       </div>
       <div class="floating-presets" id="floating-presets"></div>
+      <button class="floating-expand" id="floating-expand" type="button" aria-expanded="false" hidden>更多</button>
     </section>
 
     <main class="screen-overlay" aria-label="左右对称遮罩">

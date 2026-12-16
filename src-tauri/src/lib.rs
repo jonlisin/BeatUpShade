@@ -3,7 +3,7 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
-use tauri::{Emitter, Manager, State};
+use tauri::{Emitter, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 struct AppState {
@@ -158,7 +158,7 @@ fn set_overlay_visible(
 
 #[cfg(windows)]
 mod native {
-    use super::{InteractionAdjusted, InteractionSettings, TargetWindow};
+    use super::{InteractionAdjusted, InteractionSettings, TargetWindow, toggle_mini_toolbar};
     use std::{ffi::c_void, thread, time::Duration};
     use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
@@ -325,7 +325,16 @@ mod native {
         thread::spawn(move || {
             let mut last_bounds = None;
             let mut last_left_down = false;
+            let mut last_f12_down = false;
             loop {
+                let f12_down = unsafe { GetAsyncKeyState(0x7B) } < 0;
+                if f12_down && !last_f12_down {
+                    if let Err(error) = toggle_mini_toolbar(app.clone()) {
+                        eprintln!("Failed to toggle mini toolbar: {error}");
+                    }
+                }
+                last_f12_down = f12_down;
+
                 let left_down = unsafe { GetAsyncKeyState(0x01) } < 0;
                 if left_down && !last_left_down {
                     if target
@@ -565,12 +574,6 @@ pub fn run() {
                     if event.state() != ShortcutState::Pressed {
                         return;
                     }
-                    if shortcut.matches(Modifiers::empty(), Code::F12) {
-                        if let Err(error) = toggle_mini_toolbar(app.clone()) {
-                            eprintln!("Failed to toggle mini toolbar: {error}");
-                        }
-                        return;
-                    }
                     let action = if shortcut.matches(Modifiers::empty(), Code::Escape) {
                         Some("toggle-overlay")
                     } else {
@@ -609,16 +612,32 @@ pub fn run() {
             #[cfg(windows)]
             native::track_window(app.handle().clone(), state);
 
-            let shortcuts = [
-                Shortcut::new(None, Code::Escape),
-                Shortcut::new(None, Code::F12),
-            ];
+            let shortcuts = [Shortcut::new(None, Code::Escape)];
             for shortcut in shortcuts {
                 if let Err(error) = app.global_shortcut().register(shortcut) {
                     eprintln!("Failed to register a global shortcut: {error}");
                 }
             }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() != "main" || !matches!(event, WindowEvent::CloseRequested { .. }) {
+                return;
+            }
+
+            if let Some(state) = window.try_state::<Arc<AppState>>() {
+                state.overlay_visible.store(false, Ordering::SeqCst);
+                if let Ok(mut selected_mask) = state.selected_mask.lock() {
+                    *selected_mask = None;
+                }
+            }
+            for label in ["overlay", "mini-toolbar"] {
+                if let Some(child) = window.app_handle().get_webview_window(label) {
+                    if let Err(error) = child.close() {
+                        eprintln!("Failed to close {label} while closing main window: {error}");
+                    }
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             list_target_windows,

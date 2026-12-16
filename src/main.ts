@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -50,6 +51,7 @@ const status = document.querySelector<HTMLElement>("#status");
 let overlayVisible = false;
 let targetWindowsInitialized = false;
 let presetsExpanded = false;
+let toolbarExpanded = false;
 let selectedMask: string | null = null;
 
 function readSettings(): Settings {
@@ -520,9 +522,10 @@ document.querySelector("#preset-editor")?.addEventListener("click", (event) => {
 
 function renderMiniPresets(): void {
   const container = document.querySelector<HTMLElement>("#floating-presets");
-  if (!container) return;
+  const expand = document.querySelector<HTMLButtonElement>("#floating-expand");
+  if (!container || !expand) return;
   container.replaceChildren();
-  for (const preset of settings.presets) {
+  for (const preset of settings.presets.slice(0, toolbarExpanded ? undefined : 10)) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "width-preset";
@@ -543,6 +546,9 @@ function renderMiniPresets(): void {
     });
     container.append(button);
   }
+  expand.hidden = settings.presets.length <= 10;
+  expand.textContent = toolbarExpanded ? "收起" : `更多 ${settings.presets.length - 10}`;
+  expand.setAttribute("aria-expanded", String(toolbarExpanded));
 }
 
 saveSettings();
@@ -562,6 +568,22 @@ if (isOverlayWindow) {
   document.body.classList.add("mini-toolbar-mode");
   root.classList.add("mini-toolbar-mode");
   renderMiniPresets();
+  document.querySelector<HTMLElement>("#toolbar-drag-handle")?.addEventListener("mousedown", (event) => {
+    if (event.button !== 0) return;
+    void getCurrentWindow().startDragging().catch((error: unknown) => {
+      console.error(`移动迷你悬浮条失败：${error instanceof Error ? error.message : String(error)}`);
+    });
+  });
+  document.querySelector("#floating-expand")?.addEventListener("click", async () => {
+    toolbarExpanded = !toolbarExpanded;
+    root.classList.toggle("toolbar-expanded", toolbarExpanded);
+    renderMiniPresets();
+    try {
+      await getCurrentWindow().setSize(new LogicalSize(780, toolbarExpanded ? 178 : 92));
+    } catch (error) {
+      console.error(`调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  });
   void listen<Settings>("shade-settings", ({ payload }) => {
     Object.assign(settings, payload);
     saveSettings();
@@ -601,6 +623,11 @@ if (isOverlayWindow) {
     });
   }
   window.addEventListener("keydown", (event) => {
+    if (!isTauri && event.key === "F12") {
+      event.preventDefault();
+      applyAction("toggle-mini-toolbar");
+      return;
+    }
     if (
       !settings.shortcutsEnabled
       || event.target instanceof HTMLInputElement
@@ -608,7 +635,6 @@ if (isOverlayWindow) {
       || event.target instanceof HTMLTextAreaElement
     ) return;
     if (!isTauri && event.key === "Escape") applyAction("toggle-overlay");
-    if (!isTauri && event.key === "F12") applyAction("toggle-mini-toolbar");
     if (event.key === "ArrowUp") applyAction("increase-height");
     if (event.key === "ArrowDown") applyAction("decrease-height");
     if (event.key === "ArrowLeft") applyAction("decrease-width");
