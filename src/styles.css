@@ -283,23 +283,12 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   top: 0;
   bottom: 0;
   width: 12px;
-  display: grid;
-  place-items: center;
+  background: transparent;
   cursor: ew-resize;
   touch-action: none;
 }
 .shade-mask-left .shade-resize-handle { right: 0; }
 .shade-mask-right .shade-resize-handle { left: 0; }
-.shade-resize-handle::after {
-  width: 4px;
-  height: 24px;
-  border-right: 1px solid rgba(255, 255, 255, .9);
-  border-left: 1px solid rgba(255, 255, 255, .9);
-  border-radius: 2px;
-  background: rgba(167, 156, 255, .72);
-  box-shadow: 0 0 7px rgba(0, 0, 0, .8);
-  content: "";
-}
 .shade-locked .shade-resize-handle { display: none; }
 .window-picker-dimmer, .window-picker-highlight, .window-picker-hint { display: none; }
 .window-picker-active .shade-mask { display: none; }

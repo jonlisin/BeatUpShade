@@ -88,7 +88,7 @@ fn list_target_windows(state: State<'_, Arc<AppState>>) -> Vec<TargetWindow> {
         .into_iter()
         .map(|mut window| {
             window.is_default = window.process_name.eq_ignore_ascii_case("audition.exe")
-                || window.process_name.eq_ignore_ascii_case("beatword.exe");
+                || window.process_name.eq_ignore_ascii_case("BeatWorld.exe");
             window.selected = selected == Some(window.handle);
             window
         })
@@ -234,6 +234,10 @@ mod native {
     type Bool = i32;
     type Dword = u32;
     type Lparam = isize;
+    type MouseHook = *mut c_void;
+
+    static PICKER_MOUSE_CLICKED: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
 
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -249,6 +253,17 @@ mod native {
     struct Point {
         x: i32,
         y: i32,
+    }
+
+    #[repr(C)]
+    struct Message {
+        window: Hwnd,
+        message: u32,
+        wparam: usize,
+        lparam: isize,
+        time: Dword,
+        point: Point,
+        private: Dword,
     }
 
     #[link(name = "user32")]
@@ -267,6 +282,17 @@ mod native {
         fn WindowFromPoint(point: Point) -> Hwnd;
         fn GetAncestor(window: Hwnd, flags: u32) -> Hwnd;
         fn GetSystemMetrics(index: i32) -> i32;
+        fn SetWindowsHookExW(
+            hook_id: i32,
+            callback: Option<unsafe extern "system" fn(i32, usize, isize) -> isize>,
+            module: Hwnd,
+            thread_id: Dword,
+        ) -> MouseHook;
+        fn CallNextHookEx(hook: MouseHook, code: i32, wparam: usize, lparam: isize) -> isize;
+        fn UnhookWindowsHookEx(hook: MouseHook) -> Bool;
+        fn GetMessageW(message: *mut Message, window: Hwnd, min: u32, max: u32) -> Bool;
+        fn TranslateMessage(message: *const Message) -> Bool;
+        fn DispatchMessageW(message: *const Message) -> Lparam;
     }
 
     #[link(name = "dwmapi")]
@@ -290,6 +316,46 @@ mod native {
         ) -> Bool;
         fn CloseHandle(handle: Handle) -> Bool;
         fn GetCurrentProcessId() -> Dword;
+        fn GetModuleHandleW(module_name: *const u16) -> Hwnd;
+        fn GetLastError() -> Dword;
+    }
+
+    unsafe extern "system" fn picker_mouse_hook(code: i32, message: usize, data: isize) -> isize {
+        if code >= 0 && message == 0x0201 {
+            PICKER_MOUSE_CLICKED.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        unsafe { CallNextHookEx(std::ptr::null_mut(), code, message, data) }
+    }
+
+    fn run_picker_mouse_hook() {
+        let module = unsafe { GetModuleHandleW(std::ptr::null()) };
+        let hook = unsafe { SetWindowsHookExW(14, Some(picker_mouse_hook), module, 0) };
+        if hook.is_null() {
+            eprintln!("Failed to install window picker mouse hook: {}", unsafe {
+                GetLastError()
+            });
+            return;
+        }
+
+        loop {
+            let mut message: Message = unsafe { std::mem::zeroed() };
+            let result = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
+            if result <= 0 {
+                if result < 0 {
+                    eprintln!("Window picker mouse hook message loop failed: {}", unsafe {
+                        GetLastError()
+                    });
+                }
+                break;
+            }
+            unsafe {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+        unsafe {
+            UnhookWindowsHookEx(hook);
+        }
     }
 
     fn process_name(process_id: Dword) -> String {
@@ -343,7 +409,7 @@ mod native {
         windows.sort_by_key(|window| {
             if window.process_name.eq_ignore_ascii_case("audition.exe") {
                 0
-            } else if window.process_name.eq_ignore_ascii_case("beatword.exe") {
+            } else if window.process_name.eq_ignore_ascii_case("BeatWorld.exe") {
                 1
             } else {
                 2
@@ -389,6 +455,7 @@ mod native {
     }
 
     pub fn track_window(app: AppHandle, target: std::sync::Arc<super::AppState>) {
+        thread::spawn(run_picker_mouse_hook);
         thread::spawn(move || {
             let mut last_bounds = None;
             let mut last_left_down = false;
@@ -413,10 +480,13 @@ mod native {
                 let picker_requested = target
                     .picking_window
                     .load(std::sync::atomic::Ordering::SeqCst);
+                let picker_mouse_clicked =
+                    PICKER_MOUSE_CLICKED.swap(false, std::sync::atomic::Ordering::SeqCst);
                 if picker_requested && !last_picker_mode {
                     picker_input_armed = false;
                 }
-                if left_clicked && picker_requested && picker_input_armed {
+                if (left_clicked || picker_mouse_clicked) && picker_requested && picker_input_armed
+                {
                     if target
                         .picking_window
                         .swap(false, std::sync::atomic::Ordering::SeqCst)
@@ -768,7 +838,7 @@ mod native {
 
     pub fn default_target() -> Option<isize> {
         let windows = list_windows();
-        ["audition.exe", "beatword.exe"]
+        ["audition.exe", "BeatWorld.exe"]
             .iter()
             .find_map(|preferred| {
                 windows
