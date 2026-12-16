@@ -46,7 +46,7 @@ const isTauri = "__TAURI_INTERNALS__" in window;
 const isOverlayWindow = isTauri && getCurrentWindow().label === "overlay";
 const isMiniToolbar = isTauri && getCurrentWindow().label === "mini-toolbar";
 const root = document.documentElement;
-const settings = readSettings();
+let settings = readSettings();
 const status = document.querySelector<HTMLElement>("#status");
 let overlayVisible = false;
 let targetWindowsInitialized = false;
@@ -60,36 +60,43 @@ let selectedMask: string | null = null;
 function readSettings(): Settings {
   const saved = localStorage.getItem("beat-up-shade-settings")
     ?? localStorage.getItem("screen-shade-settings");
-  if (!saved) return { ...defaults, presets: defaults.presets.map((preset) => ({ ...preset })) };
+  if (!saved) return normalizeSettings(null);
   try {
-    const parsed = JSON.parse(saved) as Partial<Settings>;
-    const oldBuiltInPresetCount = Array.isArray(parsed.presets)
-      && parsed.presets.length >= 10
-      && parsed.presets.slice(0, 10).every((item, index) => {
-        if (!item || typeof item !== "object") return false;
-        const preset = item as Partial<WidthPreset>;
-        return preset.name === `预设${index + 1}` && Number(preset.width) === (index + 1) * 50;
-      });
-    return {
-      ...defaults,
-      ...parsed,
-      height: Math.max(150, Math.min(250, Number(parsed.height) || defaults.height)),
-      width: Math.max(20, Math.min(800, Number(parsed.width) || defaults.width)),
-      opacity: Math.max(20, Math.min(100, Number(parsed.opacity) || defaults.opacity)),
-      position: Math.max(65, Math.min(75, Number(parsed.position) || defaults.position)),
-      presets: oldBuiltInPresetCount
-        ? [...defaults.presets.map((preset) => ({ ...preset })), ...normalizePresets(parsed.presets?.slice(10))]
-        : normalizePresets(parsed.presets),
-      color: typeof parsed.color === "string" && /^#[\da-f]{6}$/i.test(parsed.color)
-        ? parsed.color
-        : defaults.color,
-      image: typeof parsed.image === "string" && parsed.image.startsWith("data:image/")
-        ? parsed.image
-        : null,
-    };
+    return normalizeSettings(JSON.parse(saved));
   } catch {
+    return normalizeSettings(null);
+  }
+}
+
+function normalizeSettings(value: unknown): Settings {
+  if (!value || typeof value !== "object") {
     return { ...defaults, presets: defaults.presets.map((preset) => ({ ...preset })) };
   }
+  const parsed = value as Partial<Settings>;
+  const oldBuiltInPresetCount = Array.isArray(parsed.presets)
+    && parsed.presets.length >= 10
+    && parsed.presets.slice(0, 10).every((item, index) => {
+      if (!item || typeof item !== "object") return false;
+      const preset = item as Partial<WidthPreset>;
+      return preset.name === `预设${index + 1}` && Number(preset.width) === (index + 1) * 50;
+    });
+  return {
+    ...defaults,
+    ...parsed,
+    height: Math.max(150, Math.min(250, Number(parsed.height) || defaults.height)),
+    width: Math.max(20, Math.min(800, Number(parsed.width) || defaults.width)),
+    opacity: Math.max(20, Math.min(100, Number(parsed.opacity) || defaults.opacity)),
+    position: Math.max(65, Math.min(75, Number(parsed.position) || defaults.position)),
+    presets: oldBuiltInPresetCount
+      ? [...defaults.presets.map((preset) => ({ ...preset })), ...normalizePresets(parsed.presets?.slice(10))]
+      : normalizePresets(parsed.presets),
+    color: typeof parsed.color === "string" && /^#[\da-f]{6}$/i.test(parsed.color)
+      ? parsed.color
+      : defaults.color,
+    image: typeof parsed.image === "string" && parsed.image.startsWith("data:image/")
+      ? parsed.image
+      : null,
+  };
 }
 
 function normalizePresets(value: unknown): WidthPreset[] {
@@ -113,6 +120,11 @@ function saveSettings(): void {
     localStorage.setItem("beat-up-shade-settings", JSON.stringify(settings));
   } catch (error) {
     showStatus(`设置保存失败：${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (isTauri) {
+    void invoke("save_settings", { settings }).catch((error: unknown) => {
+      showStatus(`保存配置文件失败：${error instanceof Error ? error.message : String(error)}`);
+    });
   }
   root.style.setProperty("--mask-height", `${settings.height}px`);
   root.style.setProperty("--mask-width", `${settings.width}px`);
@@ -639,7 +651,27 @@ function scheduleMiniToolbarMinHeightSync(): void {
   })();
 }
 
-saveSettings();
+async function initializeSettingsPersistence(): Promise<void> {
+  if (!isTauri) {
+    saveSettings();
+    return;
+  }
+  try {
+    const saved = await invoke<Settings | null>("load_settings");
+    if (saved) {
+      settings = normalizeSettings(saved);
+      localStorage.setItem("beat-up-shade-settings", JSON.stringify(settings));
+    }
+  } catch (error) {
+    showStatus(`读取配置文件失败：${error instanceof Error ? error.message : String(error)}`);
+  }
+  saveSettings();
+  broadcastSettings();
+  syncControls();
+  renderWidthPresets();
+}
+
+void initializeSettingsPersistence();
 
 if (isOverlayWindow) {
   document.body.classList.add("overlay-mode");

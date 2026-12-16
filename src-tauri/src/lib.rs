@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::fs;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
@@ -38,6 +39,36 @@ struct TargetWindow {
     process_name: String,
     is_default: bool,
     selected: bool,
+}
+
+fn settings_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let mut directory = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| error.to_string())?;
+    directory.push("BeatUpShade");
+    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    directory.push("settings.json");
+    Ok(directory)
+}
+
+#[tauri::command]
+fn load_settings(app: tauri::AppHandle) -> Result<Option<serde_json::Value>, String> {
+    let path = settings_file(&app)?;
+    if !path.exists() {
+        return Ok(None);
+    }
+    let contents = fs::read_to_string(&path).map_err(|error| error.to_string())?;
+    serde_json::from_str(&contents)
+        .map(Some)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn save_settings(app: tauri::AppHandle, settings: serde_json::Value) -> Result<(), String> {
+    let path = settings_file(&app)?;
+    let contents = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
+    fs::write(path, contents).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -645,7 +676,9 @@ pub fn run() {
             set_overlay_visible,
             set_interaction_settings,
             start_window_picker,
-            toggle_mini_toolbar
+            toggle_mini_toolbar,
+            load_settings,
+            save_settings
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
