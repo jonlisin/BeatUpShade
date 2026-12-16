@@ -160,7 +160,7 @@ fn set_overlay_visible(
 mod native {
     use super::{InteractionAdjusted, InteractionSettings, TargetWindow};
     use std::{ffi::c_void, thread, time::Duration};
-    use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+    use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
     type Hwnd = *mut c_void;
     type Handle = *mut c_void;
