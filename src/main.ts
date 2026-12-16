@@ -598,8 +598,8 @@ if (isOverlayWindow) {
       handle.setPointerCapture(event.pointerId);
       const resize = (moveEvent: PointerEvent) => {
         void current.setSize(new LogicalSize(
-          Math.max(680, start.width + moveEvent.clientX - start.x),
-          Math.max(132, start.height + moveEvent.clientY - start.y),
+          Math.max(520, start.width + moveEvent.clientX - start.x),
+          Math.max(104, start.height + moveEvent.clientY - start.y),
         )).catch((error: unknown) => {
           console.error(`调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
         });
@@ -625,10 +625,12 @@ if (isOverlayWindow) {
       const current = getCurrentWindow();
       const factor = await current.scaleFactor();
       const size = await current.innerSize();
-      const rows = Math.ceil(settings.presets.length / 10);
-      const requiredHeight = 132 + Math.max(0, rows - 1) * 48;
+      const width = size.width / factor;
+      const columns = Math.max(1, Math.floor((width - 18 + 5) / (54 + 5)));
+      const rows = Math.ceil(settings.presets.length / columns);
+      const requiredHeight = 78 + rows * 34;
       if (toolbarExpanded && size.height / factor < requiredHeight) {
-        await current.setSize(new LogicalSize(size.width / factor, requiredHeight));
+        await current.setSize(new LogicalSize(width, requiredHeight));
       }
     } catch (error) {
       console.error(`调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
