@@ -5,20 +5,20 @@
     <link rel="stylesheet" href="/src/styles.css" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f0e7" />
-    <title>屏幕挡板</title>
+    <meta name="theme-color" content="#101523" />
+    <title>激舞挡板 · BeatUpShade</title>
     <script type="module" src="/src/main.ts" defer></script>
   </head>
 
   <body>
     <main class="app-shell">
       <header class="titlebar">
-        <div class="brand-mark">▰</div>
+        <div class="brand-mark">B</div>
         <div>
-          <h1>屏幕挡板</h1>
-          <p>实时跟随窗口的左右对称遮罩</p>
+          <h1>激舞挡板 <span>BeatUpShade</span></h1>
+          <p>精准调节 · 专注视野 · 实时跟随窗口</p>
         </div>
-        <span class="window-badge">Windows 桌面工具</span>
+        <span class="window-badge">WINDOWS DESKTOP</span>
       </header>
 
       <div class="workspace">
@@ -36,17 +36,20 @@
                 <span class="eyebrow">跟随目标</span>
                 <h3>选择目标窗口</h3>
               </div>
-              <button class="button button-light refresh-button" id="refresh-windows" type="button">刷新</button>
+              <div class="target-actions">
+                <button class="button button-light refresh-button" id="pick-window" type="button">点选窗口</button>
+                <button class="button button-light refresh-button" id="refresh-windows" type="button">刷新</button>
+              </div>
             </div>
             <select id="target-window" aria-label="选择目标窗口">
               <option value="">选择目标窗口…</option>
             </select>
-            <p class="target-hint">启动时会优先识别 audition.exe；遮罩会实时贴合所选窗口边缘。</p>
+            <p class="target-hint">自动优先选择 audition.exe，其次 beatword.exe；也可直接点选运行中的窗口。</p>
           </section>
           <div class="action-grid">
             <button class="button button-primary" id="show-shade"><span>▰</span>显示挡板</button>
-            <button class="button button-light" id="hide-shade">隐藏挡板 <kbd>Esc</kbd></button>
-            <button class="button button-light" id="capture-screen">拍摄屏幕 <span>↗</span></button>
+            <button class="button button-light" id="hide-shade">隐藏挡板</button>
+            <button class="button button-light" id="toggle-mini-toolbar">迷你悬浮条 <kbd>F12</kbd></button>
             <button class="button button-light" id="reset-settings">恢复默认设置</button>
           </div>
 
@@ -60,12 +63,12 @@
             </div>
             <label class="control-label" for="position">遮罩垂直位置</label>
             <div class="position-value" id="position-value"></div>
-            <input id="position" type="range" min="5" max="95" step="0.1" />
+            <input id="position" type="range" min="65" max="75" step="0.1" />
             <div class="range-labels"><span>顶部</span><span>底部</span></div>
             <div class="height-control">
               <label class="control-label" for="height">遮罩高度 <span class="position-value" id="height-value"></span></label>
-              <input id="height" type="range" min="40" max="1000" step="10" />
-              <div class="range-labels"><span>窄</span><span>宽</span></div>
+              <input id="height" type="range" min="150" max="250" step="1" />
+              <div class="range-labels"><span>150 px</span><span>250 px</span></div>
             </div>
             <div class="height-control">
               <label class="control-label" for="width">左右遮罩宽度（对称）</label>
@@ -84,7 +87,7 @@
               <details class="preset-editor-details">
                 <summary>自定义预设名称和宽度</summary>
                 <div class="preset-editor" id="preset-editor"></div>
-                <p class="preset-hint">最多保存 30 个预设；宽度范围为 20–800 px。</p>
+                <p class="preset-hint">默认提供 200 px 示例，可添加自定义预设；宽度范围为 20–800 px。</p>
               </details>
             </section>
             <div class="height-control">
@@ -96,13 +99,15 @@
               <label class="control-label" for="band-color">遮罩颜色</label>
               <input id="band-color" type="color" aria-label="选择遮罩颜色" />
             </div>
+            <div class="toggle-list">
+              <label class="toggle-row"><span><strong>纯色挡板</strong><small>关闭水印、纹理和高光，默认纯黑色</small></span><input id="solid-color-enabled" type="checkbox" /></label>
+            </div>
             <div class="setting-row image-setting">
               <label class="control-label" for="mask-image">背景图片（PNG / SVG / JPEG / WebP / GIF / BMP）</label>
               <input id="mask-image" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/bmp" />
               <button class="button button-light" id="clear-image" type="button">移除图片</button>
             </div>
             <div class="toggle-list">
-              <label class="toggle-row"><span><strong>显示刻度</strong><small>在挡板中央显示细刻度线</small></span><input id="ruler-enabled" type="checkbox" /></label>
               <label class="toggle-row"><span><strong>锁定位置</strong><small>锁定后禁用挡板位置调整</small></span><input id="lock-enabled" type="checkbox" /></label>
               <label class="toggle-row"><span><strong>启用快捷键</strong><small>在后台也可快速控制挡板</small></span><input id="shortcuts-enabled" type="checkbox" /></label>
             </div>
@@ -114,10 +119,10 @@
           <section class="card shortcut-card">
             <span class="eyebrow">快捷键</span>
             <h3>快速控制</h3>
-            <div class="shortcut-row"><span>显示 / 隐藏挡板</span><kbd>F3</kbd></div>
-            <div class="shortcut-row"><span>显示 / 隐藏刻度</span><kbd>F10</kbd></div>
-            <div class="shortcut-row"><span>调整挡板高度（窗口激活时）</span><kbd>↑ / ↓</kbd></div>
-            <div class="shortcut-row"><span>隐藏挡板（窗口激活时）</span><kbd>Esc</kbd></div>
+            <div class="shortcut-row"><span>显示 / 隐藏挡板</span><kbd>Esc</kbd></div>
+            <div class="shortcut-row"><span>选中挡板后微调宽度</span><kbd>← / →</kbd></div>
+            <div class="shortcut-row"><span>选中挡板后微调高度</span><kbd>↑ / ↓</kbd></div>
+            <div class="shortcut-row"><span>显示 / 隐藏迷你悬浮条</span><kbd>F12</kbd></div>
             <div class="shortcut-row"><span>锁定 / 解锁（窗口激活时）</span><kbd>-</kbd></div>
           </section>
           <section class="preview-card">
@@ -131,13 +136,11 @@
                 <span class="shade-track"></span>
                 <span class="shade-track"></span>
                 <span class="shade-track"></span>
-                <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i></div>
               </div>
               <div class="preview-mask preview-mask-right">
                 <span class="shade-track"></span>
                 <span class="shade-track"></span>
                 <span class="shade-track"></span>
-                <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i></div>
               </div>
             </div>
             <p class="preview-hint">两侧遮罩始终对称并贴合目标窗口边缘，可独立调节高度与宽度。</p>
@@ -145,21 +148,26 @@
         </aside>
       </div>
 
-      <footer class="app-footer"><span>SCREEN SHADE <b>0.1.0</b></span><span>设置仅保存在本机</span></footer>
+      <footer class="app-footer"><span>BEATUPSHADE <b>0.1.0</b></span><span>设置仅保存在本机</span></footer>
     </main>
+
+    <section class="floating-toolbar" aria-label="迷你悬浮条">
+      <div class="floating-toolbar-title" data-tauri-drag-region>
+        <span>BEATUPSHADE</span><span>宽度预设</span>
+      </div>
+      <div class="floating-presets" id="floating-presets"></div>
+    </section>
 
     <main class="screen-overlay" aria-label="左右对称遮罩">
       <div class="shade-mask shade-mask-left">
         <span class="shade-track"></span>
         <span class="shade-track"></span>
         <span class="shade-track"></span>
-        <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
       <div class="shade-mask shade-mask-right">
         <span class="shade-track"></span>
         <span class="shade-track"></span>
         <span class="shade-track"></span>
-        <div class="ruler-ticks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
     </main>
   </body>

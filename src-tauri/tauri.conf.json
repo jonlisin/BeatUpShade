@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ScreenShade",
+  "productName": "BeatUpShade",
   "version": "0.1.0",
-  "identifier": "com.jonlisin.screenshade",
+  "identifier": "com.jonlisin.beatupshade",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "ScreenShade",
+        "title": "BeatUpShade · 激舞挡板",
         "width": 900,
         "height": 680,
         "minWidth": 760,
@@ -23,10 +23,24 @@
       },
       {
         "label": "overlay",
-        "title": "ScreenShade",
+        "title": "BeatUpShade 遮罩",
         "url": "index.html",
         "width": 1,
         "height": 1,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false,
+        "shadow": false
+      },
+      {
+        "label": "mini-toolbar",
+        "title": "BeatUpShade",
+        "url": "index.html",
+        "width": 460,
+        "height": 82,
         "transparent": true,
         "decorations": false,
         "alwaysOnTop": true,

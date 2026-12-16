@@ -8,7 +8,26 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 struct AppState {
     target: Mutex<Option<isize>>,
+    interaction: Mutex<InteractionSettings>,
+    selected_mask: Mutex<Option<String>>,
     overlay_visible: AtomicBool,
+    picking_window: AtomicBool,
+}
+
+#[derive(Clone, Copy)]
+struct InteractionSettings {
+    width: u32,
+    height: u32,
+    position: f32,
+    locked: bool,
+    shortcuts_enabled: bool,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InteractionAdjusted {
+    width: u32,
+    height: u32,
 }
 
 #[derive(Clone, Serialize)]
@@ -27,11 +46,52 @@ fn list_target_windows(state: State<'_, Arc<AppState>>) -> Vec<TargetWindow> {
     native::list_windows()
         .into_iter()
         .map(|mut window| {
-            window.is_default = window.process_name.eq_ignore_ascii_case("audition.exe");
+            window.is_default = window.process_name.eq_ignore_ascii_case("audition.exe")
+                || window.process_name.eq_ignore_ascii_case("beatword.exe");
             window.selected = selected == Some(window.handle);
             window
         })
         .collect()
+}
+
+#[tauri::command]
+fn set_interaction_settings(
+    state: State<'_, Arc<AppState>>,
+    width: u32,
+    height: u32,
+    position: f32,
+    locked: bool,
+    shortcuts_enabled: bool,
+) -> Result<(), String> {
+    *state
+        .interaction
+        .lock()
+        .map_err(|error| error.to_string())? = InteractionSettings {
+        width,
+        height,
+        position,
+        locked,
+        shortcuts_enabled,
+    };
+    Ok(())
+}
+
+#[tauri::command]
+fn start_window_picker(state: State<'_, Arc<AppState>>) {
+    state.picking_window.store(true, Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn toggle_mini_toolbar(app: tauri::AppHandle) -> Result<(), String> {
+    let toolbar = app
+        .get_webview_window("mini-toolbar")
+        .ok_or_else(|| "找不到迷你悬浮条窗口".to_string())?;
+    if toolbar.is_visible().map_err(|error| error.to_string())? {
+        toolbar.hide().map_err(|error| error.to_string())
+    } else {
+        toolbar.show().map_err(|error| error.to_string())?;
+        toolbar.set_focus().map_err(|error| error.to_string())
+    }
 }
 
 #[tauri::command]
@@ -50,6 +110,10 @@ fn select_target_window(
     }
 
     *state.target.lock().map_err(|error| error.to_string())? = handle;
+    *state
+        .selected_mask
+        .lock()
+        .map_err(|error| error.to_string())? = None;
     let visible = handle.is_some();
     state.overlay_visible.store(visible, Ordering::SeqCst);
     let overlay = app
@@ -77,6 +141,12 @@ fn set_overlay_visible(
         return Err("请先选择目标窗口".to_string());
     }
     state.overlay_visible.store(visible, Ordering::SeqCst);
+    if !visible {
+        *state
+            .selected_mask
+            .lock()
+            .map_err(|error| error.to_string())? = None;
+    }
     let overlay = app
         .get_webview_window("overlay")
         .ok_or_else(|| "找不到遮罩窗口".to_string())?;
@@ -88,7 +158,7 @@ fn set_overlay_visible(
 
 #[cfg(windows)]
 mod native {
-    use super::TargetWindow;
+    use super::{InteractionAdjusted, InteractionSettings, TargetWindow};
     use std::{ffi::c_void, thread, time::Duration};
     use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
@@ -107,6 +177,13 @@ mod native {
         bottom: i32,
     }
 
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Point {
+        x: i32,
+        y: i32,
+    }
+
     #[link(name = "user32")]
     unsafe extern "system" {
         fn EnumWindows(
@@ -118,6 +195,8 @@ mod native {
         fn GetWindowRect(window: Hwnd, rect: *mut Rect) -> Bool;
         fn IsWindowVisible(window: Hwnd) -> Bool;
         fn IsIconic(window: Hwnd) -> Bool;
+        fn GetCursorPos(point: *mut Point) -> Bool;
+        fn GetAsyncKeyState(key: i32) -> i16;
     }
 
     #[link(name = "dwmapi")]
@@ -193,11 +272,24 @@ mod native {
     }
 
     pub fn list_windows() -> Vec<TargetWindow> {
+        let mut windows = enumerate_windows();
+        windows.sort_by_key(|window| {
+            if window.process_name.eq_ignore_ascii_case("audition.exe") {
+                0
+            } else if window.process_name.eq_ignore_ascii_case("beatword.exe") {
+                1
+            } else {
+                2
+            }
+        });
+        windows
+    }
+
+    fn enumerate_windows() -> Vec<TargetWindow> {
         let mut windows: Vec<TargetWindow> = Vec::new();
         unsafe {
             EnumWindows(Some(collect_window), &mut windows as *mut _ as Lparam);
         }
-        windows.sort_by_key(|window| !window.process_name.eq_ignore_ascii_case("audition.exe"));
         windows
     }
 
@@ -232,7 +324,111 @@ mod native {
     pub fn track_window(app: AppHandle, target: std::sync::Arc<super::AppState>) {
         thread::spawn(move || {
             let mut last_bounds = None;
+            let mut last_left_down = false;
             loop {
+                let left_down = unsafe { GetAsyncKeyState(0x01) } < 0;
+                if left_down && !last_left_down {
+                    if target
+                        .picking_window
+                        .swap(false, std::sync::atomic::Ordering::SeqCst)
+                    {
+                        *target
+                            .selected_mask
+                            .lock()
+                            .expect("selected mask lock poisoned") = None;
+                        if let Some(handle) = window_at_cursor() {
+                            if list_windows().iter().any(|window| window.handle == handle) {
+                                if let Err(error) = app.emit("target-window-picked", handle) {
+                                    eprintln!("Failed to emit picked window: {error}");
+                                }
+                            }
+                        }
+                    } else if target
+                        .overlay_visible
+                        .load(std::sync::atomic::Ordering::SeqCst)
+                    {
+                        let selected = *target.target.lock().expect("target lock poisoned");
+                        let interaction = *target
+                            .interaction
+                            .lock()
+                            .expect("interaction lock poisoned");
+                        if interaction.locked {
+                            *target
+                                .selected_mask
+                                .lock()
+                                .expect("selected mask lock poisoned") = None;
+                            if let Err(error) = app.emit("mask-selected", Option::<String>::None) {
+                                eprintln!("Failed to clear selected mask: {error}");
+                            }
+                        } else if let (Some(handle), Some(point)) = (selected, cursor_position()) {
+                            let side = rect(handle).and_then(|bounds| {
+                                mask_side(&bounds, point, interaction).map(str::to_string)
+                            });
+                            *target
+                                .selected_mask
+                                .lock()
+                                .expect("selected mask lock poisoned") = side.clone();
+                            if let Err(error) = app.emit("mask-selected", side) {
+                                eprintln!("Failed to emit selected mask: {error}");
+                            }
+                        } else {
+                            *target
+                                .selected_mask
+                                .lock()
+                                .expect("selected mask lock poisoned") = None;
+                        }
+                    }
+                }
+                last_left_down = left_down;
+                let selected_mask = target
+                    .selected_mask
+                    .lock()
+                    .expect("selected mask lock poisoned")
+                    .clone();
+                let shortcuts_enabled = target
+                    .interaction
+                    .lock()
+                    .expect("interaction lock poisoned")
+                    .shortcuts_enabled;
+                if selected_mask.is_some()
+                    && shortcuts_enabled
+                    && target
+                        .overlay_visible
+                        .load(std::sync::atomic::Ordering::SeqCst)
+                {
+                    let mut interaction = target
+                        .interaction
+                        .lock()
+                        .expect("interaction lock poisoned");
+                    if !interaction.locked {
+                        let left = unsafe { GetAsyncKeyState(0x25) } < 0;
+                        let up = unsafe { GetAsyncKeyState(0x26) } < 0;
+                        let right = unsafe { GetAsyncKeyState(0x27) } < 0;
+                        let down = unsafe { GetAsyncKeyState(0x28) } < 0;
+                        let old = (interaction.width, interaction.height);
+                        if left && !right {
+                            interaction.width = interaction.width.saturating_sub(1).max(20);
+                        } else if right && !left {
+                            interaction.width = interaction.width.saturating_add(1).min(800);
+                        }
+                        if up && !down {
+                            interaction.height = interaction.height.saturating_add(1).min(250);
+                        } else if down && !up {
+                            interaction.height = interaction.height.saturating_sub(1).max(150);
+                        }
+                        if old != (interaction.width, interaction.height) {
+                            if let Err(error) = app.emit(
+                                "interaction-adjusted",
+                                InteractionAdjusted {
+                                    width: interaction.width,
+                                    height: interaction.height,
+                                },
+                            ) {
+                                eprintln!("Failed to emit adjusted dimensions: {error}");
+                            }
+                        }
+                    }
+                }
                 let selected = *target.target.lock().expect("target lock poisoned");
                 let overlay = app.get_webview_window("overlay");
                 if let Some(overlay) = overlay {
@@ -284,6 +480,44 @@ mod native {
         });
     }
 
+    fn cursor_position() -> Option<Point> {
+        let mut point = Point { x: 0, y: 0 };
+        (unsafe { GetCursorPos(&mut point) } != 0).then_some(point)
+    }
+
+    fn window_at_cursor() -> Option<isize> {
+        let point = cursor_position()?;
+        enumerate_windows().into_iter().find_map(|window| {
+            let bounds = rect(window.handle)?;
+            (point.x >= bounds.left
+                && point.x < bounds.right
+                && point.y >= bounds.top
+                && point.y < bounds.bottom)
+                .then_some(window.handle)
+        })
+    }
+
+    fn mask_side(
+        bounds: &Rect,
+        point: Point,
+        settings: InteractionSettings,
+    ) -> Option<&'static str> {
+        let vertical_center =
+            bounds.top + ((bounds.bottom - bounds.top) as f32 * settings.position / 100.0) as i32;
+        let half_height = settings.height as i32 / 2;
+        if point.y < vertical_center - half_height || point.y > vertical_center + half_height {
+            return None;
+        }
+        let width = settings.width as i32;
+        if point.x >= bounds.left && point.x < bounds.left + width {
+            Some("left")
+        } else if point.x <= bounds.right && point.x > bounds.right - width {
+            Some("right")
+        } else {
+            None
+        }
+    }
+
     fn place_overlay(overlay: &WebviewWindow, bounds: &Rect) -> Result<(), String> {
         let width = (bounds.right - bounds.left) as u32;
         let height = (bounds.bottom - bounds.top) as u32;
@@ -296,10 +530,15 @@ mod native {
     }
 
     pub fn default_target() -> Option<isize> {
-        list_windows()
-            .into_iter()
-            .find(|window| window.process_name.eq_ignore_ascii_case("audition.exe"))
-            .map(|window| window.handle)
+        let windows = list_windows();
+        ["audition.exe", "beatword.exe"]
+            .iter()
+            .find_map(|preferred| {
+                windows
+                    .iter()
+                    .find(|window| window.process_name.eq_ignore_ascii_case(preferred))
+                    .map(|window| window.handle)
+            })
     }
 }
 
@@ -326,10 +565,14 @@ pub fn run() {
                     if event.state() != ShortcutState::Pressed {
                         return;
                     }
-                    let action = if shortcut.matches(Modifiers::empty(), Code::F3) {
+                    if shortcut.matches(Modifiers::empty(), Code::F12) {
+                        if let Err(error) = toggle_mini_toolbar(app.clone()) {
+                            eprintln!("Failed to toggle mini toolbar: {error}");
+                        }
+                        return;
+                    }
+                    let action = if shortcut.matches(Modifiers::empty(), Code::Escape) {
                         Some("toggle-overlay")
-                    } else if shortcut.matches(Modifiers::empty(), Code::F10) {
-                        Some("toggle-ruler")
                     } else {
                         None
                     };
@@ -345,7 +588,16 @@ pub fn run() {
             let selected = native::default_target();
             let state = Arc::new(AppState {
                 target: Mutex::new(selected),
+                interaction: Mutex::new(InteractionSettings {
+                    width: 200,
+                    height: 200,
+                    position: 69.0,
+                    locked: false,
+                    shortcuts_enabled: true,
+                }),
+                selected_mask: Mutex::new(None),
                 overlay_visible: AtomicBool::new(selected.is_some()),
+                picking_window: AtomicBool::new(false),
             });
             app.manage(state.clone());
 
@@ -358,8 +610,8 @@ pub fn run() {
             native::track_window(app.handle().clone(), state);
 
             let shortcuts = [
-                Shortcut::new(None, Code::F3),
-                Shortcut::new(None, Code::F10),
+                Shortcut::new(None, Code::Escape),
+                Shortcut::new(None, Code::F12),
             ];
             for shortcut in shortcuts {
                 if let Err(error) = app.global_shortcut().register(shortcut) {
@@ -371,7 +623,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_target_windows,
             select_target_window,
-            set_overlay_visible
+            set_overlay_visible,
+            set_interaction_settings,
+            start_window_picker,
+            toggle_mini_toolbar
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

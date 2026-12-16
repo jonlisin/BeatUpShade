@@ -10,7 +10,7 @@ type Settings = {
   color: string;
   image: string | null;
   presets: WidthPreset[];
-  ruler: boolean;
+  solidColor: boolean;
   locked: boolean;
   shortcutsEnabled: boolean;
 };
@@ -33,39 +33,48 @@ const defaults: Settings = {
   width: 200,
   opacity: 100,
   position: 69,
-  color: "#08090b",
+  color: "#000000",
   image: null,
-  presets: Array.from({ length: 10 }, (_, index) => ({
-    name: `预设${index + 1}`,
-    width: (index + 1) * 50,
-  })),
-  ruler: true,
+  presets: [{ name: "默认", width: 200 }],
+  solidColor: false,
   locked: false,
   shortcutsEnabled: true,
 };
 
 const isTauri = "__TAURI_INTERNALS__" in window;
 const isOverlayWindow = isTauri && getCurrentWindow().label === "overlay";
+const isMiniToolbar = isTauri && getCurrentWindow().label === "mini-toolbar";
 const root = document.documentElement;
 const settings = readSettings();
 const status = document.querySelector<HTMLElement>("#status");
 let overlayVisible = false;
 let targetWindowsInitialized = false;
 let presetsExpanded = false;
+let selectedMask: string | null = null;
 
 function readSettings(): Settings {
-  const saved = localStorage.getItem("screen-shade-settings");
+  const saved = localStorage.getItem("beat-up-shade-settings")
+    ?? localStorage.getItem("screen-shade-settings");
   if (!saved) return { ...defaults, presets: defaults.presets.map((preset) => ({ ...preset })) };
   try {
     const parsed = JSON.parse(saved) as Partial<Settings>;
+    const oldBuiltInPresetCount = Array.isArray(parsed.presets)
+      && parsed.presets.length >= 10
+      && parsed.presets.slice(0, 10).every((item, index) => {
+        if (!item || typeof item !== "object") return false;
+        const preset = item as Partial<WidthPreset>;
+        return preset.name === `预设${index + 1}` && Number(preset.width) === (index + 1) * 50;
+      });
     return {
       ...defaults,
       ...parsed,
-      height: Math.max(40, Math.min(1000, Number(parsed.height) || defaults.height)),
+      height: Math.max(150, Math.min(250, Number(parsed.height) || defaults.height)),
       width: Math.max(20, Math.min(800, Number(parsed.width) || defaults.width)),
       opacity: Math.max(20, Math.min(100, Number(parsed.opacity) || defaults.opacity)),
-      position: Math.max(5, Math.min(95, Number(parsed.position) || defaults.position)),
-      presets: normalizePresets(parsed.presets),
+      position: Math.max(65, Math.min(75, Number(parsed.position) || defaults.position)),
+      presets: oldBuiltInPresetCount
+        ? [...defaults.presets.map((preset) => ({ ...preset })), ...normalizePresets(parsed.presets?.slice(10))]
+        : normalizePresets(parsed.presets),
       color: typeof parsed.color === "string" && /^#[\da-f]{6}$/i.test(parsed.color)
         ? parsed.color
         : defaults.color,
@@ -96,7 +105,7 @@ function normalizePresets(value: unknown): WidthPreset[] {
 
 function saveSettings(): void {
   try {
-    localStorage.setItem("screen-shade-settings", JSON.stringify(settings));
+    localStorage.setItem("beat-up-shade-settings", JSON.stringify(settings));
   } catch (error) {
     showStatus(`设置保存失败：${error instanceof Error ? error.message : String(error)}`);
   }
@@ -111,8 +120,26 @@ function saveSettings(): void {
     root.style.removeProperty("--mask-image");
   }
   root.classList.toggle("mask-has-image", Boolean(settings.image));
-  root.classList.toggle("ruler-hidden", !settings.ruler);
+  root.classList.toggle("mask-solid-color", settings.solidColor);
   root.classList.toggle("shade-locked", settings.locked);
+  if (isTauri && !isOverlayWindow && !isMiniToolbar) {
+    void invoke("set_interaction_settings", {
+      width: settings.width,
+      height: settings.height,
+      position: settings.position,
+      locked: settings.locked,
+      shortcutsEnabled: settings.shortcutsEnabled,
+    }).catch((error: unknown) => {
+      showStatus(`同步交互设置失败：${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+}
+
+function broadcastSettings(): void {
+  if (!isTauri) return;
+  void emit("shade-settings", settings).catch((error: unknown) => {
+    showStatus(`同步设置失败：${error instanceof Error ? error.message : String(error)}`);
+  });
 }
 
 function showStatus(message: string): void {
@@ -127,6 +154,7 @@ async function setOverlayVisible(visible: boolean): Promise<void> {
       document.querySelector("#preview-overlay")?.classList.toggle("is-visible", visible);
     }
     overlayVisible = visible;
+    if (!visible) selectedMask = null;
     showStatus(visible ? "挡板已显示" : "挡板已隐藏");
   } catch (error) {
     showStatus(`挡板操作失败：${error instanceof Error ? error.message : String(error)}`);
@@ -137,11 +165,7 @@ function setOverlaySettings(next: Partial<Settings>): void {
   Object.assign(settings, next);
   saveSettings();
   syncControls();
-  if (isTauri) {
-    void emit("shade-settings", settings).catch((error: unknown) => {
-      showStatus(`同步设置失败：${error instanceof Error ? error.message : String(error)}`);
-    });
-  }
+  broadcastSettings();
 }
 
 async function loadTargetWindows(): Promise<void> {
@@ -173,70 +197,28 @@ async function loadTargetWindows(): Promise<void> {
   }
 }
 
-async function captureScreen(): Promise<void> {
-  if (!navigator.mediaDevices?.getDisplayMedia) {
-    showStatus("当前环境不支持屏幕捕获");
-    return;
-  }
-
-  let stream: MediaStream | undefined;
-  try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-    const video = document.createElement("video");
-    video.srcObject = stream;
-    await new Promise<void>((resolve) => {
-      video.addEventListener("loadedmetadata", () => resolve(), { once: true });
-    });
-    await video.play();
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("无法初始化截图画布");
-    context.drawImage(video, 0, 0);
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((result) => {
-        if (result) resolve(result);
-        else reject(new Error("无法生成截图"));
-      }, "image/png");
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `screen-shade-${new Date().toISOString().replace(/:/g, "-")}.png`;
-    link.click();
-    URL.revokeObjectURL(url);
-    showStatus("截图已保存到下载目录");
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "NotAllowedError") {
-      showStatus("已取消屏幕捕获");
-      return;
-    }
-    showStatus(`截图失败：${error instanceof Error ? error.message : String(error)}`);
-  } finally {
-    stream?.getTracks().forEach((track) => track.stop());
-  }
-}
-
 function applyAction(action: string): void {
   switch (action) {
     case "toggle-overlay":
       void setOverlayVisible(!overlayVisible);
       break;
-    case "hide-overlay":
-      void setOverlayVisible(false);
-      break;
-    case "toggle-ruler":
-      setOverlaySettings({ ruler: !settings.ruler });
-      break;
     case "increase-height":
-      setOverlaySettings({ height: Math.min(1000, settings.height + 10) });
+      if (selectedMask && !settings.locked) setOverlaySettings({ height: Math.min(250, settings.height + 1) });
       break;
     case "decrease-height":
-      setOverlaySettings({ height: Math.max(40, settings.height - 10) });
+      if (selectedMask && !settings.locked) setOverlaySettings({ height: Math.max(150, settings.height - 1) });
+      break;
+    case "increase-width":
+      if (selectedMask && !settings.locked) setOverlaySettings({ width: Math.min(800, settings.width + 1) });
+      break;
+    case "decrease-width":
+      if (selectedMask && !settings.locked) setOverlaySettings({ width: Math.max(20, settings.width - 1) });
       break;
     case "toggle-lock":
       setOverlaySettings({ locked: !settings.locked });
+      break;
+    case "toggle-mini-toolbar":
+      if (isTauri) void invoke("toggle_mini_toolbar");
       break;
   }
 }
@@ -247,7 +229,7 @@ function renderSettings(): void {
   const position = document.querySelector<HTMLInputElement>("#position");
   const color = document.querySelector<HTMLInputElement>("#band-color");
   const image = document.querySelector<HTMLInputElement>("#mask-image");
-  const ruler = document.querySelector<HTMLInputElement>("#ruler-enabled");
+  const solidColor = document.querySelector<HTMLInputElement>("#solid-color-enabled");
   const locked = document.querySelector<HTMLInputElement>("#lock-enabled");
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
   const heightValue = document.querySelector<HTMLElement>("#height-value");
@@ -276,7 +258,7 @@ function renderSettings(): void {
     height.value = String(settings.height);
     if (heightValue) heightValue.textContent = `${settings.height} px`;
     height.addEventListener("input", () => {
-      setOverlaySettings({ height: Number(height.value) });
+      setOverlaySettings({ height: Math.max(150, Math.min(250, Number(height.value))) });
       if (heightValue) heightValue.textContent = `${height.value} px`;
     });
   }
@@ -331,9 +313,9 @@ function renderSettings(): void {
     setOverlaySettings({ image: null });
     showStatus("已移除背景图片");
   });
-  if (ruler) {
-    ruler.checked = settings.ruler;
-    ruler.addEventListener("change", () => setOverlaySettings({ ruler: ruler.checked }));
+  if (solidColor) {
+    solidColor.checked = settings.solidColor;
+    solidColor.addEventListener("change", () => setOverlaySettings({ solidColor: solidColor.checked }));
   }
   if (locked) {
     locked.checked = settings.locked;
@@ -349,8 +331,16 @@ function renderSettings(): void {
 
   document.querySelector("#show-shade")?.addEventListener("click", () => void setOverlayVisible(true));
   document.querySelector("#hide-shade")?.addEventListener("click", () => void setOverlayVisible(false));
-  document.querySelector("#capture-screen")?.addEventListener("click", () => void captureScreen());
+  document.querySelector("#toggle-mini-toolbar")?.addEventListener("click", () => applyAction("toggle-mini-toolbar"));
   document.querySelector("#refresh-windows")?.addEventListener("click", () => void loadTargetWindows());
+  document.querySelector("#pick-window")?.addEventListener("click", async () => {
+    try {
+      await invoke("start_window_picker");
+      showStatus("请直接点击要跟随的运行中窗口");
+    } catch (error) {
+      showStatus(`启动窗口点选失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  });
   document.querySelector<HTMLSelectElement>("#target-window")?.addEventListener("change", async (event) => {
     const value = (event.currentTarget as HTMLSelectElement).value;
     try {
@@ -371,14 +361,11 @@ function renderSettings(): void {
       presets: defaults.presets.map((preset) => ({ ...preset })),
     });
     saveSettings();
+    broadcastSettings();
     syncControls();
     presetsExpanded = false;
     renderWidthPresets();
-    if (isTauri) {
-      void emit("shade-settings", settings).catch((error: unknown) => {
-        showStatus(`同步设置失败：${error instanceof Error ? error.message : String(error)}`);
-      });
-    }
+    broadcastSettings();
     if (image) image.value = "";
     showStatus("设置已恢复默认值");
   });
@@ -395,7 +382,7 @@ function syncControls(): void {
   const position = document.querySelector<HTMLInputElement>("#position");
   const positionValue = document.querySelector<HTMLElement>("#position-value");
   const color = document.querySelector<HTMLInputElement>("#band-color");
-  const ruler = document.querySelector<HTMLInputElement>("#ruler-enabled");
+  const solidColor = document.querySelector<HTMLInputElement>("#solid-color-enabled");
   const locked = document.querySelector<HTMLInputElement>("#lock-enabled");
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
   if (width) width.value = String(settings.width);
@@ -410,7 +397,7 @@ function syncControls(): void {
   }
   if (positionValue) positionValue.textContent = `${settings.position}%`;
   if (color) color.value = settings.color;
-  if (ruler) ruler.checked = settings.ruler;
+  if (solidColor) solidColor.checked = settings.solidColor;
   if (locked) locked.checked = settings.locked;
   if (shortcuts) shortcuts.checked = settings.shortcutsEnabled;
 }
@@ -492,6 +479,7 @@ document.querySelector("#preset-editor")?.addEventListener("input", (event) => {
   if (!preset || field !== "name") return;
   preset.name = input.value.slice(0, 24);
   saveSettings();
+  broadcastSettings();
   const button = document.querySelector<HTMLButtonElement>(`#width-presets button:nth-child(${index + 1})`);
   if (button) {
     const name = button.querySelector("span");
@@ -508,6 +496,7 @@ document.querySelector("#preset-editor")?.addEventListener("change", (event) => 
   preset.width = Math.round(Math.max(20, Math.min(800, Number(input.value) || preset.width)));
   input.value = String(preset.width);
   saveSettings();
+  broadcastSettings();
   const button = document.querySelector<HTMLButtonElement>(
     `#width-presets button:nth-child(${Number(input.dataset.presetIndex) + 1})`,
   );
@@ -525,8 +514,36 @@ document.querySelector("#preset-editor")?.addEventListener("click", (event) => {
   if (!button) return;
   settings.presets.splice(Number(button.dataset.presetDelete), 1);
   saveSettings();
+  broadcastSettings();
   renderWidthPresets();
 });
+
+function renderMiniPresets(): void {
+  const container = document.querySelector<HTMLElement>("#floating-presets");
+  if (!container) return;
+  container.replaceChildren();
+  for (const preset of settings.presets) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "width-preset";
+    button.setAttribute("aria-label", `${preset.name}，${preset.width} 像素`);
+    const name = document.createElement("span");
+    name.textContent = preset.name || "预设";
+    const value = document.createElement("small");
+    value.textContent = `${preset.width}px`;
+    button.append(name, value);
+    button.addEventListener("click", () => {
+      if (isTauri) {
+        void emit("width-preset-selected", preset.width).catch((error: unknown) => {
+          showStatus(`应用宽度预设失败：${error instanceof Error ? error.message : String(error)}`);
+        });
+      } else {
+        setOverlaySettings({ width: preset.width });
+      }
+    });
+    container.append(button);
+  }
+}
 
 saveSettings();
 
@@ -537,16 +554,50 @@ if (isOverlayWindow) {
     Object.assign(settings, payload);
     saveSettings();
   });
+  void listen<string | null>("mask-selected", ({ payload }) => {
+    root.classList.toggle("mask-selected-left", payload === "left");
+    root.classList.toggle("mask-selected-right", payload === "right");
+  });
+} else if (isMiniToolbar) {
+  document.body.classList.add("mini-toolbar-mode");
+  root.classList.add("mini-toolbar-mode");
+  renderMiniPresets();
+  void listen<Settings>("shade-settings", ({ payload }) => {
+    Object.assign(settings, payload);
+    saveSettings();
+    renderMiniPresets();
+  });
 } else {
   renderSettings();
   if (isTauri) {
     void listen<string>("shortcut-action", ({ payload }) => {
       if (settings.shortcutsEnabled) applyAction(payload);
     });
+    void listen<string | null>("mask-selected", ({ payload }) => {
+      selectedMask = payload;
+      showStatus(payload ? `已选中${payload === "left" ? "左" : "右"}侧挡板，可用方向键微调` : "挡板未选中");
+    });
+    void listen<{ width: number; height: number }>("interaction-adjusted", ({ payload }) => {
+      setOverlaySettings({ width: payload.width, height: payload.height });
+    });
+    void listen<number>("width-preset-selected", ({ payload }) => {
+      const preset = settings.presets.find((item) => item.width === payload);
+      setOverlaySettings({ width: payload });
+      showStatus(`已应用宽度预设：${payload} px${preset ? `（${preset.name}）` : ""}`);
+    });
+    void listen<number>("target-window-picked", async ({ payload }) => {
+      try {
+        await invoke("select_target_window", { handle: payload });
+        await loadTargetWindows();
+      } catch (error) {
+        showStatus(`设置目标窗口失败：${error instanceof Error ? error.message : String(error)}`);
+      }
+    });
     void listen<Settings>("shade-settings", ({ payload }) => {
       Object.assign(settings, payload);
       saveSettings();
       syncControls();
+      renderWidthPresets();
     });
   }
   window.addEventListener("keydown", (event) => {
@@ -556,11 +607,12 @@ if (isOverlayWindow) {
       || event.target instanceof HTMLSelectElement
       || event.target instanceof HTMLTextAreaElement
     ) return;
-    if (!isTauri && event.key === "F3") applyAction("toggle-overlay");
-    if (!isTauri && event.key === "F10") applyAction("toggle-ruler");
-    if (event.key === "Escape") applyAction("hide-overlay");
+    if (!isTauri && event.key === "Escape") applyAction("toggle-overlay");
+    if (!isTauri && event.key === "F12") applyAction("toggle-mini-toolbar");
     if (event.key === "ArrowUp") applyAction("increase-height");
     if (event.key === "ArrowDown") applyAction("decrease-height");
+    if (event.key === "ArrowLeft") applyAction("decrease-width");
+    if (event.key === "ArrowRight") applyAction("increase-width");
     if (event.key === "-") applyAction("toggle-lock");
   });
 }

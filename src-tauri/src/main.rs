@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    screen_shade_lib::run()
+    beat_up_shade_lib::run()
 }
