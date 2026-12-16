@@ -52,6 +52,7 @@ let overlayVisible = false;
 let targetWindowsInitialized = false;
 let presetsExpanded = false;
 let toolbarExpanded = false;
+let miniToolbarMinHeight = 104;
 let selectedMask: string | null = null;
 
 function readSettings(): Settings {
@@ -558,6 +559,30 @@ function syncMiniWidthControl(): void {
   if (value) value.value = `${settings.width} px`;
 }
 
+async function syncMiniToolbarMinHeight(): Promise<void> {
+  if (!isMiniToolbar) return;
+  const current = getCurrentWindow();
+  const factor = await current.scaleFactor();
+  const size = await current.innerSize();
+  const width = size.width / factor;
+  let minimumHeight = 104;
+
+  if (toolbarExpanded) {
+    const availableWidth = Math.max(54, width - 18);
+    const columns = Math.max(1, Math.floor((availableWidth + 4) / 58));
+    const rows = Math.max(1, Math.ceil(settings.presets.length / columns));
+    minimumHeight = 82 + rows * 34;
+  }
+
+  if (miniToolbarMinHeight !== minimumHeight) {
+    await current.setMinSize(new LogicalSize(520, minimumHeight));
+    miniToolbarMinHeight = minimumHeight;
+  }
+  if (size.height / factor < minimumHeight) {
+    await current.setSize(new LogicalSize(width, minimumHeight));
+  }
+}
+
 saveSettings();
 
 if (isOverlayWindow) {
@@ -622,25 +647,34 @@ if (isOverlayWindow) {
     root.classList.toggle("toolbar-expanded", toolbarExpanded);
     renderMiniPresets();
     try {
-      const current = getCurrentWindow();
-      const factor = await current.scaleFactor();
-      const size = await current.innerSize();
-      const width = size.width / factor;
-      const columns = Math.max(1, Math.floor((width - 18 + 5) / (54 + 5)));
-      const rows = Math.ceil(settings.presets.length / columns);
-      const requiredHeight = 78 + rows * 34;
-      if (toolbarExpanded && size.height / factor < requiredHeight) {
-        await current.setSize(new LogicalSize(width, requiredHeight));
-      }
+      await syncMiniToolbarMinHeight();
     } catch (error) {
       console.error(`调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
     }
+  });
+  let resizingToolbar = false;
+  void getCurrentWindow().onResized(() => {
+    if (resizingToolbar) return;
+    resizingToolbar = true;
+    void syncMiniToolbarMinHeight()
+      .catch((error: unknown) => {
+        console.error(`同步迷你悬浮条最小高度失败：${error instanceof Error ? error.message : String(error)}`);
+      })
+      .finally(() => {
+        resizingToolbar = false;
+      });
   });
   void listen<Settings>("shade-settings", ({ payload }) => {
     Object.assign(settings, payload);
     saveSettings();
     renderMiniPresets();
     syncMiniWidthControl();
+    void syncMiniToolbarMinHeight().catch((error: unknown) => {
+      console.error(`同步迷你悬浮条最小高度失败：${error instanceof Error ? error.message : String(error)}`);
+    });
+  });
+  void syncMiniToolbarMinHeight().catch((error: unknown) => {
+    console.error(`初始化迷你悬浮条最小高度失败：${error instanceof Error ? error.message : String(error)}`);
   });
 } else {
   renderSettings();
