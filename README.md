@@ -1,34 +1,89 @@
 # 激舞挡板（BeatUpShade）
 
-基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面挡板工具。左右挡板会实时跟随目标窗口，可用于遮挡窗口两侧区域。
+BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面挡板工具。它跟随所选窗口，在窗口左右两侧显示对称挡板，帮助减少屏幕边缘内容对视线的干扰。
 
 ## 功能
 
-- 启动时优先自动选择 `audition.exe`， `BeatWorld.exe`；支持从列表选择或直接点击运行中的窗口（点选窗口功能暂时对BeatWorld无效，正在定位问题，下个版本修复）
-- 使用 `F3` 显示或隐藏挡板；使用 `Esc` 将挡板宽度缩至最短的 20 px；使用 `F12` 显示或隐藏迷你悬浮条，使用 `Ctrl+N` 添加或覆盖宽度预设
-- 点选窗口时屏幕会变暗并高亮鼠标指向的窗口，单击即可选择
-- 迷你悬浮条可从标题区域拖动、从窗口边缘或右下角手柄调整大小；底部滑杆可实时调节并显示挡板宽度，最多直接显示 10 个宽度预设，更多预设可展开选择；预设可拖动排序、锁定位置或按宽度排序，默认按使用频率排列
-- 挡板宽度支持滑块、预设及键盘微调；默认宽度预设为 200 px
-- 鼠标悬停挡板时接收点击，拖动挡板内侧边缘可实时调整两侧宽度
-- 可开启宽度刻度；选中挡板时显示，应用预设或拖动宽度滑块后临时显示 3 秒
-- 恢复默认设置仅重置挡板宽度、高度和垂直位置，不影响预设及其他外观选项
-- 高度可在 150–250 px 范围以 1 px 精度调节，垂直位置可在 65%–75% 范围调节
-- 未锁定时，点击左右挡板选中后使用方向键微调：`← / →` 调宽，`↑ / ↓` 调高
-- 支持自定义颜色、纯色模式、不透明度和图片背景
-- 设置保存在本机配置文件：`%LOCALAPPDATA%\com.jonlisin.beatupshade\BeatUpShade\settings.json`
-- 首次启动会将旧版 `localStorage` 设置迁移到上述配置文件
+- 优先查找 `audition.exe` 和 `BeatWorld.exe`，也可从窗口列表选择目标，或通过点选窗口来选择。
+- 挡板随目标窗口移动；支持显示、隐藏、锁定和交互调整。
+- 调整对称挡板宽度、高度和垂直位置；支持宽度预设、预设排序和迷你悬浮条。
+- 自定义颜色、不透明度、纯色显示和背景图片。图片支持 PNG、SVG、JPEG、WebP、GIF、BMP，单张不超过 1.5 MB。
+- 显示宽度刻度；选中挡板时显示，应用预设或调整宽度后可短暂显示。
+- 设置保存在本机；首次启动时会尝试迁移旧版浏览器 `localStorage` 中的设置。
 
-## 开发
+## 软件截图
 
-需要 Node.js、Rust，以及 Tauri 2 对应平台的系统依赖。窗口枚举、进程识别与贴边跟随功能面向 Windows。
+![BeatUpShade 主界面](docs/images/beatupshade-main.png)
 
-```sh
-npm install
+## Windows 系统要求
+
+- Windows 10 或 Windows 11，64 位。
+- Microsoft Edge WebView2 Runtime。多数受支持的 Windows 系统已预装；如缺少，可从 Microsoft 官方渠道安装。
+- 窗口枚举、窗口跟随和挡板交互功能依赖 Windows。其他平台目前不属于已支持的运行目标。
+
+## 安装
+
+1. 在 [GitHub Releases](https://github.com/jonlisin/BeatUpShade/releases) 下载 Windows 安装程序（`.exe`）。
+2. 运行安装程序并按提示完成安装。
+3. 启动 BeatUpShade，选择或点选要跟随的窗口。
+
+项目当前尚未发布正式 Release。发布安装包会在维护者创建并发布 Release 后出现在上述页面。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示。
+
+## 快捷键
+
+| 快捷键 | 操作 |
+| --- | --- |
+| `F3` | 显示或隐藏挡板 |
+| `Esc` | 将挡板宽度缩至 20 px |
+| `F12` | 显示或隐藏迷你悬浮条 |
+| `Ctrl + N` | 添加或覆盖宽度预设 |
+| `←` / `→` | 选中挡板后微调宽度 |
+| `↑` / `↓` | 选中挡板后微调高度 |
+| `-` | 主窗口激活时锁定或解锁 |
+
+快捷键设置会停用除 `F12` 外的快捷键。方向键调整需要先选中挡板，且挡板未锁定。
+
+## 开发环境
+
+- Node.js 20.19 或更高版本（Vite 8 要求）。
+- Rust stable（Rust 2024 edition，最低需要 Rust 1.85）。
+- Windows 开发需安装 Tauri 所需的 Microsoft C++ Build Tools、Windows SDK 和 WebView2 开发依赖。请参阅 [Tauri 2 Windows 先决条件](https://v2.tauri.app/start/prerequisites/#windows)。
+
+## 本地开发与构建
+
+在仓库根目录运行：
+
+```powershell
+npm ci
 npm run tauri dev
 ```
 
-Windows 发布构建：
+构建桌面应用及安装包：
 
-```sh
+```powershell
 npm run tauri build
 ```
+
+发布工作流仅在推送版本标签（例如 `v0.1.0`）时构建 Windows NSIS 安装程序，并创建**草稿** GitHub Release 供维护者检查和发布。工作流使用 GitHub 自动提供的 `GITHUB_TOKEN`，仓库无需保存自定义发布密钥。
+
+## 配置文件
+
+Windows 上的设置文件位于：
+
+```text
+%LOCALAPPDATA%\com.jonlisin.beatupshade\BeatUpShade\settings.json
+```
+
+## 常见问题
+
+**目标窗口列表为空？** 请确认目标程序已运行，然后刷新列表。点选窗口也可选择其他可见窗口。
+
+**快捷键没有反应？** 检查设置中的“启用快捷键”选项。方向键还要求挡板已选中且未锁定；`-` 仅在主窗口激活时生效。
+
+**设置存在哪里？** 设置仅保存在当前 Windows 用户的本地配置目录。若要重置设置，请先备份，再关闭应用并删除上方的 `settings.json`。
+
+**安装程序显示 SmartScreen 警告？** 当前项目没有配置代码签名证书。请仅从项目的 GitHub Releases 下载，并在确认来源后自行决定是否继续。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。第三方依赖和素材仍受各自许可约束。
