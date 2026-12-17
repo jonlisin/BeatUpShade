@@ -15,10 +15,14 @@
       {
         "label": "main",
         "title": "BeatUpShade · 激舞挡板",
-        "width": 900,
-        "height": 680,
-        "minWidth": 760,
-        "minHeight": 600,
+        "width": 920,
+        "height": 620,
+        "minWidth": 920,
+        "minHeight": 620,
+        "maxWidth": 920,
+        "maxHeight": 620,
+        "resizable": false,
+        "maximizable": false,
         "center": true
       },
       {

@@ -211,14 +211,24 @@ function showStatus(message: string): void {
   if (status) status.textContent = message;
 }
 
+function syncOverlayControls(): void {
+  const preview = document.querySelector<HTMLElement>("#preview-overlay");
+  preview?.classList.toggle("is-visible", overlayVisible);
+  const toggle = document.querySelector<HTMLButtonElement>("#quick-toggle-shade");
+  if (toggle) {
+    toggle.textContent = overlayVisible ? "隐藏挡板" : "显示挡板";
+    toggle.setAttribute("aria-label", toggle.textContent);
+    toggle.setAttribute("aria-pressed", String(overlayVisible));
+  }
+}
+
 async function setOverlayVisible(visible: boolean): Promise<void> {
   try {
     if (isTauri) {
       await invoke("set_overlay_visible", { visible });
-    } else {
-      document.querySelector("#preview-overlay")?.classList.toggle("is-visible", visible);
     }
     overlayVisible = visible;
+    syncOverlayControls();
     if (!visible) selectedMask = null;
     showStatus(visible ? "挡板已显示" : "挡板已隐藏");
   } catch (error) {
@@ -277,6 +287,7 @@ async function loadTargetWindows(): Promise<void> {
       overlayVisible = Boolean(selected);
       targetWindowsInitialized = true;
     }
+    syncOverlayControls();
     selector.replaceChildren(new Option("选择目标窗口…", ""));
     for (const item of windows) {
       const option = new Option(
@@ -329,8 +340,63 @@ function applyAction(action: string): void {
   }
 }
 
+function initializeNavigation(): void {
+  const pageTabs = [...document.querySelectorAll<HTMLButtonElement>("[data-page-tab]")];
+  const pagePanels = [...document.querySelectorAll<HTMLElement>("[data-page-panel]")];
+  const activePage = pageTabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.pageTab;
+  for (const panel of pagePanels) {
+    const active = panel.dataset.pagePanel === activePage;
+    panel.hidden = false;
+    panel.classList.toggle("is-active", active);
+    panel.setAttribute("aria-hidden", String(!active));
+  }
+  for (const tab of pageTabs) {
+    tab.addEventListener("click", () => {
+      const page = tab.dataset.pageTab;
+      if (!page) return;
+      for (const candidate of pageTabs) {
+        const selected = candidate === tab;
+        candidate.classList.toggle("is-active", selected);
+        candidate.setAttribute("aria-selected", String(selected));
+        candidate.tabIndex = selected ? 0 : -1;
+      }
+      for (const panel of pagePanels) {
+        const active = panel.dataset.pagePanel === page;
+        panel.classList.toggle("is-active", active);
+        panel.setAttribute("aria-hidden", String(!active));
+      }
+    });
+  }
+
+  const subTabs = [...document.querySelectorAll<HTMLButtonElement>("[data-subtab]")];
+  const subPanels = [...document.querySelectorAll<HTMLElement>("[data-subpanel]")];
+  const activeSubpage = subTabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.subtab;
+  for (const panel of subPanels) {
+    const active = panel.dataset.subpanel === activeSubpage;
+    panel.hidden = false;
+    panel.classList.toggle("is-active", active);
+    panel.setAttribute("aria-hidden", String(!active));
+  }
+  for (const tab of subTabs) {
+    tab.addEventListener("click", () => {
+      const page = tab.dataset.subtab;
+      if (!page) return;
+      for (const candidate of subTabs) {
+        const selected = candidate === tab;
+        candidate.classList.toggle("is-active", selected);
+        candidate.setAttribute("aria-selected", String(selected));
+        candidate.tabIndex = selected ? 0 : -1;
+      }
+      for (const panel of subPanels) {
+        const active = panel.dataset.subpanel === page;
+        panel.classList.toggle("is-active", active);
+        panel.setAttribute("aria-hidden", String(!active));
+      }
+    });
+  }
+}
+
 function renderSettings(): void {
-  const width = document.querySelector<HTMLInputElement>("#width");
   const height = document.querySelector<HTMLInputElement>("#height");
   const position = document.querySelector<HTMLInputElement>("#position");
   const color = document.querySelector<HTMLInputElement>("#band-color");
@@ -339,31 +405,30 @@ function renderSettings(): void {
   const locked = document.querySelector<HTMLInputElement>("#lock-enabled");
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
   const showRuler = document.querySelector<HTMLInputElement>("#ruler-enabled");
+  const widthControls = [...document.querySelectorAll<HTMLInputElement>("[data-width-control]")];
+  const widthValues = [...document.querySelectorAll<HTMLElement>("[data-width-value]")];
+  const opacityControls = [...document.querySelectorAll<HTMLInputElement>("[data-opacity-control]")];
+  const opacityValues = [...document.querySelectorAll<HTMLElement>("[data-opacity-value]")];
   const heightValue = document.querySelector<HTMLElement>("#height-value");
-  const widthValue = document.querySelector<HTMLElement>("#width-value");
-  const opacity = document.querySelector<HTMLInputElement>("#opacity");
-  const opacityValue = document.querySelector<HTMLElement>("#opacity-value");
   const positionValue = document.querySelector<HTMLElement>("#position-value");
 
-  if (width) {
+  for (const width of widthControls) {
     width.value = String(settings.width);
-    if (widthValue) widthValue.textContent = `${settings.width} px`;
     width.addEventListener("input", () => {
       setOverlaySettings({ width: Number(width.value) }, false);
       scheduleSettingsPersistence();
       showRulerTemporarily();
-      if (widthValue) widthValue.textContent = `${width.value} px`;
     });
     width.addEventListener("change", persistSettingsImmediately);
   }
-  if (opacity) {
+  for (const value of widthValues) value.textContent = `${settings.width} px`;
+  for (const opacity of opacityControls) {
     opacity.value = String(settings.opacity);
-    if (opacityValue) opacityValue.textContent = `${settings.opacity}%`;
     opacity.addEventListener("input", () => {
       setOverlaySettings({ opacity: Number(opacity.value) });
-      if (opacityValue) opacityValue.textContent = `${opacity.value}%`;
     });
   }
+  for (const value of opacityValues) value.textContent = `${settings.opacity}%`;
   if (height) {
     height.value = String(settings.height);
     if (heightValue) heightValue.textContent = `${settings.height} px`;
@@ -445,6 +510,10 @@ function renderSettings(): void {
 
   document.querySelector("#show-shade")?.addEventListener("click", () => void setOverlayVisible(true));
   document.querySelector("#hide-shade")?.addEventListener("click", () => void setOverlayVisible(false));
+  document.querySelector("#quick-toggle-shade")?.addEventListener("click", () => {
+    void setOverlayVisible(!overlayVisible);
+  });
+  syncOverlayControls();
   document.querySelector("#toggle-mini-toolbar")?.addEventListener("click", () => applyAction("toggle-mini-toolbar"));
   document.querySelector("#refresh-windows")?.addEventListener("click", () => void loadTargetWindows());
   document.querySelector("#pick-window")?.addEventListener("click", async () => {
@@ -460,9 +529,11 @@ function renderSettings(): void {
     try {
       await invoke("select_target_window", { handle: value ? Number(value) : null });
       overlayVisible = Boolean(value);
+      syncOverlayControls();
       await loadTargetWindows();
       if (!value) {
         overlayVisible = false;
+        syncOverlayControls();
         showStatus("已取消目标窗口");
       }
     } catch (error) {
@@ -482,10 +553,10 @@ function renderSettings(): void {
 }
 
 function syncControls(): void {
-  const width = document.querySelector<HTMLInputElement>("#width");
-  const widthValue = document.querySelector<HTMLElement>("#width-value");
-  const opacity = document.querySelector<HTMLInputElement>("#opacity");
-  const opacityValue = document.querySelector<HTMLElement>("#opacity-value");
+  const widthControls = [...document.querySelectorAll<HTMLInputElement>("[data-width-control]")];
+  const widthValues = [...document.querySelectorAll<HTMLElement>("[data-width-value]")];
+  const opacityControls = [...document.querySelectorAll<HTMLInputElement>("[data-opacity-control]")];
+  const opacityValues = [...document.querySelectorAll<HTMLElement>("[data-opacity-value]")];
   const height = document.querySelector<HTMLInputElement>("#height");
   const heightValue = document.querySelector<HTMLElement>("#height-value");
   const position = document.querySelector<HTMLInputElement>("#position");
@@ -495,10 +566,10 @@ function syncControls(): void {
   const locked = document.querySelector<HTMLInputElement>("#lock-enabled");
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
   const showRuler = document.querySelector<HTMLInputElement>("#ruler-enabled");
-  if (width) width.value = String(settings.width);
-  if (widthValue) widthValue.textContent = `${settings.width} px`;
-  if (opacity) opacity.value = String(settings.opacity);
-  if (opacityValue) opacityValue.textContent = `${settings.opacity}%`;
+  for (const width of widthControls) width.value = String(settings.width);
+  for (const value of widthValues) value.textContent = `${settings.width} px`;
+  for (const opacity of opacityControls) opacity.value = String(settings.opacity);
+  for (const value of opacityValues) value.textContent = `${settings.opacity}%`;
   if (height) height.value = String(settings.height);
   if (heightValue) heightValue.textContent = `${settings.height} px`;
   if (position) {
@@ -1126,6 +1197,9 @@ if (isOverlayWindow) {
     syncMiniWidthControl();
   });
 } else {
+  document.body.classList.add("main-window-mode");
+  root.classList.add("main-window-mode");
+  initializeNavigation();
   renderSettings();
   if (isTauri) {
     void listen<string>("shortcut-action", ({ payload }) => {
@@ -1171,6 +1245,8 @@ if (isOverlayWindow) {
     void listen<number>("target-window-picked", async ({ payload }) => {
       try {
         await invoke("select_target_window", { handle: payload });
+        overlayVisible = true;
+        syncOverlayControls();
         await loadTargetWindows();
       } catch (error) {
         showStatus(`设置目标窗口失败：${error instanceof Error ? error.message : String(error)}`);
