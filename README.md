@@ -27,7 +27,7 @@ BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面挡�
 2. 运行安装程序并按提示完成安装。
 3. 启动 BeatUpShade，选择或点选要跟随的窗口。
 
-项目当前尚未发布正式 Release。发布安装包会在维护者创建并发布 Release 后出现在上述页面。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示。
+`v1.0.0-rc.1` 是首个公开候选版本，不是稳定版。该版本的 Windows 安装程序会在标签构建成功后出现在上述页面的预发布区。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示。
 
 ## 快捷键
 
@@ -64,7 +64,7 @@ npm run tauri dev
 npm run tauri build
 ```
 
-发布工作流仅在推送版本标签（例如 `v0.1.0`）时构建 Windows NSIS 安装程序，并创建**草稿** GitHub Release 供维护者检查和发布。工作流使用 GitHub 自动提供的 `GITHUB_TOKEN`，仓库无需保存自定义发布密钥。
+发布工作流在推送版本标签（例如 `v1.0.0-rc.1`）时构建 Windows NSIS 安装程序，并自动创建 GitHub 预发布版本。工作流使用 GitHub 自动提供的 `GITHUB_TOKEN`，仓库无需保存自定义发布密钥。
 
 ## 配置文件
 

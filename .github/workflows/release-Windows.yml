@@ -43,8 +43,8 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: BeatUpShade ${{ github.ref_name }}
-          releaseBody: Windows installer for BeatUpShade. Review this draft before publishing.
-          releaseDraft: true
-          prerelease: false
+          releaseBody: Windows installer for BeatUpShade ${{ github.ref_name }}.
+          releaseDraft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           uploadUpdaterJson: false
           args: --bundles nsis

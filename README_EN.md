@@ -27,7 +27,7 @@ BeatUpShade is a Windows desktop screen-shade utility built with Tauri 2, Rust, 
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-The project does not have a formal release yet. Installers will appear on the page above after a maintainer creates and publishes a release. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.0.0-rc.1` is the first public release candidate, not a stable release. Its Windows installer will appear in the pre-releases section after the tag build succeeds. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 
@@ -64,7 +64,7 @@ Build the desktop application and installer:
 npm run tauri build
 ```
 
-The release workflow builds a Windows NSIS installer only when a version tag is pushed (for example, `v0.1.0`). It creates a **draft** GitHub Release for maintainers to review and publish. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
+The release workflow builds a Windows NSIS installer when a version tag is pushed (for example, `v1.0.0-rc.1`) and automatically publishes it as a GitHub pre-release. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
 
 ## Settings file
 
