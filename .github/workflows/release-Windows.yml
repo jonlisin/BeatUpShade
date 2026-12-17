@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and release
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -16,6 +22,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -41,10 +49,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: BeatUpShade ${{ github.ref_name }}
-          releaseBody: Windows installer for BeatUpShade ${{ github.ref_name }}.
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: BeatUpShade ${{ inputs.tag || github.ref_name }}
+          releaseBody: Windows installer for BeatUpShade ${{ inputs.tag || github.ref_name }}.
           releaseDraft: false
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
           uploadUpdaterJson: false
           args: --bundles nsis
