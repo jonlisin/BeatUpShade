@@ -101,6 +101,7 @@
             </div>
             <div class="toggle-list">
               <label class="toggle-row"><span><strong>纯色挡板</strong><small>关闭水印、纹理和高光，默认纯黑色</small></span><input id="solid-color-enabled" type="checkbox" /></label>
+              <label class="toggle-row"><span><strong>显示宽度刻度</strong><small>选中挡板或调整宽度时显示固定 300 px 刻度</small></span><input id="ruler-enabled" type="checkbox" /></label>
             </div>
             <div class="setting-row image-setting">
               <label class="control-label" for="mask-image">背景图片（PNG / SVG / JPEG / WebP / GIF / BMP）</label>
@@ -193,6 +194,20 @@
       <div class="window-picker-dimmer"></div>
       <div class="window-picker-highlight" id="window-picker-highlight" hidden></div>
       <div class="window-picker-hint">移动鼠标高亮窗口，单击选择</div>
+      <div class="shade-ruler shade-ruler-left" aria-hidden="true">
+        <span class="shade-ruler-segment">1</span><span class="shade-ruler-segment">2</span>
+        <span class="shade-ruler-segment">3</span><span class="shade-ruler-segment">4</span>
+        <span class="shade-ruler-segment">5</span><span class="shade-ruler-segment">6</span>
+        <span class="shade-ruler-segment">7</span><span class="shade-ruler-segment">8</span>
+        <span class="shade-ruler-segment">9</span><span class="shade-ruler-segment">10</span>
+      </div>
+      <div class="shade-ruler shade-ruler-right" aria-hidden="true">
+        <span class="shade-ruler-segment">1</span><span class="shade-ruler-segment">2</span>
+        <span class="shade-ruler-segment">3</span><span class="shade-ruler-segment">4</span>
+        <span class="shade-ruler-segment">5</span><span class="shade-ruler-segment">6</span>
+        <span class="shade-ruler-segment">7</span><span class="shade-ruler-segment">8</span>
+        <span class="shade-ruler-segment">9</span><span class="shade-ruler-segment">10</span>
+      </div>
       <div class="shade-mask shade-mask-left">
         <span class="shade-track"></span>
         <span class="shade-track"></span>

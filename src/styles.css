@@ -277,19 +277,62 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
 .shade-mask-right .shade-track { box-shadow: inset 1px 0 1px rgba(255, 255, 255, .56), inset 0 1px 1px rgba(255, 255, 255, .2), inset 0 -2px 3px rgba(0, 0, 0, .8); }
 .overlay-mode .shade-mask { pointer-events: auto; }
 .overlay-mode .shade-mask .shade-track { pointer-events: none; }
+.shade-ruler {
+  position: absolute;
+  z-index: 3;
+  top: var(--mask-ruler-position);
+  display: none;
+  width: 300px;
+  height: 24px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  color: #f0edff;
+  background: rgba(18, 19, 26, .82);
+  border: 1px solid rgba(167, 156, 255, .7);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .32);
+  font: 10px/23px "Segoe UI", sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.shade-ruler-left { left: 0; }
+.shade-ruler-right { right: 0; direction: rtl; }
+.shade-ruler-segment {
+  position: relative;
+  border-left: 1px solid rgba(230, 226, 255, .58);
+  direction: ltr;
+}
+.shade-ruler-segment::before {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 1px;
+  height: 7px;
+  background: #e6e2ff;
+  content: "";
+}
+.shade-ruler-segment:last-child { border-right: 1px solid rgba(230, 226, 255, .58); }
+.mask-ruler-enabled.mask-selected-left .shade-ruler-left,
+.mask-ruler-enabled.mask-selected-right .shade-ruler-right,
+.mask-ruler-enabled.mask-ruler-temporary .shade-ruler { display: grid; }
 .shade-resize-handle {
   position: absolute;
   z-index: 4;
-  top: 0;
-  bottom: 0;
-  width: 12px;
-  background: transparent;
+  top: 50%;
+  width: 18px;
+  height: 44px;
+  display: none;
+  transform: translateY(-50%);
+  border: 1px solid rgba(220, 213, 255, .88);
+  border-radius: 7px;
+  background: rgba(102, 88, 192, .9);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .42);
   cursor: ew-resize;
   touch-action: none;
 }
 .shade-mask-left .shade-resize-handle { right: 0; }
 .shade-mask-right .shade-resize-handle { left: 0; }
-.shade-locked .shade-resize-handle { display: none; }
+.mask-selected-left .shade-mask-left .shade-resize-handle,
+.mask-selected-right .shade-mask-right .shade-resize-handle { display: block; }
+.shade-locked .shade-mask .shade-resize-handle { display: none; }
 .window-picker-dimmer, .window-picker-highlight, .window-picker-hint { display: none; }
 .window-picker-active .shade-mask { display: none; }
 .window-picker-active .window-picker-dimmer {

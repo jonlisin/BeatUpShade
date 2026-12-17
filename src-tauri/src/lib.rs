@@ -815,10 +815,11 @@ mod native {
         if point.y < vertical_center - half_height || point.y > vertical_center + half_height {
             return None;
         }
+        let midpoint = bounds.left + (bounds.right - bounds.left) / 2;
         let width = settings.width as i32;
-        if point.x >= bounds.left && point.x < bounds.left + width {
+        if point.x >= bounds.left && point.x < midpoint && point.x < bounds.left + width {
             Some("left")
-        } else if point.x <= bounds.right && point.x > bounds.right - width {
+        } else if point.x >= midpoint && point.x <= bounds.right && point.x > bounds.right - width {
             Some("right")
         } else {
             None

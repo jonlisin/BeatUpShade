@@ -15,6 +15,7 @@ type Settings = {
   solidColor: boolean;
   locked: boolean;
   shortcutsEnabled: boolean;
+  showRuler: boolean;
 };
 
 type WidthPreset = {
@@ -53,6 +54,7 @@ const defaults: Settings = {
   solidColor: false,
   locked: false,
   shortcutsEnabled: true,
+  showRuler: false,
 };
 
 const isTauri = "__TAURI_INTERNALS__" in window;
@@ -113,6 +115,7 @@ function normalizeSettings(value: unknown): Settings {
     image: typeof parsed.image === "string" && parsed.image.startsWith("data:image/")
       ? parsed.image
       : null,
+    showRuler: typeof parsed.showRuler === "boolean" ? parsed.showRuler : defaults.showRuler,
   };
 }
 
@@ -147,6 +150,7 @@ function saveSettings(): void {
   }
   root.style.setProperty("--mask-height", `${settings.height}px`);
   root.style.setProperty("--mask-width", `${settings.width}px`);
+  root.style.setProperty("--mask-ruler-position", `calc(${settings.position}% + ${settings.height / 2}px)`);
   root.style.setProperty("--mask-opacity-percent", `${settings.opacity}%`);
   root.style.setProperty("--mask-position", `${settings.position}%`);
   root.style.setProperty("--mask-color", settings.color);
@@ -158,6 +162,7 @@ function saveSettings(): void {
   root.classList.toggle("mask-has-image", Boolean(settings.image));
   root.classList.toggle("mask-solid-color", settings.solidColor);
   root.classList.toggle("shade-locked", settings.locked);
+  root.classList.toggle("mask-ruler-enabled", settings.showRuler);
   if (isTauri && !isOverlayWindow && !isMiniToolbar) {
     void invoke("set_interaction_settings", {
       width: settings.width,
@@ -175,6 +180,13 @@ function broadcastSettings(): void {
   if (!isTauri) return;
   void emit("shade-settings", settings).catch((error: unknown) => {
     showStatus(`同步设置失败：${error instanceof Error ? error.message : String(error)}`);
+  });
+}
+
+function showRulerTemporarily(): void {
+  if (!isTauri) return;
+  void emit("show-temporary-ruler").catch((error: unknown) => {
+    showStatus(`显示临时刻度失败：${error instanceof Error ? error.message : String(error)}`);
   });
 }
 
@@ -275,6 +287,7 @@ function renderSettings(): void {
   const solidColor = document.querySelector<HTMLInputElement>("#solid-color-enabled");
   const locked = document.querySelector<HTMLInputElement>("#lock-enabled");
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
+  const showRuler = document.querySelector<HTMLInputElement>("#ruler-enabled");
   const heightValue = document.querySelector<HTMLElement>("#height-value");
   const widthValue = document.querySelector<HTMLElement>("#width-value");
   const opacity = document.querySelector<HTMLInputElement>("#opacity");
@@ -286,6 +299,7 @@ function renderSettings(): void {
     if (widthValue) widthValue.textContent = `${settings.width} px`;
     width.addEventListener("input", () => {
       setOverlaySettings({ width: Number(width.value) });
+      showRulerTemporarily();
       if (widthValue) widthValue.textContent = `${width.value} px`;
     });
   }
@@ -370,6 +384,10 @@ function renderSettings(): void {
       setOverlaySettings({ shortcutsEnabled: shortcuts.checked });
     });
   }
+  if (showRuler) {
+    showRuler.checked = settings.showRuler;
+    showRuler.addEventListener("change", () => setOverlaySettings({ showRuler: showRuler.checked }));
+  }
   renderWidthPresets();
 
   document.querySelector("#show-shade")?.addEventListener("click", () => void setOverlayVisible(true));
@@ -400,16 +418,11 @@ function renderSettings(): void {
     }
   });
   document.querySelector("#reset-settings")?.addEventListener("click", () => {
-    Object.assign(settings, defaults, {
-      presets: defaults.presets.map((preset) => ({ ...preset })),
+    setOverlaySettings({
+      width: defaults.width,
+      height: defaults.height,
+      position: defaults.position,
     });
-    saveSettings();
-    broadcastSettings();
-    syncControls();
-    presetsExpanded = false;
-    renderWidthPresets();
-    broadcastSettings();
-    if (image) image.value = "";
     showStatus("设置已恢复默认值");
   });
   void loadTargetWindows();
@@ -428,6 +441,7 @@ function syncControls(): void {
   const solidColor = document.querySelector<HTMLInputElement>("#solid-color-enabled");
   const locked = document.querySelector<HTMLInputElement>("#lock-enabled");
   const shortcuts = document.querySelector<HTMLInputElement>("#shortcuts-enabled");
+  const showRuler = document.querySelector<HTMLInputElement>("#ruler-enabled");
   if (width) width.value = String(settings.width);
   if (widthValue) widthValue.textContent = `${settings.width} px`;
   if (opacity) opacity.value = String(settings.opacity);
@@ -443,6 +457,7 @@ function syncControls(): void {
   if (solidColor) solidColor.checked = settings.solidColor;
   if (locked) locked.checked = settings.locked;
   if (shortcuts) shortcuts.checked = settings.shortcutsEnabled;
+  if (showRuler) showRuler.checked = settings.showRuler;
 }
 
 function renderWidthPresets(): void {
@@ -474,6 +489,7 @@ function renderWidthPresets(): void {
     button.hidden = !presetsExpanded && index >= 10;
     button.addEventListener("click", () => {
       setOverlaySettings({ width: preset.width });
+      showRulerTemporarily();
       recordPresetUse(index);
       showStatus(`已应用预设“${preset.name || "未命名"}”：${preset.width} px`);
     });
@@ -886,6 +902,7 @@ if (isOverlayWindow) {
   root.classList.add("overlay-mode");
   let pickerScaleFactor: number | null = null;
   let pendingPickerHighlight: PickerHighlight | null = null;
+  let temporaryRulerTimer: ReturnType<typeof setTimeout> | null = null;
   const pickerHighlight = document.querySelector<HTMLElement>("#window-picker-highlight");
   const renderPickerHighlight = () => {
     if (!pickerHighlight || !pendingPickerHighlight || pickerScaleFactor === null) return;
@@ -962,6 +979,14 @@ if (isOverlayWindow) {
     root.classList.toggle("mask-selected-left", payload === "left");
     root.classList.toggle("mask-selected-right", payload === "right");
   });
+  void listen<void>("show-temporary-ruler", () => {
+    root.classList.add("mask-ruler-temporary");
+    if (temporaryRulerTimer !== null) clearTimeout(temporaryRulerTimer);
+    temporaryRulerTimer = setTimeout(() => {
+      root.classList.remove("mask-ruler-temporary");
+      temporaryRulerTimer = null;
+    }, 3000);
+  });
   void listen<boolean>("window-picker-mode", ({ payload }) => {
     root.classList.toggle("window-picker-active", payload);
     root.classList.remove("window-picker-has-highlight");
@@ -996,6 +1021,7 @@ if (isOverlayWindow) {
   document.querySelector<HTMLInputElement>("#floating-width")?.addEventListener("input", (event) => {
     const slider = event.currentTarget as HTMLInputElement;
     setOverlaySettings({ width: Number(slider.value) });
+    showRulerTemporarily();
     syncMiniWidthControl();
   });
   document.querySelector<HTMLElement>("#floating-resize-handle")?.addEventListener("pointerdown", async (event) => {
@@ -1075,6 +1101,7 @@ if (isOverlayWindow) {
     void listen<{ index: number; width: number }>("width-preset-selected", ({ payload }) => {
       const preset = settings.presets[payload.index];
       setOverlaySettings({ width: payload.width });
+      showRulerTemporarily();
       if (preset) recordPresetUse(payload.index);
       showStatus(`已应用宽度预设：${payload.width} px${preset ? `（${preset.name}）` : ""}`);
     });
