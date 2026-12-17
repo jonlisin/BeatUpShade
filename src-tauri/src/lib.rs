@@ -1018,7 +1018,7 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if window.label() == "mini-toolbar" {
-                if let WindowEvent::Moved { position } = event {
+                if let WindowEvent::Moved(position) = event {
                     if let Err(error) = save_mini_toolbar_position(window.app_handle(), *position) {
                         eprintln!("Failed to save mini toolbar position: {error}");
                     }
