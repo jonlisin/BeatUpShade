@@ -41,7 +41,7 @@
         "url": "index.html",
         "width": 640,
         "height": 104,
-        "minWidth": 520,
+        "minWidth": 566,
         "minHeight": 104,
         "transparent": true,
         "decorations": false,

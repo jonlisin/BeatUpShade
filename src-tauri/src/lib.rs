@@ -4,7 +4,7 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
-use tauri::{Emitter, Manager, State, WindowEvent};
+use tauri::{Emitter, Manager, PhysicalPosition, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 struct AppState {
@@ -76,8 +76,47 @@ fn load_settings(app: tauri::AppHandle) -> Result<Option<serde_json::Value>, Str
 }
 
 #[tauri::command]
-fn save_settings(app: tauri::AppHandle, settings: serde_json::Value) -> Result<(), String> {
+fn save_settings(app: tauri::AppHandle, mut settings: serde_json::Value) -> Result<(), String> {
     let path = settings_file(&app)?;
+    if path.exists() {
+        let contents = fs::read_to_string(&path).map_err(|error| error.to_string())?;
+        match serde_json::from_str::<serde_json::Value>(&contents) {
+            Ok(saved) => {
+                if let Some(position) = saved
+                    .get("miniToolbarPosition")
+                    .filter(|position| !position.is_null())
+                    .cloned()
+                {
+                    if let Some(settings) = settings.as_object_mut() {
+                        settings.insert("miniToolbarPosition".to_string(), position);
+                    }
+                }
+            }
+            Err(error) => eprintln!("Failed to preserve mini toolbar position: {error}"),
+        }
+    }
+    let contents = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
+    fs::write(path, contents).map_err(|error| error.to_string())
+}
+
+fn save_mini_toolbar_position(
+    app: &tauri::AppHandle,
+    position: PhysicalPosition<i32>,
+) -> Result<(), String> {
+    let path = settings_file(app)?;
+    let mut settings = if path.exists() {
+        let contents = fs::read_to_string(&path).map_err(|error| error.to_string())?;
+        serde_json::from_str::<serde_json::Value>(&contents).map_err(|error| error.to_string())?
+    } else {
+        serde_json::json!({})
+    };
+    let Some(settings) = settings.as_object_mut() else {
+        return Err("设置文件格式无效，无法保存迷你悬浮条位置".to_string());
+    };
+    settings.insert(
+        "miniToolbarPosition".to_string(),
+        serde_json::json!({ "x": position.x, "y": position.y }),
+    );
     let contents = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
     fs::write(path, contents).map_err(|error| error.to_string())
 }
@@ -165,6 +204,36 @@ fn toggle_mini_toolbar(app: tauri::AppHandle) -> Result<(), String> {
     if toolbar.is_visible().map_err(|error| error.to_string())? {
         toolbar.hide().map_err(|error| error.to_string())
     } else {
+        let saved_position = match load_settings(app.clone()) {
+            Ok(Some(settings)) => settings.get("miniToolbarPosition").and_then(|position| {
+                Some((
+                    i32::try_from(position.get("x")?.as_i64()?).ok()?,
+                    i32::try_from(position.get("y")?.as_i64()?).ok()?,
+                ))
+            }),
+            Ok(None) => None,
+            Err(error) => {
+                eprintln!("Failed to read mini toolbar position: {error}");
+                None
+            }
+        };
+        if let Some((x, y)) = saved_position {
+            toolbar
+                .set_position(PhysicalPosition::new(x, y))
+                .map_err(|error| error.to_string())?;
+        } else if let Some(monitor) = toolbar
+            .primary_monitor()
+            .map_err(|error| error.to_string())?
+        {
+            let work_area = monitor.work_area();
+            let size = toolbar.outer_size().map_err(|error| error.to_string())?;
+            let x =
+                work_area.position.x + work_area.size.width.saturating_sub(size.width) as i32 / 2;
+            let y = work_area.position.y + work_area.size.height.saturating_sub(size.height) as i32;
+            toolbar
+                .set_position(PhysicalPosition::new(x, y))
+                .map_err(|error| error.to_string())?;
+        }
         toolbar.show().map_err(|error| error.to_string())?;
         toolbar.set_focus().map_err(|error| error.to_string())
     }
@@ -948,6 +1017,14 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == "mini-toolbar" {
+                if let WindowEvent::Moved { position } = event {
+                    if let Err(error) = save_mini_toolbar_position(window.app_handle(), *position) {
+                        eprintln!("Failed to save mini toolbar position: {error}");
+                    }
+                }
+                return;
+            }
             if window.label() != "main" || !matches!(event, WindowEvent::CloseRequested { .. }) {
                 return;
             }

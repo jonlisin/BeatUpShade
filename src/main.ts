@@ -12,10 +12,16 @@ type Settings = {
   image: string | null;
   presets: WidthPreset[];
   presetSort: PresetSortMode;
+  miniToolbarPosition: MiniToolbarPosition | null;
   solidColor: boolean;
   locked: boolean;
   shortcutsEnabled: boolean;
   showRuler: boolean;
+};
+
+type MiniToolbarPosition = {
+  x: number;
+  y: number;
 };
 
 type WidthPreset = {
@@ -50,7 +56,8 @@ const defaults: Settings = {
   color: "#000000",
   image: null,
   presets: [{ name: "默认", width: 200, usageCount: 0, positionLocked: false }],
-  presetSort: "usage",
+  presetSort: "width-descending",
+  miniToolbarPosition: null,
   solidColor: false,
   locked: false,
   shortcutsEnabled: true,
@@ -66,15 +73,13 @@ const status = document.querySelector<HTMLElement>("#status");
 let overlayVisible = false;
 let targetWindowsInitialized = false;
 let presetsExpanded = false;
-let toolbarExpanded = false;
-let miniToolbarMinHeight = 104;
-let miniToolbarMinHeightSyncPending = false;
-let miniToolbarMinHeightSyncRunning = false;
 let selectedMask: string | null = null;
 let pendingInteractionAdjusted: { width: number; height: number } | null = null;
 let interactionAdjustFrame: number | null = null;
 let transientSettingsSaveTimer: ReturnType<typeof setTimeout> | null = null;
-if (settings.presetSort === "usage") sortPresets("usage");
+if (settings.presetSort === "width-ascending" || settings.presetSort === "width-descending") {
+  sortPresets(settings.presetSort);
+}
 
 function readSettings(): Settings {
   const saved = localStorage.getItem("beat-up-shade-settings")
@@ -109,9 +114,14 @@ function normalizeSettings(value: unknown): Settings {
     presets: oldBuiltInPresetCount
       ? [...defaults.presets.map((preset) => ({ ...preset })), ...normalizePresets(parsed.presets?.slice(10))]
       : normalizePresets(parsed.presets),
-    presetSort: ["usage", "manual", "width-ascending", "width-descending"].includes(String(parsed.presetSort))
+    presetSort: ["manual", "width-ascending", "width-descending"].includes(String(parsed.presetSort))
       ? parsed.presetSort as PresetSortMode
       : defaults.presetSort,
+    miniToolbarPosition: parsed.miniToolbarPosition
+      && Number.isFinite(parsed.miniToolbarPosition.x)
+      && Number.isFinite(parsed.miniToolbarPosition.y)
+      ? { x: parsed.miniToolbarPosition.x, y: parsed.miniToolbarPosition.y }
+      : null,
     color: typeof parsed.color === "string" && /^#[\da-f]{6}$/i.test(parsed.color)
       ? parsed.color
       : defaults.color,
@@ -727,24 +737,34 @@ document.querySelector("#preset-editor")?.addEventListener("click", (event) => {
 
 function renderMiniPresets(): void {
   const container = document.querySelector<HTMLElement>("#floating-presets");
-  const expand = document.querySelector<HTMLButtonElement>("#floating-expand");
-  if (!container || !expand) return;
+  if (!container) return;
+  const sortButton = document.querySelector<HTMLButtonElement>("#floating-sort-toggle");
+  if (sortButton) {
+    const descending = settings.presetSort !== "width-ascending";
+    sortButton.textContent = descending ? "↓值" : "↑值";
+    sortButton.title = descending ? "点击按预设宽度从小到大排序" : "点击按预设宽度从大到小排序";
+    sortButton.setAttribute("aria-label", sortButton.title);
+  }
   container.replaceChildren();
-  settings.presets.slice(0, toolbarExpanded ? undefined : 10).forEach((preset, index) => {
+  settings.presets.forEach((preset, index) => {
     const item = document.createElement("div");
     item.className = "floating-preset-item";
     item.dataset.presetIndex = String(index);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "width-preset";
-    button.draggable = !preset.positionLocked;
     button.setAttribute("aria-label", `${preset.name}，${preset.width} 像素`);
     const name = document.createElement("span");
     name.textContent = preset.name || "预设";
     const value = document.createElement("small");
     value.textContent = `${preset.width}px`;
     button.append(name, value);
+    let suppressClick = false;
     button.addEventListener("click", () => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
       if (isTauri) {
         void emit("width-preset-selected", { index, width: preset.width }).catch((error: unknown) => {
           showStatus(`应用宽度预设失败：${error instanceof Error ? error.message : String(error)}`);
@@ -767,67 +787,84 @@ function renderMiniPresets(): void {
       broadcastSettings();
       renderMiniPresets();
     });
-    item.addEventListener("dragstart", (event) => {
-      if (preset.positionLocked || !event.dataTransfer) {
-        event.preventDefault();
-        return;
-      }
-      event.dataTransfer.setData("text/plain", String(index));
-      item.classList.add("is-dragging");
-    });
-    item.addEventListener("dragend", () => item.classList.remove("is-dragging"));
-    item.addEventListener("dragover", (event) => {
-      if (!preset.positionLocked) event.preventDefault();
-    });
-    item.addEventListener("drop", (event) => {
-      event.preventDefault();
-      const from = Number(event.dataTransfer?.getData("text/plain"));
-      const to = Number(item.dataset.presetIndex);
-      if (
-        !Number.isInteger(from)
-        || !Number.isInteger(to)
-        || from < 0
-        || to < 0
-        || from >= settings.presets.length
-        || to >= settings.presets.length
-        || from === to
-        || settings.presets[from].positionLocked
-        || settings.presets[to].positionLocked
-      ) return;
-      const movablePositions = settings.presets
-        .map((item, position) => item.positionLocked ? -1 : position)
-        .filter((position) => position >= 0);
-      const movablePresets = movablePositions.map((position) => settings.presets[position]);
-      const fromPosition = movablePositions.indexOf(from);
-      const toPosition = movablePositions.indexOf(to);
-      if (fromPosition < 0 || toPosition < 0) return;
-      const [moved] = movablePresets.splice(fromPosition, 1);
-      if (!moved) return;
-      movablePresets.splice(toPosition, 0, moved);
-      movablePositions.forEach((position, index) => {
-        settings.presets[position] = movablePresets[index];
-      });
-      settings.presetSort = "manual";
-      saveSettings();
-      broadcastSettings();
-      renderMiniPresets();
+    item.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || preset.positionLocked || (event.target instanceof Element && event.target.closest(".floating-preset-lock"))) return;
+      const pointerId = event.pointerId;
+      const startX = event.clientX;
+      const startY = event.clientY;
+      let dragging = false;
+      const move = (moveEvent: PointerEvent) => {
+        if (moveEvent.pointerId !== pointerId) return;
+        if (!dragging && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 5) return;
+        dragging = true;
+        item.classList.add("is-dragging");
+        const target = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY)
+          ?.closest<HTMLElement>(".floating-preset-item");
+        container.querySelector(".is-drop-target")?.classList.remove("is-drop-target");
+        if (target && target !== item && target.dataset.presetIndex !== undefined) {
+          target.classList.add("is-drop-target");
+        }
+      };
+      const stop = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== pointerId) return;
+        item.removeEventListener("pointermove", move);
+        item.removeEventListener("pointerup", stop);
+        item.removeEventListener("pointercancel", stop);
+        if (item.hasPointerCapture(pointerId)) item.releasePointerCapture(pointerId);
+        item.classList.remove("is-dragging");
+        if (dragging) {
+          suppressClick = true;
+          setTimeout(() => {
+            suppressClick = false;
+          }, 0);
+        }
+        const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY)
+          ?.closest<HTMLElement>(".floating-preset-item");
+        container.querySelector(".is-drop-target")?.classList.remove("is-drop-target");
+        if (!dragging || !target || target === item) return;
+        const from = Number(item.dataset.presetIndex);
+        const to = Number(target.dataset.presetIndex);
+        if (
+          !Number.isInteger(from)
+          || !Number.isInteger(to)
+          || from < 0
+          || to < 0
+          || from >= settings.presets.length
+          || to >= settings.presets.length
+          || settings.presets[from].positionLocked
+          || settings.presets[to].positionLocked
+        ) return;
+        const movablePositions = settings.presets
+          .map((preset, position) => preset.positionLocked ? -1 : position)
+          .filter((position) => position >= 0);
+        const movablePresets = movablePositions.map((position) => settings.presets[position]);
+        const fromPosition = movablePositions.indexOf(from);
+        const toPosition = movablePositions.indexOf(to);
+        if (fromPosition < 0 || toPosition < 0) return;
+        const [moved] = movablePresets.splice(fromPosition, 1);
+        if (!moved) return;
+        movablePresets.splice(toPosition, 0, moved);
+        movablePositions.forEach((position, index) => {
+          settings.presets[position] = movablePresets[index];
+        });
+        settings.presetSort = "manual";
+        saveSettings();
+        broadcastSettings();
+        renderMiniPresets();
+      };
+      item.setPointerCapture(pointerId);
+      item.addEventListener("pointermove", move);
+      item.addEventListener("pointerup", stop);
+      item.addEventListener("pointercancel", stop);
     });
     item.append(button, lock);
     container.append(item);
   });
-  expand.hidden = settings.presets.length <= 10;
-  expand.textContent = toolbarExpanded ? "收起" : `更多 ${settings.presets.length - 10}`;
-  expand.setAttribute("aria-expanded", String(toolbarExpanded));
 }
 
-document.querySelector("#floating-sort-ascending")?.addEventListener("click", () => {
-  sortPresets("width-ascending");
-  saveSettings();
-  broadcastSettings();
-  renderMiniPresets();
-});
-document.querySelector("#floating-sort-descending")?.addEventListener("click", () => {
-  sortPresets("width-descending");
+document.querySelector("#floating-sort-toggle")?.addEventListener("click", () => {
+  const mode = settings.presetSort === "width-descending" ? "width-ascending" : "width-descending";
+  sortPresets(mode);
   saveSettings();
   broadcastSettings();
   renderMiniPresets();
@@ -840,84 +877,6 @@ function syncMiniWidthControl(): void {
   if (value) value.value = `${settings.width} px`;
 }
 
-async function syncMiniToolbarMinHeight(): Promise<void> {
-  if (!isMiniToolbar) return;
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-  const current = getCurrentWindow();
-  const factor = await current.scaleFactor();
-  const size = await current.innerSize();
-  const width = size.width / factor;
-  let minimumHeight = 104;
-
-  if (toolbarExpanded) {
-    const toolbar = document.querySelector<HTMLElement>(".floating-toolbar");
-    const main = document.querySelector<HTMLElement>(".floating-toolbar-main");
-    const title = document.querySelector<HTMLElement>("#toolbar-drag-handle");
-    const expand = document.querySelector<HTMLElement>("#floating-expand");
-    const presets = document.querySelector<HTMLElement>("#floating-presets");
-    const widthControl = document.querySelector<HTMLElement>(".floating-width-control");
-    if (toolbar && main && title && expand && presets && widthControl) {
-      const buttons = Array.from(presets.querySelectorAll<HTMLElement>(".width-preset"));
-      const presetBounds = buttons.reduce((bounds, button) => {
-        const rect = button.getBoundingClientRect();
-        return { top: Math.min(bounds.top, rect.top), bottom: Math.max(bounds.bottom, rect.bottom) };
-      }, { top: Number.POSITIVE_INFINITY, bottom: Number.NEGATIVE_INFINITY });
-      const presetHeight = buttons.length
-        ? presetBounds.bottom - presetBounds.top
-        : 0;
-      const mainStyle = getComputedStyle(main);
-      const toolbarStyle = getComputedStyle(toolbar);
-      const borderAndPadding = [
-        toolbarStyle.borderTopWidth,
-        toolbarStyle.borderBottomWidth,
-        toolbarStyle.paddingTop,
-        toolbarStyle.paddingBottom,
-      ].reduce((total, value) => total + Number.parseFloat(value || "0"), 0);
-      const headerHeight = Math.max(
-        title.getBoundingClientRect().height,
-        expand.hidden ? 0 : expand.getBoundingClientRect().height,
-      );
-      minimumHeight = Math.ceil(
-        borderAndPadding
-        + headerHeight
-        + Number.parseFloat(mainStyle.rowGap || "0")
-        + presetHeight
-        + Number.parseFloat(toolbarStyle.rowGap || "0")
-        + widthControl.getBoundingClientRect().height
-        + 4,
-      );
-    }
-  }
-
-  if (miniToolbarMinHeight !== minimumHeight) {
-    await current.setMinSize(new LogicalSize(520, minimumHeight));
-    miniToolbarMinHeight = minimumHeight;
-  }
-  if (size.height / factor < minimumHeight) {
-    await current.setSize(new LogicalSize(width, minimumHeight));
-  }
-}
-
-function scheduleMiniToolbarMinHeightSync(): void {
-  miniToolbarMinHeightSyncPending = true;
-  if (miniToolbarMinHeightSyncRunning) return;
-
-  miniToolbarMinHeightSyncRunning = true;
-  void (async () => {
-    while (miniToolbarMinHeightSyncPending) {
-      miniToolbarMinHeightSyncPending = false;
-      try {
-        await syncMiniToolbarMinHeight();
-      } catch (error) {
-        console.error(`同步迷你悬浮条最小高度失败：${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-    miniToolbarMinHeightSyncRunning = false;
-    if (miniToolbarMinHeightSyncPending) scheduleMiniToolbarMinHeightSync();
-  })();
-}
-
 async function initializeSettingsPersistence(): Promise<void> {
   if (!isTauri) {
     saveSettings();
@@ -926,7 +885,14 @@ async function initializeSettingsPersistence(): Promise<void> {
   try {
     const saved = await invoke<Settings | null>("load_settings");
     if (saved) {
+      const currentToolbarPosition = settings.miniToolbarPosition;
       settings = normalizeSettings(saved);
+      if (isMiniToolbar && currentToolbarPosition) {
+        settings.miniToolbarPosition = currentToolbarPosition;
+      }
+      if (settings.presetSort === "width-ascending" || settings.presetSort === "width-descending") {
+        sortPresets(settings.presetSort);
+      }
       localStorage.setItem("beat-up-shade-settings", JSON.stringify(settings));
     }
   } catch (error) {
@@ -1103,6 +1069,16 @@ if (isOverlayWindow) {
       console.error(`同步滑块挡板宽度失败：${error instanceof Error ? error.message : String(error)}`);
     });
   });
+  let toolbarPositionSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  void getCurrentWindow().onMoved(({ payload }) => {
+    settings.miniToolbarPosition = { x: payload.x, y: payload.y };
+    if (toolbarPositionSaveTimer !== null) clearTimeout(toolbarPositionSaveTimer);
+    toolbarPositionSaveTimer = setTimeout(() => {
+      toolbarPositionSaveTimer = null;
+      saveSettings();
+      broadcastSettings();
+    }, 180);
+  });
   document.querySelector<HTMLElement>("#floating-resize-handle")?.addEventListener("pointerdown", async (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1120,7 +1096,7 @@ if (isOverlayWindow) {
       handle.setPointerCapture(event.pointerId);
       const resize = (moveEvent: PointerEvent) => {
         void current.setSize(new LogicalSize(
-          Math.max(520, start.width + moveEvent.clientX - start.x),
+          Math.max(566, start.width + moveEvent.clientX - start.x),
           Math.max(104, start.height + moveEvent.clientY - start.y),
         )).catch((error: unknown) => {
           console.error(`调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
@@ -1139,23 +1115,12 @@ if (isOverlayWindow) {
       console.error(`开始调整迷你悬浮条大小失败：${error instanceof Error ? error.message : String(error)}`);
     }
   });
-  document.querySelector("#floating-expand")?.addEventListener("click", async () => {
-    toolbarExpanded = !toolbarExpanded;
-    root.classList.toggle("toolbar-expanded", toolbarExpanded);
-    renderMiniPresets();
-    scheduleMiniToolbarMinHeightSync();
-  });
-  void getCurrentWindow().onResized(() => {
-    scheduleMiniToolbarMinHeightSync();
-  });
   void listen<Settings>("shade-settings", ({ payload }) => {
     Object.assign(settings, payload);
     applySettingsToRoot();
     renderMiniPresets();
     syncMiniWidthControl();
-    scheduleMiniToolbarMinHeightSync();
   });
-  scheduleMiniToolbarMinHeightSync();
 } else {
   renderSettings();
   if (isTauri) {
