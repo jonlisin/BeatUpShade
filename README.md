@@ -1,15 +1,15 @@
 # 激舞挡板（BeatUpShade）
 
-BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面挡板工具。它跟随所选窗口，在窗口左右两侧显示对称挡板，帮助减少屏幕边缘内容对视线的干扰。
+BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面激舞模式（Audition）挡板工具。它跟随所选窗口，在窗口左右两侧显示对称挡板，帮助缩短键位可视范围，减少键位干扰。
 
 ## 功能
 
 - 优先查找 `audition.exe` 和 `BeatWorld.exe`，也可从窗口列表选择目标，或通过点选窗口来选择。
 - 挡板随目标窗口移动；支持显示、隐藏、锁定和交互调整。
-- 调整对称挡板宽度、高度和垂直位置；支持宽度预设、预设排序和迷你悬浮条。
+- 调整对称挡板宽度、高度和垂直位置；支持宽度快速预设、预设排序和迷你悬浮条。
 - 自定义颜色、不透明度、纯色显示和背景图片。图片支持 PNG、SVG、JPEG、WebP、GIF、BMP，单张不超过 1.5 MB。
 - 显示宽度刻度；选中挡板时显示，应用预设或调整宽度后可短暂显示。
-- 设置保存在本机；首次启动时会尝试迁移旧版浏览器 `localStorage` 中的设置。
+- 设置保存在本机，配置文件存储在"%LOCALAPPDATA%\com.jonlisin.beatupshade\BeatUpShade\settings.json"
 
 ## 软件截图
 
@@ -27,7 +27,7 @@ BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面挡�
 2. 运行安装程序并按提示完成安装。
 3. 启动 BeatUpShade，选择或点选要跟随的窗口。
 
-`v1.0.0-rc.1` 是首个公开候选版本，不是稳定版。该版本的 Windows 安装程序会在标签构建成功后出现在上述页面的预发布区。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示。
+`v1.0.0-rc.1` 是首个公开候选版本，不是稳定版。该版本的 Windows 安装程序会在标签构建成功后出现在上述页面的预发布区。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示；根据需要酌情安装。
 
 ## 快捷键
 
