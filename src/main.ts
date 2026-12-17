@@ -793,9 +793,14 @@ function renderMiniPresets(): void {
       const startX = event.clientX;
       const startY = event.clientY;
       let dragging = false;
+      let hasPointerCapture = false;
       const move = (moveEvent: PointerEvent) => {
         if (moveEvent.pointerId !== pointerId) return;
         if (!dragging && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 5) return;
+        if (!dragging) {
+          item.setPointerCapture(pointerId);
+          hasPointerCapture = true;
+        }
         dragging = true;
         item.classList.add("is-dragging");
         const target = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY)
@@ -807,10 +812,10 @@ function renderMiniPresets(): void {
       };
       const stop = (upEvent: PointerEvent) => {
         if (upEvent.pointerId !== pointerId) return;
-        item.removeEventListener("pointermove", move);
-        item.removeEventListener("pointerup", stop);
-        item.removeEventListener("pointercancel", stop);
-        if (item.hasPointerCapture(pointerId)) item.releasePointerCapture(pointerId);
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", stop);
+        document.removeEventListener("pointercancel", stop);
+        if (hasPointerCapture && item.hasPointerCapture(pointerId)) item.releasePointerCapture(pointerId);
         item.classList.remove("is-dragging");
         if (dragging) {
           suppressClick = true;
@@ -852,10 +857,9 @@ function renderMiniPresets(): void {
         broadcastSettings();
         renderMiniPresets();
       };
-      item.setPointerCapture(pointerId);
-      item.addEventListener("pointermove", move);
-      item.addEventListener("pointerup", stop);
-      item.addEventListener("pointercancel", stop);
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", stop);
+      document.addEventListener("pointercancel", stop);
     });
     item.append(button, lock);
     container.append(item);
