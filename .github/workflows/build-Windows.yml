@@ -39,7 +39,7 @@ jobs:
         run: npm ci
 
       - name: Build BeatUpShade NSIS installer
-        run: npm run tauri build
+        run: npm run tauri build -- --bundles nsis
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v7
