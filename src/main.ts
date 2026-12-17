@@ -71,6 +71,9 @@ let miniToolbarMinHeight = 104;
 let miniToolbarMinHeightSyncPending = false;
 let miniToolbarMinHeightSyncRunning = false;
 let selectedMask: string | null = null;
+let pendingInteractionAdjusted: { width: number; height: number } | null = null;
+let interactionAdjustFrame: number | null = null;
+let transientSettingsSaveTimer: ReturnType<typeof setTimeout> | null = null;
 if (settings.presetSort === "usage") sortPresets("usage");
 
 function readSettings(): Settings {
@@ -137,17 +140,7 @@ function normalizePresets(value: unknown): WidthPreset[] {
   });
 }
 
-function saveSettings(): void {
-  try {
-    localStorage.setItem("beat-up-shade-settings", JSON.stringify(settings));
-  } catch (error) {
-    showStatus(`设置保存失败：${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (isTauri) {
-    void invoke("save_settings", { settings }).catch((error: unknown) => {
-      showStatus(`保存配置文件失败：${error instanceof Error ? error.message : String(error)}`);
-    });
-  }
+function applySettingsToRoot(): void {
   root.style.setProperty("--mask-height", `${settings.height}px`);
   root.style.setProperty("--mask-width", `${settings.width}px`);
   root.style.setProperty("--mask-ruler-position", `calc(${settings.position}% + ${settings.height / 2}px)`);
@@ -163,6 +156,20 @@ function saveSettings(): void {
   root.classList.toggle("mask-solid-color", settings.solidColor);
   root.classList.toggle("shade-locked", settings.locked);
   root.classList.toggle("mask-ruler-enabled", settings.showRuler);
+}
+
+function saveSettings(): void {
+  try {
+    localStorage.setItem("beat-up-shade-settings", JSON.stringify(settings));
+  } catch (error) {
+    showStatus(`设置保存失败：${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (isTauri) {
+    void invoke("save_settings", { settings }).catch((error: unknown) => {
+      showStatus(`保存配置文件失败：${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+  applySettingsToRoot();
   if (isTauri && !isOverlayWindow && !isMiniToolbar) {
     void invoke("set_interaction_settings", {
       width: settings.width,
@@ -209,11 +216,45 @@ async function setOverlayVisible(visible: boolean): Promise<void> {
   }
 }
 
-function setOverlaySettings(next: Partial<Settings>): void {
+function setOverlaySettings(next: Partial<Settings>, persist = true): void {
   Object.assign(settings, next);
-  saveSettings();
+  if (persist) {
+    saveSettings();
+  } else {
+    applySettingsToRoot();
+  }
   syncControls();
   broadcastSettings();
+}
+
+function scheduleSettingsPersistence(): void {
+  if (transientSettingsSaveTimer !== null) clearTimeout(transientSettingsSaveTimer);
+  transientSettingsSaveTimer = setTimeout(() => {
+    transientSettingsSaveTimer = null;
+    saveSettings();
+  }, 180);
+}
+
+function persistSettingsImmediately(): void {
+  if (transientSettingsSaveTimer !== null) {
+    clearTimeout(transientSettingsSaveTimer);
+    transientSettingsSaveTimer = null;
+  }
+  saveSettings();
+}
+
+function queueInteractionAdjusted(payload: { width: number; height: number }): void {
+  pendingInteractionAdjusted = payload;
+  if (interactionAdjustFrame === null) {
+    interactionAdjustFrame = requestAnimationFrame(() => {
+      interactionAdjustFrame = null;
+      const next = pendingInteractionAdjusted;
+      pendingInteractionAdjusted = null;
+      if (!next) return;
+      setOverlaySettings(next, false);
+      scheduleSettingsPersistence();
+    });
+  }
 }
 
 async function loadTargetWindows(): Promise<void> {
@@ -298,10 +339,12 @@ function renderSettings(): void {
     width.value = String(settings.width);
     if (widthValue) widthValue.textContent = `${settings.width} px`;
     width.addEventListener("input", () => {
-      setOverlaySettings({ width: Number(width.value) });
+      setOverlaySettings({ width: Number(width.value) }, false);
+      scheduleSettingsPersistence();
       showRulerTemporarily();
       if (widthValue) widthValue.textContent = `${width.value} px`;
     });
+    width.addEventListener("change", persistSettingsImmediately);
   }
   if (opacity) {
     opacity.value = String(settings.opacity);
@@ -714,7 +757,7 @@ function renderMiniPresets(): void {
     const lock = document.createElement("button");
     lock.type = "button";
     lock.className = "floating-preset-lock";
-    lock.textContent = preset.positionLocked ? "🔒" : "🔓";
+    lock.classList.toggle("is-locked", preset.positionLocked);
     lock.title = preset.positionLocked ? "解锁此预设位置" : "锁定此预设位置";
     lock.setAttribute("aria-label", lock.title);
     lock.addEventListener("click", (event) => {
@@ -900,6 +943,17 @@ void initializeSettingsPersistence();
 if (isOverlayWindow) {
   document.body.classList.add("overlay-mode");
   root.classList.add("overlay-mode");
+  const syncOverlayScaleFactor = (scaleFactor: number) => {
+    void invoke("set_overlay_scale_factor", { scaleFactor }).catch((error: unknown) => {
+      console.error(`同步挡板缩放比例失败：${error instanceof Error ? error.message : String(error)}`);
+    });
+  };
+  void getCurrentWindow().scaleFactor().then(syncOverlayScaleFactor).catch((error: unknown) => {
+    console.error(`读取挡板缩放比例失败：${error instanceof Error ? error.message : String(error)}`);
+  });
+  void getCurrentWindow().onScaleChanged(({ payload }) => {
+    syncOverlayScaleFactor(payload.scaleFactor);
+  });
   let pickerScaleFactor: number | null = null;
   let pendingPickerHighlight: PickerHighlight | null = null;
   let temporaryRulerTimer: ReturnType<typeof setTimeout> | null = null;
@@ -943,6 +997,19 @@ if (isOverlayWindow) {
       const startX = event.clientX;
       const startWidth = settings.width;
       let lastWidth = startWidth;
+      let pendingWidth: number | null = null;
+      let resizeFrame: number | null = null;
+      const emitPendingWidth = () => {
+        resizeFrame = null;
+        if (pendingWidth === null) return;
+        const width = pendingWidth;
+        pendingWidth = null;
+        settings.width = width;
+        root.style.setProperty("--mask-width", `${width}px`);
+        void emit("mask-width-dragged", { side, width }).catch((error: unknown) => {
+          console.error(`同步挡板宽度失败：${error instanceof Error ? error.message : String(error)}`);
+        });
+      };
       try {
         resizeHandle?.setPointerCapture(pointerId);
       } catch (error) {
@@ -954,16 +1021,22 @@ if (isOverlayWindow) {
         const width = Math.round(Math.max(20, Math.min(800, startWidth + (moveEvent.clientX - startX) * direction)));
         if (width === lastWidth) return;
         lastWidth = width;
-        void emit("mask-width-dragged", { side, width }).catch((error: unknown) => {
-          console.error(`同步挡板宽度失败：${error instanceof Error ? error.message : String(error)}`);
-        });
+        pendingWidth = width;
+        if (resizeFrame === null) resizeFrame = requestAnimationFrame(emitPendingWidth);
       };
       const stopDragging = (upEvent: PointerEvent) => {
         if (upEvent.pointerId !== pointerId) return;
+        if (resizeFrame !== null) {
+          cancelAnimationFrame(resizeFrame);
+          emitPendingWidth();
+        }
         resizeHandle?.removeEventListener("pointermove", resize);
         resizeHandle?.removeEventListener("pointerup", stopDragging);
         resizeHandle?.removeEventListener("pointercancel", stopDragging);
         if (resizeHandle?.hasPointerCapture(pointerId)) resizeHandle.releasePointerCapture(pointerId);
+        void emit("mask-width-drag-finished", { side, width: lastWidth }).catch((error: unknown) => {
+          console.error(`保存挡板宽度失败：${error instanceof Error ? error.message : String(error)}`);
+        });
         reportMaskDragging(false);
       };
       resizeHandle?.addEventListener("pointermove", resize);
@@ -973,7 +1046,7 @@ if (isOverlayWindow) {
   }
   void listen<Settings>("shade-settings", ({ payload }) => {
     Object.assign(settings, payload);
-    saveSettings();
+    applySettingsToRoot();
   });
   void listen<string | null>("mask-selected", ({ payload }) => {
     root.classList.toggle("mask-selected-left", payload === "left");
@@ -1020,9 +1093,15 @@ if (isOverlayWindow) {
   syncMiniWidthControl();
   document.querySelector<HTMLInputElement>("#floating-width")?.addEventListener("input", (event) => {
     const slider = event.currentTarget as HTMLInputElement;
-    setOverlaySettings({ width: Number(slider.value) });
+    setOverlaySettings({ width: Number(slider.value) }, false);
+    scheduleSettingsPersistence();
     showRulerTemporarily();
     syncMiniWidthControl();
+  });
+  document.querySelector<HTMLInputElement>("#floating-width")?.addEventListener("change", (event) => {
+    void emit("width-control-adjusted", Number((event.currentTarget as HTMLInputElement).value)).catch((error: unknown) => {
+      console.error(`同步滑块挡板宽度失败：${error instanceof Error ? error.message : String(error)}`);
+    });
   });
   document.querySelector<HTMLElement>("#floating-resize-handle")?.addEventListener("pointerdown", async (event) => {
     event.preventDefault();
@@ -1071,7 +1150,7 @@ if (isOverlayWindow) {
   });
   void listen<Settings>("shade-settings", ({ payload }) => {
     Object.assign(settings, payload);
-    saveSettings();
+    applySettingsToRoot();
     renderMiniPresets();
     syncMiniWidthControl();
     scheduleMiniToolbarMinHeightSync();
@@ -1088,11 +1167,26 @@ if (isOverlayWindow) {
       showStatus(payload ? `已选中${payload === "left" ? "左" : "右"}侧挡板，可用方向键微调` : "挡板未选中");
     });
     void listen<{ width: number; height: number }>("interaction-adjusted", ({ payload }) => {
-      setOverlaySettings({ width: payload.width, height: payload.height });
+      queueInteractionAdjusted(payload);
+    });
+    void listen<number>("width-control-adjusted", ({ payload }) => {
+      if (!Number.isFinite(payload)) {
+        console.error("收到无效的滑块挡板宽度");
+        return;
+      }
+      setOverlaySettings({ width: Math.max(20, Math.min(800, Math.round(payload))) });
     });
     void listen<{ side: string; width: number }>("mask-width-dragged", ({ payload }) => {
       if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) {
         console.error("收到无效的挡板宽度拖拽事件");
+        return;
+      }
+      selectedMask = payload.side;
+      setOverlaySettings({ width: Math.max(20, Math.min(800, Math.round(payload.width))) }, false);
+    });
+    void listen<{ side: string; width: number }>("mask-width-drag-finished", ({ payload }) => {
+      if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) {
+        console.error("收到无效的挡板宽度拖拽完成事件");
         return;
       }
       selectedMask = payload.side;

@@ -21,6 +21,7 @@ struct InteractionSettings {
     width: u32,
     height: u32,
     position: f32,
+    scale_factor: f32,
     locked: bool,
     shortcuts_enabled: bool,
 }
@@ -104,19 +105,34 @@ fn set_interaction_settings(
     locked: bool,
     shortcuts_enabled: bool,
 ) -> Result<(), String> {
-    *state
+    let mut interaction = state
         .interaction
         .lock()
-        .map_err(|error| error.to_string())? = InteractionSettings {
-        width,
-        height,
-        position,
-        locked,
-        shortcuts_enabled,
-    };
+        .map_err(|error| error.to_string())?;
+    interaction.width = width;
+    interaction.height = height;
+    interaction.position = position;
+    interaction.locked = locked;
+    interaction.shortcuts_enabled = shortcuts_enabled;
     if locked {
         state.mask_dragging.store(false, Ordering::SeqCst);
     }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_overlay_scale_factor(
+    state: State<'_, Arc<AppState>>,
+    scale_factor: f32,
+) -> Result<(), String> {
+    if !scale_factor.is_finite() || scale_factor <= 0.0 {
+        return Err("Invalid overlay scale factor".to_string());
+    }
+    state
+        .interaction
+        .lock()
+        .map_err(|error| error.to_string())?
+        .scale_factor = scale_factor;
     Ok(())
 }
 
@@ -811,12 +827,13 @@ mod native {
     ) -> Option<&'static str> {
         let vertical_center =
             bounds.top + ((bounds.bottom - bounds.top) as f32 * settings.position / 100.0) as i32;
-        let half_height = settings.height as i32 / 2;
+        // Native cursor coordinates are physical pixels; mask dimensions are CSS pixels.
+        let half_height = (settings.height as f32 * settings.scale_factor / 2.0) as i32;
         if point.y < vertical_center - half_height || point.y > vertical_center + half_height {
             return None;
         }
         let midpoint = bounds.left + (bounds.right - bounds.left) / 2;
-        let width = settings.width as i32;
+        let width = (settings.width as f32 * settings.scale_factor) as i32;
         if point.x >= bounds.left && point.x < midpoint && point.x < bounds.left + width {
             Some("left")
         } else if point.x >= midpoint && point.x <= bounds.right && point.x > bounds.right - width {
@@ -898,6 +915,7 @@ pub fn run() {
                     width: 200,
                     height: 200,
                     position: 69.0,
+                    scale_factor: 1.0,
                     locked: false,
                     shortcuts_enabled: true,
                 }),
@@ -953,6 +971,7 @@ pub fn run() {
             select_target_window,
             set_overlay_visible,
             set_interaction_settings,
+            set_overlay_scale_factor,
             set_mask_dragging,
             start_window_picker,
             toggle_mini_toolbar,
