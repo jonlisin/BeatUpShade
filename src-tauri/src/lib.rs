@@ -876,6 +876,8 @@ pub fn run() {
                         Some("minimize-width")
                     } else if shortcut.matches(Modifiers::empty(), Code::F3) {
                         Some("toggle-overlay")
+                    } else if shortcut.matches(Modifiers::CONTROL, Code::KeyN) {
+                        Some("add-preset")
                     } else {
                         None
                     };
@@ -917,6 +919,7 @@ pub fn run() {
             let shortcuts = [
                 Shortcut::new(None, Code::Escape),
                 Shortcut::new(None, Code::F3),
+                Shortcut::new(Some(Modifiers::CONTROL), Code::KeyN),
             ];
             for shortcut in shortcuts {
                 if let Err(error) = app.global_shortcut().register(shortcut) {

@@ -11,6 +11,7 @@ type Settings = {
   color: string;
   image: string | null;
   presets: WidthPreset[];
+  presetSort: PresetSortMode;
   solidColor: boolean;
   locked: boolean;
   shortcutsEnabled: boolean;
@@ -19,7 +20,11 @@ type Settings = {
 type WidthPreset = {
   name: string;
   width: number;
+  usageCount: number;
+  positionLocked: boolean;
 };
+
+type PresetSortMode = "usage" | "manual" | "width-ascending" | "width-descending";
 
 type TargetWindow = {
   handle: number;
@@ -43,7 +48,8 @@ const defaults: Settings = {
   position: 69,
   color: "#000000",
   image: null,
-  presets: [{ name: "默认", width: 200 }],
+  presets: [{ name: "默认", width: 200, usageCount: 0, positionLocked: false }],
+  presetSort: "usage",
   solidColor: false,
   locked: false,
   shortcutsEnabled: true,
@@ -63,6 +69,7 @@ let miniToolbarMinHeight = 104;
 let miniToolbarMinHeightSyncPending = false;
 let miniToolbarMinHeightSyncRunning = false;
 let selectedMask: string | null = null;
+if (settings.presetSort === "usage") sortPresets("usage");
 
 function readSettings(): Settings {
   const saved = localStorage.getItem("beat-up-shade-settings")
@@ -97,6 +104,9 @@ function normalizeSettings(value: unknown): Settings {
     presets: oldBuiltInPresetCount
       ? [...defaults.presets.map((preset) => ({ ...preset })), ...normalizePresets(parsed.presets?.slice(10))]
       : normalizePresets(parsed.presets),
+    presetSort: ["usage", "manual", "width-ascending", "width-descending"].includes(String(parsed.presetSort))
+      ? parsed.presetSort as PresetSortMode
+      : defaults.presetSort,
     color: typeof parsed.color === "string" && /^#[\da-f]{6}$/i.test(parsed.color)
       ? parsed.color
       : defaults.color,
@@ -118,6 +128,8 @@ function normalizePresets(value: unknown): WidthPreset[] {
     return [{
       name: typeof preset.name === "string" ? preset.name.slice(0, 24) : "自定义",
       width: Math.round(Math.max(20, Math.min(800, width))),
+      usageCount: Math.max(0, Math.floor(Number(preset.usageCount) || 0)),
+      positionLocked: preset.positionLocked === true,
     }];
   });
 }
@@ -247,6 +259,9 @@ function applyAction(action: string): void {
       break;
     case "toggle-mini-toolbar":
       if (isTauri) void invoke("toggle_mini_toolbar");
+      break;
+    case "add-preset":
+      openPresetDialog();
       break;
   }
 }
@@ -436,6 +451,13 @@ function renderWidthPresets(): void {
   const expand = document.querySelector<HTMLButtonElement>("#expand-presets");
   const add = document.querySelector<HTMLButtonElement>("#add-preset");
   if (!buttons || !editor || !expand || !add) return;
+  const activeNameInput = document.activeElement instanceof HTMLInputElement
+    && document.activeElement.dataset.presetField === "name"
+    ? document.activeElement
+    : null;
+  const activeIndex = activeNameInput?.dataset.presetIndex;
+  const selectionStart = activeNameInput?.selectionStart;
+  const selectionEnd = activeNameInput?.selectionEnd;
 
   buttons.replaceChildren();
   settings.presets.forEach((preset, index) => {
@@ -452,6 +474,7 @@ function renderWidthPresets(): void {
     button.hidden = !presetsExpanded && index >= 10;
     button.addEventListener("click", () => {
       setOverlaySettings({ width: preset.width });
+      recordPresetUse(index);
       showStatus(`已应用预设“${preset.name || "未命名"}”：${preset.width} px`);
     });
     buttons.append(button);
@@ -468,11 +491,115 @@ function renderWidthPresets(): void {
     `;
     editor.append(row);
   });
+  if (activeIndex !== undefined) {
+    const nameInput = editor.querySelector<HTMLInputElement>(
+      `input[data-preset-index="${activeIndex}"][data-preset-field="name"]`,
+    );
+    if (nameInput) {
+      nameInput.focus();
+      if (typeof selectionStart === "number" && typeof selectionEnd === "number") {
+        nameInput.setSelectionRange(selectionStart, selectionEnd);
+      }
+    }
+  }
 
   expand.hidden = settings.presets.length <= 10;
   expand.textContent = presetsExpanded ? "收起" : `展开（${settings.presets.length}）`;
   add.disabled = settings.presets.length >= 30;
 }
+
+function sortPresets(mode: PresetSortMode): void {
+  const unlocked = settings.presets.filter((preset) => !preset.positionLocked);
+  if (mode === "usage") {
+    unlocked.sort((a, b) => b.usageCount - a.usageCount);
+  } else if (mode === "width-ascending") {
+    unlocked.sort((a, b) => a.width - b.width);
+  } else if (mode === "width-descending") {
+    unlocked.sort((a, b) => b.width - a.width);
+  }
+  let nextIndex = 0;
+  settings.presets = settings.presets.map((preset) => (
+    preset.positionLocked ? preset : unlocked[nextIndex++]
+  ));
+  settings.presetSort = mode;
+}
+
+function recordPresetUse(index: number): void {
+  const preset = settings.presets[index];
+  if (!preset) return;
+  preset.usageCount += 1;
+  if (settings.presetSort === "usage") sortPresets("usage");
+  saveSettings();
+  broadcastSettings();
+}
+
+function openPresetDialog(): void {
+  const dialog = document.querySelector<HTMLDialogElement>("#preset-dialog");
+  const presetSelect = document.querySelector<HTMLSelectElement>("#preset-target");
+  const nameInput = document.querySelector<HTMLInputElement>("#preset-name");
+  const widthInput = document.querySelector<HTMLInputElement>("#preset-width");
+  if (!dialog || !presetSelect || !nameInput || !widthInput) return;
+
+  presetSelect.replaceChildren();
+  if (settings.presets.length < 30) presetSelect.add(new Option("新增预设", "new"));
+  settings.presets.forEach((preset, index) => {
+    presetSelect.add(new Option(`覆盖：${preset.name || "未命名"}（${preset.width} px）`, String(index)));
+  });
+  presetSelect.value = settings.presets.length < 30 ? "new" : "0";
+  nameInput.value = "";
+  widthInput.value = String(settings.width);
+  const updateName = () => {
+    if (presetSelect.value === "new") {
+      nameInput.value = `预设${settings.presets.length + 1}`;
+    } else {
+      nameInput.value = settings.presets[Number(presetSelect.value)]?.name ?? "";
+    }
+  };
+  presetSelect.onchange = updateName;
+  updateName();
+  if (!dialog.open) dialog.showModal();
+  nameInput.focus();
+  nameInput.select();
+}
+
+document.querySelector<HTMLFormElement>("#preset-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const presetSelect = document.querySelector<HTMLSelectElement>("#preset-target");
+  const nameInput = document.querySelector<HTMLInputElement>("#preset-name");
+  const widthInput = document.querySelector<HTMLInputElement>("#preset-width");
+  const dialog = document.querySelector<HTMLDialogElement>("#preset-dialog");
+  if (!presetSelect || !nameInput || !widthInput || !dialog) return;
+  const name = nameInput.value.trim().slice(0, 24);
+  const width = Number(widthInput.value);
+  if (!name || !Number.isFinite(width) || width < 20 || width > 800) return;
+  if (presetSelect.value === "new") {
+    if (settings.presets.length >= 30) return;
+    settings.presets.push({
+      name,
+      width: Math.round(width),
+      usageCount: 0,
+      positionLocked: false,
+    });
+  } else {
+    const index = Number(presetSelect.value);
+    const existing = settings.presets[index];
+    if (!existing) return;
+    settings.presets[index] = {
+      name,
+      width: Math.round(width),
+      usageCount: existing.usageCount,
+      positionLocked: existing.positionLocked,
+    };
+  }
+  presetsExpanded = settings.presets.length > 10;
+  saveSettings();
+  broadcastSettings();
+  renderWidthPresets();
+  dialog.close();
+});
+document.querySelector("#cancel-preset")?.addEventListener("click", () => {
+  document.querySelector<HTMLDialogElement>("#preset-dialog")?.close();
+});
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -489,14 +616,7 @@ document.querySelector("#expand-presets")?.addEventListener("click", () => {
   renderWidthPresets();
 });
 document.querySelector("#add-preset")?.addEventListener("click", () => {
-  if (settings.presets.length >= 30) return;
-  settings.presets.push({
-    name: `预设${settings.presets.length + 1}`,
-    width: settings.width,
-  });
-  presetsExpanded = settings.presets.length > 10;
-  saveSettings();
-  renderWidthPresets();
+  openPresetDialog();
 });
 document.querySelector("#preset-editor")?.addEventListener("input", (event) => {
   const input = event.target;
@@ -551,10 +671,14 @@ function renderMiniPresets(): void {
   const expand = document.querySelector<HTMLButtonElement>("#floating-expand");
   if (!container || !expand) return;
   container.replaceChildren();
-  for (const preset of settings.presets.slice(0, toolbarExpanded ? undefined : 10)) {
+  settings.presets.slice(0, toolbarExpanded ? undefined : 10).forEach((preset, index) => {
+    const item = document.createElement("div");
+    item.className = "floating-preset-item";
+    item.dataset.presetIndex = String(index);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "width-preset";
+    button.draggable = !preset.positionLocked;
     button.setAttribute("aria-label", `${preset.name}，${preset.width} 像素`);
     const name = document.createElement("span");
     name.textContent = preset.name || "预设";
@@ -563,19 +687,92 @@ function renderMiniPresets(): void {
     button.append(name, value);
     button.addEventListener("click", () => {
       if (isTauri) {
-        void emit("width-preset-selected", preset.width).catch((error: unknown) => {
+        void emit("width-preset-selected", { index, width: preset.width }).catch((error: unknown) => {
           showStatus(`应用宽度预设失败：${error instanceof Error ? error.message : String(error)}`);
         });
       } else {
         setOverlaySettings({ width: preset.width });
+        recordPresetUse(index);
       }
     });
-    container.append(button);
-  }
+    const lock = document.createElement("button");
+    lock.type = "button";
+    lock.className = "floating-preset-lock";
+    lock.textContent = preset.positionLocked ? "🔒" : "🔓";
+    lock.title = preset.positionLocked ? "解锁此预设位置" : "锁定此预设位置";
+    lock.setAttribute("aria-label", lock.title);
+    lock.addEventListener("click", (event) => {
+      event.stopPropagation();
+      preset.positionLocked = !preset.positionLocked;
+      saveSettings();
+      broadcastSettings();
+      renderMiniPresets();
+    });
+    item.addEventListener("dragstart", (event) => {
+      if (preset.positionLocked || !event.dataTransfer) {
+        event.preventDefault();
+        return;
+      }
+      event.dataTransfer.setData("text/plain", String(index));
+      item.classList.add("is-dragging");
+    });
+    item.addEventListener("dragend", () => item.classList.remove("is-dragging"));
+    item.addEventListener("dragover", (event) => {
+      if (!preset.positionLocked) event.preventDefault();
+    });
+    item.addEventListener("drop", (event) => {
+      event.preventDefault();
+      const from = Number(event.dataTransfer?.getData("text/plain"));
+      const to = Number(item.dataset.presetIndex);
+      if (
+        !Number.isInteger(from)
+        || !Number.isInteger(to)
+        || from < 0
+        || to < 0
+        || from >= settings.presets.length
+        || to >= settings.presets.length
+        || from === to
+        || settings.presets[from].positionLocked
+        || settings.presets[to].positionLocked
+      ) return;
+      const movablePositions = settings.presets
+        .map((item, position) => item.positionLocked ? -1 : position)
+        .filter((position) => position >= 0);
+      const movablePresets = movablePositions.map((position) => settings.presets[position]);
+      const fromPosition = movablePositions.indexOf(from);
+      const toPosition = movablePositions.indexOf(to);
+      if (fromPosition < 0 || toPosition < 0) return;
+      const [moved] = movablePresets.splice(fromPosition, 1);
+      if (!moved) return;
+      movablePresets.splice(toPosition, 0, moved);
+      movablePositions.forEach((position, index) => {
+        settings.presets[position] = movablePresets[index];
+      });
+      settings.presetSort = "manual";
+      saveSettings();
+      broadcastSettings();
+      renderMiniPresets();
+    });
+    item.append(button, lock);
+    container.append(item);
+  });
   expand.hidden = settings.presets.length <= 10;
   expand.textContent = toolbarExpanded ? "收起" : `更多 ${settings.presets.length - 10}`;
   expand.setAttribute("aria-expanded", String(toolbarExpanded));
 }
+
+document.querySelector("#floating-sort-ascending")?.addEventListener("click", () => {
+  sortPresets("width-ascending");
+  saveSettings();
+  broadcastSettings();
+  renderMiniPresets();
+});
+document.querySelector("#floating-sort-descending")?.addEventListener("click", () => {
+  sortPresets("width-descending");
+  saveSettings();
+  broadcastSettings();
+  renderMiniPresets();
+});
 
 function syncMiniWidthControl(): void {
   const slider = document.querySelector<HTMLInputElement>("#floating-width");
@@ -875,10 +1072,11 @@ if (isOverlayWindow) {
       selectedMask = payload.side;
       setOverlaySettings({ width: Math.max(20, Math.min(800, Math.round(payload.width))) });
     });
-    void listen<number>("width-preset-selected", ({ payload }) => {
-      const preset = settings.presets.find((item) => item.width === payload);
-      setOverlaySettings({ width: payload });
-      showStatus(`已应用宽度预设：${payload} px${preset ? `（${preset.name}）` : ""}`);
+    void listen<{ index: number; width: number }>("width-preset-selected", ({ payload }) => {
+      const preset = settings.presets[payload.index];
+      setOverlaySettings({ width: payload.width });
+      if (preset) recordPresetUse(payload.index);
+      showStatus(`已应用宽度预设：${payload.width} px${preset ? `（${preset.name}）` : ""}`);
     });
     void listen<number>("target-window-picked", async ({ payload }) => {
       try {
@@ -899,6 +1097,11 @@ if (isOverlayWindow) {
     if (!isTauri && event.key === "F12") {
       event.preventDefault();
       applyAction("toggle-mini-toolbar");
+      return;
+    }
+    if (!isTauri && settings.shortcutsEnabled && event.ctrlKey && event.key.toLowerCase() === "n") {
+      event.preventDefault();
+      openPresetDialog();
       return;
     }
     if (
