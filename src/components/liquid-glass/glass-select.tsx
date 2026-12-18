@@ -73,7 +73,7 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
               value={o.value}
               disabled={o.disabled}
               style={{ '--glass-i': i } as CSSProperties}
-              className="relative flex h-8 cursor-pointer items-center rounded-2xl px-3 text-xs font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[selected]:font-semibold dark:data-[highlighted]:bg-white/12"
+              className="relative flex h-8 w-full min-w-0 cursor-pointer items-center rounded-2xl px-3 text-xs font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[selected]:font-semibold dark:data-[highlighted]:bg-white/12"
             >
               {o.label}
             </SelectItem>

@@ -15,6 +15,18 @@ body,
   height: 100%;
 }
 
+/* Main window: no text selection, no native context menu on the shell; inputs stay editable. */
+.app-shell {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app-shell input,
+.app-shell textarea,
+.app-shell select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 body {
   margin: 0;
   background:

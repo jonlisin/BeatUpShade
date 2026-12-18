@@ -34,8 +34,8 @@ export function App() {
     ...b.targetWindows.map((w) => ({
       value: String(w.handle),
       label: (
-        <span className="flex items-baseline gap-1.5 min-w-0">
-          <span className="truncate">{w.isDefault ? "★ " : ""}{w.title || "无标题窗口"}</span>
+        <span className="flex min-w-0 items-baseline gap-1.5">
+          <span className="min-w-0 flex-1 truncate">{w.isDefault ? "★ " : ""}{(w.title || "无标题窗口").slice(0, 18)}</span>
           <span className="shrink-0 text-[10px] text-[#9da5c2]">{w.processName || "未知进程"}</span>
         </span>
       ),
@@ -365,16 +365,16 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
         <span className="text-sm text-neutral-200">宽度预设</span>
         <GlassButton size="sm" onClick={onAdd}>＋ 添加</GlassButton>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
         {visible.map((preset, index) => (
           <button
             key={index}
             type="button"
-            className="flex h-10 flex-col items-center justify-center rounded-xl bg-white/5 text-[11px] hover:bg-white/10"
+            className="flex h-9 min-w-0 flex-col items-center justify-center rounded-xl bg-white/5 px-1 text-[10px] hover:bg-white/10"
             onClick={() => { actions.update({ width: preset.width }); actions.showRulerTemporarily(); }}
           >
-            <span>{preset.name || "预设"}</span>
-            <small className="text-[#b9b0ff]">{preset.width}px</small>
+            <span className="max-w-full truncate">{preset.name || "预设"}</span>
+            <small className="text-[8px] text-[#b9b0ff]">{preset.width}px</small>
           </button>
         ))}
       </div>
