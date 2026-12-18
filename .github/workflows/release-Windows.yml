@@ -7,8 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build and release
+        description: Version tag to build and release (created if it does not exist)
         required: true
+        type: string
+      ref:
+        description: Source ref to build (defaults to the tag, or main when the tag does not exist yet)
+        required: false
         type: string
 
 permissions:
@@ -25,7 +29,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.ref || inputs.tag || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
