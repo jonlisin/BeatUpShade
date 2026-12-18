@@ -31,13 +31,16 @@ export type GlassTabsProps<T extends string> = {
   orientation?: 'horizontal' | 'vertical'
   /** Submits the selected value under this name with the form around it. */
   name?: string
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
   /** Classes of the selected (resting) pill; its background colour is the lens colour. */
   highlightClassName?: string
   className?: string
+  /** Extra classes merged onto each tab item. */
+  itemClassName?: string
 }
 
 const sizes = {
+  xs: 'h-6 px-1.5 text-[10px] gap-1',
   sm: 'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',
   md: 'h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',
   lg: 'h-10 px-4 text-sm gap-2 [&_svg]:size-4',
@@ -45,6 +48,7 @@ const sizes = {
 
 // Outer corners concentric with the pill items (`item half-height + p-1`).
 const stacked = {
+  xs: 'rounded-[16px]',
   sm: 'rounded-[18px]',
   md: 'rounded-[20px]',
   lg: 'rounded-[24px]',
@@ -59,6 +63,7 @@ export function GlassTabs<T extends string>({
   size = 'md',
   highlightClassName = 'bg-white dark:bg-neutral-700',
   className = '',
+  itemClassName = '',
   ...aria
 }: GlassTabsProps<T>) {
   const vertical = orientation === 'vertical'
@@ -83,7 +88,7 @@ export function GlassTabs<T extends string>({
             key={o.value}
             value={o.value}
             aria-label={o['aria-label']}
-            className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
+            className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${itemClassName} ${
               selected
                 ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400'
                 : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'

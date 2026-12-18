@@ -112,8 +112,9 @@ export function App() {
                 options={APPEARANCE_TABS}
                 value={b.activeSub}
                 onValueChange={b.setActiveSub}
-                size="sm"
-                className="mb-3"
+                size="xs"
+                className="mb-3 w-full"
+                itemClassName="flex-1"
               />
 
               {b.activeSub === "size" && (
@@ -370,11 +371,11 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
           <button
             key={index}
             type="button"
-            className="flex h-9 min-w-0 flex-col items-center justify-center rounded-xl bg-white/5 px-1 text-[10px] hover:bg-white/10"
+            className="flex h-8 min-w-0 flex-col items-center justify-center rounded-xl bg-white/5 px-0.5 text-[9px] hover:bg-white/10"
             onClick={() => { actions.update({ width: preset.width }); actions.showRulerTemporarily(); }}
           >
-            <span className="max-w-full truncate">{preset.name || "预设"}</span>
-            <small className="text-[8px] text-[#b9b0ff]">{preset.width}px</small>
+            <span className="max-w-full truncate leading-tight">{preset.name || "预设"}</span>
+            <small className="text-[7px] leading-tight text-[#b9b0ff]">{preset.width}px</small>
           </button>
         ))}
       </div>

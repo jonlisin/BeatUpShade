@@ -40,7 +40,7 @@ body {
   overflow: hidden;
 }
 
-/* Main window layout (fixed 552 × 558) — compact so every panel fits without scrolling */
+/* Main window layout (fixed 552 × 552) — compact so every panel fits without scrolling */
 .app-shell {
   width: 100%;
   height: 100%;

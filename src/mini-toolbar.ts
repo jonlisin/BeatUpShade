@@ -213,42 +213,60 @@ if (isTauri) {
   });
 }
 
-// Resize handle.
-document.querySelector<HTMLElement>("#floating-resize-handle")?.addEventListener("pointerdown", async (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  if (!isTauri) return;
-  const handle = event.currentTarget as HTMLElement;
-  try {
-    const current = getCurrentWindow();
-    const factor = await current.scaleFactor();
-    const size = await current.innerSize();
-    const start = {
-      x: event.clientX,
-      y: event.clientY,
-      width: size.width / factor,
-      height: size.height / factor,
-    };
-    handle.setPointerCapture(event.pointerId);
-    const resize = (moveEvent: PointerEvent) => {
-      void current.setSize(new LogicalSize(
-        Math.max(566, start.width + moveEvent.clientX - start.x),
-        Math.max(104, start.height + moveEvent.clientY - start.y),
-      )).catch((error: unknown) => console.error("调整迷你悬浮条大小失败：", error));
-    };
-    const stopResizing = (upEvent: PointerEvent) => {
-      handle.removeEventListener("pointermove", resize);
-      handle.removeEventListener("pointerup", stopResizing);
-      handle.removeEventListener("pointercancel", stopResizing);
-      if (handle.hasPointerCapture(upEvent.pointerId)) handle.releasePointerCapture(upEvent.pointerId);
-    };
-    handle.addEventListener("pointermove", resize);
-    handle.addEventListener("pointerup", stopResizing);
-    handle.addEventListener("pointercancel", stopResizing);
-  } catch (error) {
-    console.error("开始调整迷你悬浮条大小失败：", error);
-  }
-});
+// Resize handle — listeners stay on the window so captured pointer moves still reach them.
+const resizeHandle = document.querySelector<HTMLElement>("#floating-resize-handle");
+if (resizeHandle) {
+  resizeHandle.addEventListener("pointerdown", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isTauri) return;
+
+    const handle = event.currentTarget as HTMLElement;
+    const pointerId = event.pointerId;
+    try {
+      const current = getCurrentWindow();
+      const factor = await current.scaleFactor();
+      const size = await current.innerSize();
+      const start = {
+        x: event.clientX,
+        y: event.clientY,
+        width: size.width / factor,
+        height: size.height / factor,
+      };
+      let active = true;
+      try {
+        handle.setPointerCapture(pointerId);
+      } catch {
+        /* pointer capture unavailable; window-level listeners still track the drag */
+      }
+
+      const applySize = (moveEvent: PointerEvent) => {
+        if (!active || moveEvent.pointerId !== pointerId) return;
+        void current
+          .setSize(
+            new LogicalSize(
+              Math.max(566, start.width + moveEvent.clientX - start.x),
+              Math.max(104, start.height + moveEvent.clientY - start.y),
+            ),
+          )
+          .catch((error: unknown) => console.error("调整迷你悬浮条大小失败：", error));
+      };
+      const stop = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== pointerId) return;
+        active = false;
+        window.removeEventListener("pointermove", applySize);
+        window.removeEventListener("pointerup", stop);
+        window.removeEventListener("pointercancel", stop);
+        if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      };
+      window.addEventListener("pointermove", applySize);
+      window.addEventListener("pointerup", stop);
+      window.addEventListener("pointercancel", stop);
+    } catch (error) {
+      console.error("开始调整迷你悬浮条大小失败：", error);
+    }
+  });
+}
 
 if (isTauri) {
   void listenTauri<typeof settings>(events.settings, (payload) => {
