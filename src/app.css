@@ -27,6 +27,18 @@ body,
   -webkit-user-select: text;
 }
 
+/* Preset width number input: hide the native spin buttons so it fits the compact row. */
+.preset-width-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.preset-width-input::-webkit-outer-spin-button,
+.preset-width-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 body {
   margin: 0;
   background:

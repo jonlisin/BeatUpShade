@@ -384,17 +384,17 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
           {b.presetsExpanded ? "收起" : `展开（${settings.presets.length}）`}
         </GlassButton>
       )}
-      <details className="rounded-xl bg-white/5 p-3">
+      <details className="rounded-xl bg-white/5 p-2.5">
         <summary className="cursor-pointer text-[12px] text-[#b0b7d0]">自定义预设名称和宽度</summary>
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="mt-2 flex flex-col gap-1.5">
           {settings.presets.map((preset, index) => (
-            <div key={index} className="flex items-center gap-2">
+            <div key={index} className="flex items-center gap-1.5">
               <input
                 type="text"
                 maxLength={24}
                 value={preset.name}
                 onChange={(e) => actions.updatePresetName(index, e.target.value)}
-                className="h-9 flex-1 rounded-lg bg-white/10 px-3 text-[12px] text-neutral-100 outline-none"
+                className="h-8 min-w-0 flex-1 rounded-lg bg-white/10 px-2 text-[11px] text-neutral-100 outline-none"
               />
               <input
                 type="number"
@@ -403,9 +403,16 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
                 step={1}
                 value={preset.width}
                 onChange={(e) => actions.updatePresetWidth(index, Number(e.target.value))}
-                className="h-9 w-20 rounded-lg bg-white/10 px-3 text-[12px] text-neutral-100 outline-none"
+                className="preset-width-input h-8 w-[58px] min-w-0 rounded-lg bg-white/10 px-1.5 text-[11px] text-neutral-100 outline-none"
               />
-              <GlassButton size="sm" onClick={() => actions.deletePreset(index)}>删除</GlassButton>
+              <GlassButton
+                size="sm"
+                aria-label="删除预设"
+                className="h-8 w-8 shrink-0 rounded-lg px-0 text-[12px]"
+                onClick={() => actions.deletePreset(index)}
+              >
+                ✕
+              </GlassButton>
             </div>
           ))}
         </div>
