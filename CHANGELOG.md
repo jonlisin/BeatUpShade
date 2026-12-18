@@ -2,6 +2,36 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [Unreleased]
+
+### Added
+
+- A global low-level keyboard hook: once a shade is selected, the arrow keys adjust its width and height from any foreground application, without the main window being focused.
+- A separate preset editor window (400 × 470), opened with `Ctrl + N` or the Add button, that can create a preset or replace an existing one and then broadcasts a refresh to the main window.
+- Collapse/expand for the mini toolbar: one row shows at most 10 presets based on the container width, the rest hide behind a `+N` button, and expanding adapts the window height to the rows shown.
+- React entry `src/main.tsx`, app layer `src/app/`, and shared settings layer `src/shared/`, with multiple Vite entries for the main window, overlay, mini toolbar, and preset editor.
+
+### Changed
+
+- The main window migrated from native TypeScript to React 19 with Tailwind CSS v4 and a liquid-glass component library (MIT); panels, buttons, tabs, sliders, and switches share one glass visual language.
+- The main window is fixed at 552 × 552 (with matching min/max constraints); navigation is compressed into Console, Appearance, Shortcuts, and Settings, and Appearance gains three compact sub-tabs.
+- The shade preview reuses the overlay's real `.shade-mask` DOM and styles; the parallel preview renderer is gone.
+- Toggle switches are scaled to 0.6 of their design size, with smaller labels and descriptions to fit the fixed window.
+- The width ruler became a fixed 300 px, 10-segment, two-level ruler (12 px major tick at segment boundaries, minor ticks every 20% inside a segment) labelled 1–10 in the existing palette.
+- The mini toolbar was rebuilt in the glass style, dropping the rectangular border and outer shadows; maximization and edge snapping stay removed in favour of the manual 28 px resize handle.
+- Background image selection uses an explicit Choose Image button with status text, and the same file can be picked repeatedly.
+- The shade-color hit area is limited to the swatch, so clicking the label no longer opens the color picker.
+
+### Fixed
+
+- `Ctrl + N` and the Add button had empty handlers and did nothing; both now open the preset editor.
+- The preset editor window closed permanently after the first close; it is now hidden instead of destroyed, reloads settings when shown, and hides together with the main window.
+- Horizontal/vertical overflow in the main window, tabs losing color on hover, the badge marquee, and preview styles that disagreed with the real overlay.
+- Stray purple blocks on cancel/save buttons caused by the glass canvas overflowing its pill outline.
+- Custom preset rows overflowing narrow cards, preset chips being clipped on the right, and long preset names pushing the layout.
+- Target-window dropdown titles wrapping over multiple lines.
+- A selected shade could stay selected indefinitely; it now deselects after 3 seconds without activity, which also hides its ruler.
+
 ## [1.0.0-rc.2] - 2026-12-18
 
 - Re-publishes the rc.1 build with a downloadable Windows installer. The rc.1 release was published before its installer could be uploaded, and release immutability permanently locked the `v1.0.0-rc.1` tag, so the artifact is released as `v1.0.0-rc.2` instead.

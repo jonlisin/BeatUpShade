@@ -2,18 +2,65 @@
 
 BeatUpShade is a Windows desktop screen-shade utility built with Tauri 2, Rust, and TypeScript. It follows a selected window and places symmetric shades along its left and right edges to reduce visual distractions.
 
+The main settings window is built with React 19 and Tailwind CSS v4 on top of a liquid-glass component library; the shade overlay, mini toolbar, and preset editor remain lightweight native TypeScript pages.
+
 ## Features
 
 - Finds `audition.exe` and `BeatWorld.exe` first; choose another target from the window list or use the window picker.
 - Follows the target window and supports showing, hiding, locking, and interactively adjusting the shades.
 - Adjusts symmetric shade width, height, and vertical position; includes width presets, preset sorting, and a mini floating toolbar.
+- The main window is fixed at 552 × 552 and split into Console, Appearance, Shortcuts, and Settings pages; Appearance has Position & Size, Color & Image, and Width Presets sub-tabs.
+- The shade preview reuses the overlay window's real DOM and styles, so the preview matches the live result.
+- Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window that adds a new preset or replaces an existing one.
+- The mini toolbar uses the glass style, shows at most 10 presets in one row, and folds the rest behind a `+N` button; expanding adapts the window height to the rows shown, and the bottom-right handle resizes it manually.
 - Customizes color, opacity, solid-color mode, and image backgrounds. Supported image formats are PNG, SVG, JPEG, WebP, GIF, and BMP; each image must be no larger than 1.5 MB.
-- Shows width rulers when a shade is selected or briefly after applying a preset or adjusting width.
+- A fixed 300 px width ruler with 10 segments, two tick levels, and labels 1–10 appears while a shade is selected, or for about 3 seconds after applying a preset or adjusting width.
 - Saves settings locally and attempts to migrate settings from the previous browser `localStorage` on first launch.
 
 ## Screenshot
 
 ![BeatUpShade main window](docs/images/beatupshade-main.png)
+
+The left column holds the console controls and target-window picker; the right column holds the shade preview plus quick width and opacity sliders.
+
+## Changelog
+
+### Since v1.0.0-rc.2 (unreleased)
+
+**Interface refactor**
+
+- Migrated the main window from native TypeScript to React 19, adopting Tailwind CSS v4 and a liquid-glass component library (MIT). Panels, buttons, tabs, sliders, and switches now share one glass visual language.
+- Fixed the main window at 552 × 552 (with matching min/max constraints), compressed navigation into four pages, and added three compact sub-tabs under Appearance.
+- The shade preview now reuses the overlay's `.shade-mask` DOM and styles instead of maintaining a parallel preview renderer.
+- Fixed horizontal/vertical overflow, tabs losing color on hover, the badge marquee, and preview styles that disagreed with the real overlay; text selection and the context menu are disabled in the main window while inputs stay editable.
+- Scaled the toggle switches to 0.6 of their design size, with smaller labels and descriptions to fit the fixed window.
+- Clipped the glass button canvas back inside its pill outline, which removed the stray purple block on the cancel/save buttons.
+- Replaced the raw file input with an explicit Choose Image button and status text, allowing the same file to be picked again; narrowed the shade-color hit area so clicking the label no longer opens the color picker.
+
+**Width presets**
+
+- Fixed the empty `Ctrl + N` and Add button handlers by adding a separate preset editor window (400 × 470) that can add a preset or replace an existing one, then broadcasts a refresh and closes itself.
+- The editor window is now hidden instead of destroyed, fixing the case where it could not be reopened; it reloads current settings when shown and hides together with the main window.
+- Preset chips use a compact three-column grid with truncated names, and custom preset rows shrink to fit so they no longer overflow narrow cards.
+
+**Mini toolbar**
+
+- Rebuilt in the glass style, dropping the hard rectangular border and outer shadows; maximization and edge snapping are gone while the manual resize handle stays (28 px, topmost layer, window-level drag tracking).
+- Presets fit one row based on container width (at most 10); the remainder collapse behind a `+N` button. Expanding adapts the window height to the number of rows and can be collapsed again; visible counts are recomputed on resize.
+
+**Shade interaction and ruler**
+
+- Added a global low-level keyboard hook so arrow keys adjust shade width and height from any foreground application once a shade is selected.
+- A selected shade is deselected after 3 seconds without activity, which also hides its ruler.
+- Refined the width ruler to a fixed 300 px with 10 segments and two tick levels (a 12 px major tick at each segment boundary plus minor ticks every 20% inside a segment), labelled 1–10 in the existing palette.
+- Truncated target-window titles to a single line and de-emphasized the process name.
+
+**Tooling**
+
+- Added the React entry `src/main.tsx`, the app layer `src/app/`, and the shared settings layer `src/shared/`, replacing the previous 1287-line native `src/main.ts`.
+- Switched Vite to multiple entries (main window, overlay, mini toolbar, preset editor) and registered the new Tauri window capability.
+
+Full history is recorded in [CHANGELOG.md](CHANGELOG.md). None of the above is released yet; `v1.0.0-rc.2` is still the downloadable candidate.
 
 ## Windows requirements
 
@@ -41,11 +88,12 @@ BeatUpShade is a Windows desktop screen-shade utility built with Tauri 2, Rust, 
 | `↑` / `↓` | Adjust height after selecting a shade |
 | `-` | Lock or unlock while the main window is active |
 
-The shortcut setting disables every shortcut except `F12`. Arrow-key adjustments require a selected, unlocked shade.
+The shortcut setting disables every shortcut except `F12`. Arrow-key adjustments require a selected, unlocked shade and are captured globally, so the main window does not need to be focused. The selection clears after 3 seconds of inactivity.
 
 ## Development requirements
 
 - Node.js 20.19 or later (required by Vite 8).
+- Frontend: React 19 and Tailwind CSS v4 (Vite plugin); the glass components live in `src/components/liquid-glass/` and come from the liquid-glass component registry (MIT).
 - Rust stable (Rust 2024 edition requires Rust 1.85 or later).
 - On Windows, install the Microsoft C++ Build Tools, Windows SDK, and WebView2 development prerequisites required by Tauri. See [Tauri 2 Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows).
 
@@ -81,6 +129,8 @@ On Windows, settings are stored at:
 **Why is the target window list empty?** Make sure the target application is running, then refresh the list. The picker can select other visible windows.
 
 **Why are shortcuts not working?** Check that “Enable shortcuts” is turned on. Arrow keys also require a selected, unlocked shade; `-` works only while the main window is active.
+
+**Why will the preset editor not reopen?** Closing it only hides the window instead of destroying it; `Ctrl + N` or the Add button shows it again and reloads the latest settings. Restart the app if it stops responding.
 
 **Where are my settings stored?** Settings are saved in the current Windows user's local application data directory. To reset them, back up the file, close the app, and delete `settings.json` from the path above.
 
