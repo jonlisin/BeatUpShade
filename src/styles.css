@@ -302,15 +302,15 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   right: 8px;
 }
 .shade-ticks-major {
-  height: 14px;
+  height: 15px;
   background: repeating-linear-gradient(
     90deg,
-    #e6e2ff 0 1.5px,
-    transparent 1.5px 10%
+    #e6e2ff 0 2px,
+    transparent 2px 10%
   );
 }
 .shade-ticks-medium {
-  height: 9px;
+  height: 11px;
   background: repeating-linear-gradient(
     90deg,
     rgba(230, 226, 255, .8) 0 1px,
@@ -318,7 +318,7 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   );
 }
 .shade-ticks-minor {
-  height: 6px;
+  height: 7px;
   background: repeating-linear-gradient(
     90deg,
     rgba(230, 226, 255, .65) 0 1px,
@@ -327,7 +327,7 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
 }
 .shade-ruler-labels {
   position: absolute;
-  top: 17px;
+  top: 19px;
   left: 8px;
   right: 8px;
 }
