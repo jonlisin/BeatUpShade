@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { GlassButton } from "@/components/liquid-glass";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { createSettingsStore } from "@/shared/settings-store";
 import { clampPresetWidth, type WidthPreset } from "@/shared/settings";
-import { isTauri } from "@/shared/tauri";
+import { invokeTauri, commands, isTauri } from "@/shared/tauri";
 import "./app.css";
 
 const store = createSettingsStore();
@@ -38,9 +37,9 @@ function PresetEditorApp() {
   const closeWindow = async () => {
     if (isTauri) {
       try {
-        await getCurrentWindow().close();
+        await invokeTauri(commands.hidePresetEditor);
       } catch (error) {
-        console.error("关闭预设编辑器失败：", error);
+        console.error("隐藏预设编辑器失败：", error);
       }
     }
   };

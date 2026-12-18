@@ -244,8 +244,18 @@ fn open_preset_editor(app: tauri::AppHandle) -> Result<(), String> {
     let editor = app
         .get_webview_window("preset-editor")
         .ok_or_else(|| "找不到预设编辑器窗口".to_string())?;
+    // Reload so the form reflects the latest settings every time it opens.
+    let _ = editor.eval("location.reload()");
     editor.show().map_err(|error| error.to_string())?;
     editor.set_focus().map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn hide_preset_editor(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(editor) = app.get_webview_window("preset-editor") {
+        editor.hide().map_err(|error| error.to_string())?;
+    }
     Ok(())
 }
 
@@ -1027,6 +1037,15 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // Keep the preset editor alive: hide instead of destroying it, so it can
+            // be reopened by Ctrl+N / the add button without recreating the window.
+            if window.label() == "preset-editor" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    let _ = window.hide();
+                    api.prevent_close();
+                }
+                return;
+            }
             if window.label() == "mini-toolbar" {
                 if let WindowEvent::Moved(position) = event {
                     if let Err(error) = save_mini_toolbar_position(window.app_handle(), *position) {
@@ -1063,6 +1082,7 @@ pub fn run() {
             start_window_picker,
             toggle_mini_toolbar,
             open_preset_editor,
+            hide_preset_editor,
             load_settings,
             save_settings
         ])
