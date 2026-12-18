@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import {
   GlassButton,
   GlassTabs,
@@ -28,6 +28,7 @@ export function App() {
   const b = useBeatUpShade();
   const { settings, actions } = b;
   const [dialogOpen, setDialogOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const windowOptions = [
     { value: "", label: "选择目标窗口…" },
@@ -165,16 +166,18 @@ export function App() {
                     onChange={(v) => actions.update({ opacity: v })}
                     showValue
                   />
-                  <label className="flex items-center justify-between">
+                  <div className="flex items-center justify-between">
                     <span className="text-xs text-neutral-200">遮罩颜色</span>
-                    <input
-                      type="color"
-                      aria-label="选择遮罩颜色"
-                      value={settings.color}
-                      onChange={(e) => actions.update({ color: e.target.value })}
-                      className="h-8 w-16 cursor-pointer rounded-lg bg-transparent"
-                    />
-                  </label>
+                    <label className="cursor-pointer" aria-label="选择遮罩颜色">
+                      <input
+                        type="color"
+                        aria-label="选择遮罩颜色"
+                        value={settings.color}
+                        onChange={(e) => actions.update({ color: e.target.value })}
+                        className="h-8 w-16 cursor-pointer rounded-lg bg-transparent"
+                      />
+                    </label>
+                  </div>
                   <Switch
                     label="纯色挡板"
                     description="关闭水印、纹理和高光，默认纯黑色"
@@ -187,27 +190,35 @@ export function App() {
                     checked={settings.showRuler}
                     onChange={(checked) => actions.update({ showRuler: checked })}
                   />
-                  <label className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <span className="text-xs text-neutral-200">背景图片（PNG / SVG / JPEG / WebP / GIF / BMP）</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/bmp"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 1_500_000) { actions.setStatus("图片过大，请选择小于 1.5 MB 的文件"); return; }
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          if (typeof reader.result === "string") actions.update({ image: reader.result });
-                        };
-                        reader.readAsDataURL(file);
-                      }}
-                      className="text-[11px] text-[#afb6d0]"
-                    />
-                    {settings.image && (
-                      <GlassButton size="sm" onClick={() => actions.update({ image: null })}>移除图片</GlassButton>
-                    )}
-                  </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/bmp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 1_500_000) { actions.setStatus("图片过大，请选择小于 1.5 MB 的文件"); e.target.value = ""; return; }
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === "string") actions.update({ image: reader.result });
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = "";
+                        }}
+                      />
+                      <GlassButton size="sm" onClick={() => fileInputRef.current?.click()}>选择图片</GlassButton>
+                      <span className="min-w-0 flex-1 truncate text-[11px] text-[#afb6d0]">
+                        {settings.image ? "已选择图片" : "未选择文件"}
+                      </span>
+                      {settings.image && (
+                        <GlassButton size="sm" onClick={() => actions.update({ image: null })}>移除</GlassButton>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
