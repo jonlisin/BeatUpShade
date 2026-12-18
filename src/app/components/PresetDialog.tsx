@@ -95,8 +95,8 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
         </div>
 
         <GlassDialogFooter>
-          <GlassButton material="clear" onClick={() => onOpenChange(false)}>取消</GlassButton>
-          <GlassButton material="tinted" className="bg-[#7867ff] text-white" onClick={handleSubmit}>保存</GlassButton>
+          <GlassButton material="clear" className="overflow-hidden" onClick={() => onOpenChange(false)}>取消</GlassButton>
+          <GlassButton material="tinted" className="overflow-hidden bg-[#7867ff] text-white" onClick={handleSubmit}>保存</GlassButton>
         </GlassDialogFooter>
       </GlassDialogContent>
     </GlassDialog>

@@ -95,7 +95,7 @@ export function App() {
               <GlassCard className="p-3">
                 <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">核心操作</span>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <GlassButton material="tinted" size="sm" className="bg-[#7867ff] text-white" onClick={() => void actions.setOverlayVisible(true)}>显示挡板</GlassButton>
+                  <GlassButton material="tinted" size="sm" className="overflow-hidden bg-[#7867ff] text-white" onClick={() => void actions.setOverlayVisible(true)}>显示挡板</GlassButton>
                   <GlassButton size="sm" onClick={() => void actions.setOverlayVisible(false)}>隐藏挡板</GlassButton>
                   <GlassButton size="sm" onClick={() => actions.applyAction("toggle-mini-toolbar")}>悬浮条 F12</GlassButton>
                   <GlassButton size="sm" onClick={resetDefaults}>恢复默认</GlassButton>
