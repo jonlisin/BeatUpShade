@@ -4,13 +4,34 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
+use std::time::Instant;
 use tauri::{Emitter, Manager, PhysicalPosition, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+/// How long a selected mask stays selected without any arrow-key or drag activity.
+const SELECTION_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+
+fn touch_activity(state: &AppState) {
+    if let Ok(mut last) = state.last_activity.lock() {
+        *last = Some(Instant::now());
+    }
+}
+
+fn selection_idle(state: &AppState) -> bool {
+    match state.last_activity.lock() {
+        Ok(last) => match *last {
+            Some(last) => last.elapsed() >= SELECTION_IDLE_TIMEOUT,
+            None => true,
+        },
+        Err(_) => false,
+    }
+}
 
 struct AppState {
     target: Mutex<Option<isize>>,
     interaction: Mutex<InteractionSettings>,
     selected_mask: Mutex<Option<String>>,
+    last_activity: Mutex<Option<Instant>>,
     overlay_visible: AtomicBool,
     picking_window: AtomicBool,
     mask_dragging: AtomicBool,
@@ -197,6 +218,24 @@ fn start_window_picker(
 }
 
 #[tauri::command]
+fn set_selected_mask(
+    app: tauri::AppHandle,
+    state: State<'_, Arc<AppState>>,
+    side: Option<String>,
+) -> Result<(), String> {
+    *state
+        .selected_mask
+        .lock()
+        .map_err(|error| error.to_string())? = side.clone();
+    if side.is_some() {
+        touch_activity(&state);
+    }
+    app.emit("mask-selected", side)
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 fn toggle_mini_toolbar(app: tauri::AppHandle) -> Result<(), String> {
     let toolbar = app
         .get_webview_window("mini-toolbar")
@@ -328,7 +367,7 @@ fn set_overlay_visible(
 #[cfg(windows)]
 mod native {
     use super::{
-        InteractionAdjusted, InteractionSettings, PickerHighlight, TargetWindow,
+        InteractionSettings, PickerHighlight, TargetWindow,
         toggle_mini_toolbar,
     };
     use std::{ffi::c_void, thread, time::Duration};
@@ -463,6 +502,84 @@ mod native {
         }
     }
 
+    #[repr(C)]
+    struct KeyboardHookData {
+        vk_code: u32,
+        scan_code: u32,
+        flags: u32,
+        time: u32,
+        extra_info: usize,
+    }
+
+    static KEYBOARD_STATE: std::sync::OnceLock<std::sync::Arc<super::AppState>> =
+        std::sync::OnceLock::new();
+    static HOOK_ADJUSTED: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
+
+    unsafe extern "system" fn keyboard_hook(code: i32, message: usize, data: isize) -> isize {
+        let state = match KEYBOARD_STATE.get() {
+            Some(state) => state,
+            None => return unsafe { CallNextHookEx(std::ptr::null_mut(), code, message, data) },
+        };
+        let is_key_down = matches!(message, 0x0100 | 0x0104);
+        let vk = unsafe { (*(data as *const KeyboardHookData)).vk_code };
+        let is_arrow = matches!(vk, 0x25..=0x28);
+        let should_consume = code >= 0 && is_key_down && is_arrow && {
+            let selected = state.selected_mask.lock().ok();
+            let interaction = state.interaction.lock().ok();
+            state.overlay_visible.load(std::sync::atomic::Ordering::SeqCst)
+                && matches!((selected.as_ref(), interaction.as_ref()), (Some(s), Some(i)) if s.is_some() && i.shortcuts_enabled && !i.locked)
+        };
+        if should_consume {
+            if let Ok(mut interaction) = state.interaction.lock() {
+                let old = (interaction.width, interaction.height);
+                match vk {
+                    0x25 => interaction.width = interaction.width.saturating_sub(1).max(20),
+                    0x27 => interaction.width = interaction.width.saturating_add(1).min(800),
+                    0x26 => interaction.height = interaction.height.saturating_add(1).min(250),
+                    0x28 => interaction.height = interaction.height.saturating_sub(1).max(150),
+                    _ => {}
+                }
+                if old != (interaction.width, interaction.height) {
+                    super::touch_activity(state.as_ref());
+                    HOOK_ADJUSTED.store(true, std::sync::atomic::Ordering::SeqCst);
+                }
+            }
+            // Swallow the arrow key so it never reaches the focused background app.
+            return 1;
+        }
+        unsafe { CallNextHookEx(std::ptr::null_mut(), code, message, data) }
+    }
+
+    fn run_keyboard_hook(state: std::sync::Arc<super::AppState>) {
+        let _ = KEYBOARD_STATE.set(state);
+        let module = unsafe { GetModuleHandleW(std::ptr::null()) };
+        let hook = unsafe { SetWindowsHookExW(13, Some(keyboard_hook), module, 0) };
+        if hook.is_null() {
+            eprintln!("Failed to install keyboard hook: {}", unsafe { GetLastError() });
+            return;
+        }
+        loop {
+            let mut message: Message = unsafe { std::mem::zeroed() };
+            let result = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
+            if result <= 0 {
+                if result < 0 {
+                    eprintln!("Keyboard hook message loop failed: {}", unsafe {
+                        GetLastError()
+                    });
+                }
+                break;
+            }
+            unsafe {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+        unsafe {
+            UnhookWindowsHookEx(hook);
+        }
+    }
+
     fn process_name(process_id: Dword) -> String {
         let process = unsafe { OpenProcess(0x1000, 0, process_id) };
         if process.is_null() {
@@ -561,6 +678,8 @@ mod native {
 
     pub fn track_window(app: AppHandle, target: std::sync::Arc<super::AppState>) {
         thread::spawn(run_picker_mouse_hook);
+        let keyboard_target = target.clone();
+        thread::spawn(move || run_keyboard_hook(keyboard_target));
         thread::spawn(move || {
             let mut last_bounds = None;
             let mut last_left_down = false;
@@ -650,6 +769,9 @@ mod native {
                             .selected_mask
                             .lock()
                             .expect("selected mask lock poisoned") = side.clone();
+                        if side.is_some() {
+                            super::touch_activity(target.as_ref());
+                        }
                         if let Err(error) = app.emit("mask-selected", side) {
                             eprintln!("Failed to emit selected mask: {error}");
                         }
@@ -722,48 +844,13 @@ mod native {
                     .lock()
                     .expect("selected mask lock poisoned")
                     .clone();
-                let shortcuts_enabled = target
-                    .interaction
-                    .lock()
-                    .expect("interaction lock poisoned")
-                    .shortcuts_enabled;
-                if selected_mask.is_some()
-                    && shortcuts_enabled
-                    && target
-                        .overlay_visible
-                        .load(std::sync::atomic::Ordering::SeqCst)
-                {
-                    let mut interaction = target
-                        .interaction
+                if selected_mask.is_some() && super::selection_idle(target.as_ref()) {
+                    *target
+                        .selected_mask
                         .lock()
-                        .expect("interaction lock poisoned");
-                    if !interaction.locked {
-                        let left = unsafe { GetAsyncKeyState(0x25) } < 0;
-                        let up = unsafe { GetAsyncKeyState(0x26) } < 0;
-                        let right = unsafe { GetAsyncKeyState(0x27) } < 0;
-                        let down = unsafe { GetAsyncKeyState(0x28) } < 0;
-                        let old = (interaction.width, interaction.height);
-                        if left && !right {
-                            interaction.width = interaction.width.saturating_sub(1).max(20);
-                        } else if right && !left {
-                            interaction.width = interaction.width.saturating_add(1).min(800);
-                        }
-                        if up && !down {
-                            interaction.height = interaction.height.saturating_add(1).min(250);
-                        } else if down && !up {
-                            interaction.height = interaction.height.saturating_sub(1).max(150);
-                        }
-                        if old != (interaction.width, interaction.height) {
-                            if let Err(error) = app.emit(
-                                "interaction-adjusted",
-                                InteractionAdjusted {
-                                    width: interaction.width,
-                                    height: interaction.height,
-                                },
-                            ) {
-                                eprintln!("Failed to emit adjusted dimensions: {error}");
-                            }
-                        }
+                        .expect("selected mask lock poisoned") = None;
+                    if let Err(error) = app.emit("mask-selected", Option::<String>::None) {
+                        eprintln!("Failed to auto-deselect mask: {error}");
                     }
                 }
                 let selected = *target.target.lock().expect("target lock poisoned");
@@ -774,6 +861,17 @@ mod native {
                     .interaction
                     .lock()
                     .expect("interaction lock poisoned");
+                if HOOK_ADJUSTED.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                    if let Err(error) = app.emit(
+                        "interaction-adjusted",
+                        super::InteractionAdjusted {
+                            width: interaction.width,
+                            height: interaction.height,
+                        },
+                    ) {
+                        eprintln!("Failed to emit adjusted dimensions: {error}");
+                    }
+                }
                 let mask_dragging = target
                     .mask_dragging
                     .load(std::sync::atomic::Ordering::SeqCst);
@@ -1009,6 +1107,7 @@ pub fn run() {
                     shortcuts_enabled: true,
                 }),
                 selected_mask: Mutex::new(None),
+                last_activity: Mutex::new(None),
                 overlay_visible: AtomicBool::new(selected.is_some()),
                 picking_window: AtomicBool::new(false),
                 mask_dragging: AtomicBool::new(false),
@@ -1079,6 +1178,7 @@ pub fn run() {
             set_interaction_settings,
             set_overlay_scale_factor,
             set_mask_dragging,
+            set_selected_mask,
             start_window_picker,
             toggle_mini_toolbar,
             open_preset_editor,

@@ -416,10 +416,10 @@ export function useBeatUpShade() {
       if (!settingsRef.current.shortcutsEnabled || isField) return;
       if (!isTauri && event.key === "Escape") applyAction("minimize-width");
       if (!isTauri && event.key === "F3") applyAction("toggle-overlay");
-      if (event.key === "ArrowUp") applyAction("increase-height");
-      if (event.key === "ArrowDown") applyAction("decrease-height");
-      if (event.key === "ArrowLeft") applyAction("decrease-width");
-      if (event.key === "ArrowRight") applyAction("increase-width");
+      if (event.key === "ArrowUp") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("increase-height"); }
+      if (event.key === "ArrowDown") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("decrease-height"); }
+      if (event.key === "ArrowLeft") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("decrease-width"); }
+      if (event.key === "ArrowRight") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("increase-width"); }
       if (event.key === "-") applyAction("toggle-lock");
     };
     window.addEventListener("keydown", onKeyDown);

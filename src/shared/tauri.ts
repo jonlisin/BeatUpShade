@@ -39,6 +39,7 @@ export const commands = {
   setInteractionSettings: "set_interaction_settings",
   setOverlayScaleFactor: "set_overlay_scale_factor",
   setMaskDragging: "set_mask_dragging",
+  setSelectedMask: "set_selected_mask",
   startWindowPicker: "start_window_picker",
   toggleMiniToolbar: "toggle_mini_toolbar",
   openPresetEditor: "open_preset_editor",

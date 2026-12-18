@@ -320,9 +320,9 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   height: 8px;
   background: repeating-linear-gradient(
     90deg,
-    transparent 0 calc(20% - .5px),
-    rgba(230, 226, 255, .9) calc(20% - .5px) calc(20% + .5px),
-    transparent calc(20% + .5px) 20%
+    transparent 0 calc(10% - .5px),
+    rgba(230, 226, 255, .9) calc(10% - .5px) calc(10% + .5px),
+    transparent calc(10% + .5px) 10%
   );
   content: "";
 }

@@ -66,7 +66,7 @@ for (const mask of document.querySelectorAll<HTMLElement>(".screen-overlay .shad
   mask.addEventListener("pointerdown", (event) => {
     if (event.target instanceof Element && event.target.closest(".shade-resize-handle")) return;
     if (settings.locked) return;
-    if (isTauri) emitTauri(events.maskSelected, side).catch((error: unknown) => {
+    if (isTauri) invokeTauri(commands.setSelectedMask, { side }).catch((error: unknown) => {
       console.error("选中挡板失败：", error);
     });
   });
@@ -77,7 +77,7 @@ for (const mask of document.querySelectorAll<HTMLElement>(".screen-overlay .shad
     event.stopPropagation();
     root.classList.toggle("mask-selected-left", side === "left");
     root.classList.toggle("mask-selected-right", side === "right");
-    if (isTauri) emitTauri(events.maskSelected, side).catch((error: unknown) => {
+    if (isTauri) invokeTauri(commands.setSelectedMask, { side }).catch((error: unknown) => {
       console.error("选中挡板失败：", error);
     });
     reportMaskDragging(true);
