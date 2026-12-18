@@ -25,7 +25,9 @@ BeatUpShade 是一款基于 Tauri 2、Rust 的 Windows 桌面激舞模式（Audi
 
 ## 更新日志
 
-### 自 v1.0.0-rc.2 以来（未发布）
+### v1.1.0 — 首个正式版（2026-12-18）
+
+从 `v1.0.0-rc.2` 到首个正式版，共 16 个提交、66 个文件变更（+25,007 / −1,741 行），主要是主窗口整体重构：
 
 **界面重构**
 
@@ -59,9 +61,8 @@ BeatUpShade 是一款基于 Tauri 2、Rust 的 Windows 桌面激舞模式（Audi
 
 - 新增 React 入口 `src/main.tsx`、应用层 `src/app/`、共享设置层 `src/shared/`，移除原 1287 行的原生 `src/main.ts`。
 - Vite 改为多入口（主窗口 / 遮罩 / 悬浮条 / 预设编辑器），并注册新的 Tauri 窗口能力配置。
-- 16 个提交，66 个文件变更，+25,007 / −1,741 行。
 
-完整记录见 [CHANGELOG.md](CHANGELOG.md)。以上内容尚未发布新版本，可下载的候选版本仍是 `v1.0.0-rc.2`。
+完整记录见 [CHANGELOG.md](CHANGELOG.md)。版本号从 `1.0.0-rc.2` 升到 `1.1.0`，作为项目的第一个正式版发布。
 
 ## Windows 系统要求
 
@@ -75,7 +76,7 @@ BeatUpShade 是一款基于 Tauri 2、Rust 的 Windows 桌面激舞模式（Audi
 2. 运行安装程序并按提示完成安装。
 3. 启动 BeatUpShade，选择或点选要跟随的窗口。
 
-`v1.0.0-rc.2` 是当前可下载的候选版本，不是稳定版。请在 Releases 页面的预发布区下载 `BeatUpShade_1.0.0-rc.2_x64-setup.exe`，并与 Release 说明中的 SHA256 校验。`v1.0.0-rc.1` 的 Release 未能附加安装包，请勿从该版本安装。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示；根据需要酌情安装。
+`v1.1.0` 是项目的第一个正式版，也是当前推荐下载的版本：在 Releases 页面下载 `BeatUpShade_1.1.0_x64-setup.exe`，并与 Release 说明中的 SHA256 校验。旧的 `v1.0.0-rc.1` / `v1.0.0-rc.2` 属于预发布候选版本，`rc.1` 的 Release 未附加安装包，请勿从该版本安装。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示；根据需要酌情安装。
 
 ## 快捷键
 
@@ -115,7 +116,7 @@ npm run tauri build
 
 ```
 
-发布工作流在推送版本标签（例如 `v1.0.0-rc.2`）时构建 Windows NSIS 安装程序：先创建草稿 Release 并上传安装包、写入 SHA256，然后才发布为 GitHub 预发布版本。工作流使用 GitHub 自动提供的 `GITHUB_TOKEN`，仓库无需保存自定义发布密钥。
+发布工作流在推送版本标签（例如 `v1.1.0`）时构建 Windows NSIS 安装程序：先创建草稿 Release 并上传安装包、写入 SHA256，然后才发布。标签名带连字符（如 `v1.0.0-rc.2`）会发布为预发布版本，不带连字符（如 `v1.1.0`）则发布为正式版本。工作流使用 GitHub 自动提供的 `GITHUB_TOKEN`，仓库无需保存自定义发布密钥。
 
 ## 配置文件
 

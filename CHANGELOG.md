@@ -2,7 +2,9 @@
 
 Notable changes to BeatUpShade are recorded here.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-18
+
+The first stable release. It ships the React interface refactor, the separate preset editor, the collapsible mini toolbar, and the global arrow-key shade controls that were developed after `1.0.0-rc.2`.
 
 ### Added
 

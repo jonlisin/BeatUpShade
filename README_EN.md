@@ -25,7 +25,9 @@ The left column holds the console controls and target-window picker; the right c
 
 ## Changelog
 
-### Since v1.0.0-rc.2 (unreleased)
+### v1.1.0 — first stable release (2026-12-18)
+
+From `v1.0.0-rc.2` to the first stable release: 16 commits and 66 changed files (+25,007 / −1,741), centred on a full refactor of the main window.
 
 **Interface refactor**
 
@@ -60,7 +62,7 @@ The left column holds the console controls and target-window picker; the right c
 - Added the React entry `src/main.tsx`, the app layer `src/app/`, and the shared settings layer `src/shared/`, replacing the previous 1287-line native `src/main.ts`.
 - Switched Vite to multiple entries (main window, overlay, mini toolbar, preset editor) and registered the new Tauri window capability.
 
-Full history is recorded in [CHANGELOG.md](CHANGELOG.md). None of the above is released yet; `v1.0.0-rc.2` is still the downloadable candidate.
+Full history is recorded in [CHANGELOG.md](CHANGELOG.md). The version moved from `1.0.0-rc.2` to `1.1.0`, the project's first stable release.
 
 ## Windows requirements
 
@@ -74,7 +76,7 @@ Full history is recorded in [CHANGELOG.md](CHANGELOG.md). None of the above is r
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.0.0-rc.2` is the current downloadable release candidate, not a stable release. Download `BeatUpShade_1.0.0-rc.2_x64-setup.exe` from the pre-releases section and verify it against the SHA256 listed in the release notes. The `v1.0.0-rc.1` release is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.1.0` is the project's first stable release and the recommended download: grab `BeatUpShade_1.1.0_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 
@@ -114,7 +116,7 @@ npm run tauri build
 
 ```
 
-The release workflow builds a Windows NSIS installer when a version tag is pushed (for example, `v1.0.0-rc.2`). It creates a draft release, uploads the installer, appends its SHA256 to the notes, and only then publishes the pre-release. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
+The release workflow builds a Windows NSIS installer when a version tag is pushed (for example, `v1.1.0`). It creates a draft release, uploads the installer, appends its SHA256 to the notes, and only then publishes. A tag containing a hyphen (such as `v1.0.0-rc.2`) is published as a pre-release; a tag without one (such as `v1.1.0`) is published as a full release. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
 
 ## Settings file
 

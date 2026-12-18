@@ -311,7 +311,7 @@ export function App() {
       </div>
 
       <footer className="flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-[#8790ad]">
-        <span>BeatUpShade <b className="text-[#c1c6dc]">V1.0.0 RC.2</b> Designed by Jonlisin(煙嵐)</span>
+        <span>BeatUpShade <b className="text-[#c1c6dc]">V1.1.0</b> Designed by Jonlisin(煙嵐)</span>
         <span>设置仅保存在本机</span>
       </footer>
 
