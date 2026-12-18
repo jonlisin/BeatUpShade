@@ -36,6 +36,8 @@ const KNOB = { w: 81, h: 51 }
 const PAD = (TRACK.h - KNOB.h) / 2
 const MARGIN = { x: 60, top: 50, bottom: 130 }
 const heights = { sm: 22, md: 28, lg: 36 }
+/** Whole switch (track + knob) rendered at 60% of its design size to fit the compact main window. */
+const SCALE = 0.6
 /** A flick: let go while the knob still moves at least `speed` px per ms (over the last `window` ms), and it goes the way it was flicked. */
 const FLICK = { speed: 0.11, window: 80 }
 
@@ -56,7 +58,7 @@ export function Switch({
 }: SwitchProps) {
   const id = useId()
   const [on, setOn] = useSyncedState(checked, onChange)
-  const unit = heights[size] / TRACK.h
+  const unit = (heights[size] / TRACK.h) * SCALE
   const w = TRACK.w * unit
   const h = TRACK.h * unit
   const travel = TRACK.w - KNOB.w - PAD * 2
@@ -193,11 +195,11 @@ export function Switch({
   if (!label) return <span data-theme={theme} className="inline-flex">{control}</span>
 
   return (
-    <div data-theme={theme} className={`inline-flex items-center gap-3 ${labelSide === 'left' ? 'flex-row-reverse' : ''}`}>
+    <div data-theme={theme} className={`inline-flex items-center gap-2 ${labelSide === 'left' ? 'flex-row-reverse' : ''}`}>
       {control}
       <label htmlFor={id} className="relative flex cursor-pointer flex-col select-none">
-        <span className="text-[13px] font-medium text-neutral-900 dark:text-white">{label}</span>
-        {description && <span className="text-[12px] text-neutral-500">{description}</span>}
+        <span className="text-[12px] font-medium text-neutral-900 dark:text-white">{label}</span>
+        {description && <span className="text-[11px] text-neutral-500">{description}</span>}
       </label>
     </div>
   )
