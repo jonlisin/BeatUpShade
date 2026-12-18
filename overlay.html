@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>BeatUpShade 遮罩</title>
+    <script type="module" src="/src/overlay.ts" defer></script>
+  </head>
+  <body>
+    <main class="screen-overlay" aria-label="左右对称遮罩">
+      <div class="window-picker-dimmer"></div>
+      <div class="window-picker-highlight" id="window-picker-highlight" hidden></div>
+      <div class="window-picker-hint">移动鼠标高亮窗口，单击选择</div>
+      <div class="shade-ruler shade-ruler-left" aria-hidden="true">
+        <span class="shade-ruler-segment">1</span><span class="shade-ruler-segment">2</span>
+        <span class="shade-ruler-segment">3</span><span class="shade-ruler-segment">4</span>
+        <span class="shade-ruler-segment">5</span><span class="shade-ruler-segment">6</span>
+        <span class="shade-ruler-segment">7</span><span class="shade-ruler-segment">8</span>
+        <span class="shade-ruler-segment">9</span><span class="shade-ruler-segment">10</span>
+      </div>
+      <div class="shade-ruler shade-ruler-right" aria-hidden="true">
+        <span class="shade-ruler-segment">1</span><span class="shade-ruler-segment">2</span>
+        <span class="shade-ruler-segment">3</span><span class="shade-ruler-segment">4</span>
+        <span class="shade-ruler-segment">5</span><span class="shade-ruler-segment">6</span>
+        <span class="shade-ruler-segment">7</span><span class="shade-ruler-segment">8</span>
+        <span class="shade-ruler-segment">9</span><span class="shade-ruler-segment">10</span>
+      </div>
+      <div class="shade-mask shade-mask-left">
+        <span class="shade-track"></span>
+        <span class="shade-track"></span>
+        <span class="shade-track"></span>
+        <span class="shade-resize-handle" data-side="left" aria-hidden="true"></span>
+      </div>
+      <div class="shade-mask shade-mask-right">
+        <span class="shade-track"></span>
+        <span class="shade-track"></span>
+        <span class="shade-track"></span>
+        <span class="shade-resize-handle" data-side="right" aria-hidden="true"></span>
+      </div>
+    </main>
+  </body>
+</html>

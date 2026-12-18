@@ -15,12 +15,12 @@
       {
         "label": "main",
         "title": "BeatUpShade · 激舞挡板",
-        "width": 920,
-        "height": 620,
-        "minWidth": 920,
-        "minHeight": 620,
-        "maxWidth": 920,
-        "maxHeight": 620,
+        "width": 552,
+        "height": 558,
+        "minWidth": 552,
+        "minHeight": 558,
+        "maxWidth": 552,
+        "maxHeight": 558,
         "resizable": false,
         "maximizable": false,
         "center": true
@@ -28,7 +28,7 @@
       {
         "label": "overlay",
         "title": "BeatUpShade 遮罩",
-        "url": "index.html",
+        "url": "overlay.html",
         "width": 1,
         "height": 1,
         "transparent": true,
@@ -42,7 +42,7 @@
       {
         "label": "mini-toolbar",
         "title": "BeatUpShade",
-        "url": "index.html",
+        "url": "mini-toolbar.html",
         "width": 640,
         "height": 104,
         "minWidth": 566,

@@ -1,0 +1,415 @@
+import { useState, type CSSProperties } from "react";
+import {
+  GlassButton,
+  GlassTabs,
+  GlassCard,
+} from "@/components/liquid-glass";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
+import { PresetDialog } from "./components/PresetDialog";
+import { useBeatUpShade } from "./useBeatUpShade";
+import { defaults, type Settings } from "@/shared/settings";
+
+const MAIN_TABS = [
+  { value: "console", label: "控制台" },
+  { value: "appearance", label: "挡板外观" },
+  { value: "shortcuts", label: "快捷键" },
+  { value: "settings", label: "设置" },
+] as const;
+
+const APPEARANCE_TABS = [
+  { value: "size", label: "位置与大小" },
+  { value: "style", label: "颜色与图片" },
+  { value: "presets", label: "宽度预设" },
+] as const;
+
+export function App() {
+  const b = useBeatUpShade();
+  const { settings, actions } = b;
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const windowOptions = [
+    { value: "", label: "选择目标窗口…" },
+    ...b.targetWindows.map((w) => ({
+      value: String(w.handle),
+      label: (
+        <span className="flex items-baseline gap-1.5 min-w-0">
+          <span className="truncate">{w.isDefault ? "★ " : ""}{w.title || "无标题窗口"}</span>
+          <span className="shrink-0 text-[10px] text-[#9da5c2]">{w.processName || "未知进程"}</span>
+        </span>
+      ),
+    })),
+  ];
+  const selectedWindow = b.targetWindows.find((w) => w.selected);
+
+  const resetDefaults = () => {
+    actions.update({ width: defaults.width, height: defaults.height, position: defaults.position });
+    actions.setStatus("设置已恢复默认值");
+  };
+
+  return (
+    <main className="app-shell">
+      <header className="flex items-center gap-3 pb-0">
+        <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#7867ff] text-base font-bold text-white">B</div>
+        <div>
+          <h1 className="text-[15px] font-extrabold tracking-tight">激舞挡板 <span className="font-normal text-[#aeb3d2]">BeatUpShade</span></h1>
+          <p className="mt-0.5 text-[11px] text-[#8992a8]">精准调节 · 专注视野 · 实时跟随窗口</p>
+        </div>
+        <span className="ml-auto inline-flex h-[22px] items-center whitespace-nowrap rounded-full border border-white/15 bg-white/[0.06] px-3 text-[10px] font-semibold tracking-[0.12em] text-[#c0c6df]">AUDITION BEATUP</span>
+      </header>
+
+      <GlassTabs
+        aria-label="主导航"
+        options={MAIN_TABS}
+        value={b.activePage}
+        onValueChange={b.setActivePage}
+        size="sm"
+        className="self-start"
+      />
+
+      <div className="workspace">
+        <section className="primary-column">
+          {b.activePage === "console" && (
+            <>
+              <GlassCard className="p-3">
+                <div>
+                  <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">跟随目标</span>
+                  <h3 className="mt-0.5 text-[13px] font-bold">选择目标窗口</h3>
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <GlassButton size="sm" className="flex-1" onClick={actions.pickWindow}>点选窗口</GlassButton>
+                  <GlassButton size="sm" className="flex-1" onClick={() => void actions.loadTargetWindows()}>刷新</GlassButton>
+                </div>
+                <GlassSelect
+                  aria-label="选择目标窗口"
+                  label="目标窗口"
+                  options={windowOptions}
+                  value={selectedWindow ? String(selectedWindow.handle) : ""}
+                  onValueChange={(next) => void actions.selectTargetWindow(next ? Number(next) : null)}
+                  placeholder="选择目标窗口…"
+                />
+                <p className="shell-hint">自动优先选择 audition.exe，其次 BeatWorld.exe；也可直接点选运行中的窗口。</p>
+              </GlassCard>
+
+              <GlassCard className="p-3">
+                <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">核心操作</span>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <GlassButton material="tinted" size="sm" className="bg-[#7867ff] text-white" onClick={() => void actions.setOverlayVisible(true)}>显示挡板</GlassButton>
+                  <GlassButton size="sm" onClick={() => void actions.setOverlayVisible(false)}>隐藏挡板</GlassButton>
+                  <GlassButton size="sm" onClick={() => actions.applyAction("toggle-mini-toolbar")}>悬浮条 F12</GlassButton>
+                  <GlassButton size="sm" onClick={resetDefaults}>恢复默认</GlassButton>
+                </div>
+                <p className="shell-hint">恢复默认仅重置挡板宽度、高度和垂直位置，不影响预设及外观设置。</p>
+              </GlassCard>
+            </>
+          )}
+
+          {b.activePage === "appearance" && (
+            <GlassCard className="p-3">
+              <GlassTabs
+                aria-label="挡板外观分类"
+                options={APPEARANCE_TABS}
+                value={b.activeSub}
+                onValueChange={b.setActiveSub}
+                size="sm"
+                className="mb-3"
+              />
+
+              {b.activeSub === "size" && (
+                <div className="flex flex-col gap-3">
+                  <RangeSlider
+                    size="sm"
+                    label="遮罩垂直位置"
+                    value={settings.position}
+                    min={65}
+                    max={75}
+                    step={0.1}
+                    onChange={(v) => actions.update({ position: v })}
+                    showValue
+                  />
+                  <RangeSlider
+                    size="sm"
+                    label="遮罩高度"
+                    value={settings.height}
+                    min={150}
+                    max={250}
+                    step={1}
+                    onChange={(v) => actions.update({ height: v })}
+                    showValue
+                  />
+                  <RangeSlider
+                    size="sm"
+                    label="左右遮罩宽度（对称）"
+                    value={settings.width}
+                    min={20}
+                    max={800}
+                    step={1}
+                    onChange={(v) => { actions.update({ width: v }, false); actions.schedulePersist(); actions.showRulerTemporarily(); }}
+                    showValue
+                  />
+                  <p className="shell-hint">左右宽度可在右侧预览下方快速调节；挡板始终保持对称。</p>
+                </div>
+              )}
+
+              {b.activeSub === "style" && (
+                <div className="flex flex-col gap-3">
+                  <RangeSlider
+                    size="sm"
+                    label="挡板不透明度"
+                    value={settings.opacity}
+                    min={20}
+                    max={100}
+                    step={1}
+                    onChange={(v) => actions.update({ opacity: v })}
+                    showValue
+                  />
+                  <label className="flex items-center justify-between">
+                    <span className="text-xs text-neutral-200">遮罩颜色</span>
+                    <input
+                      type="color"
+                      aria-label="选择遮罩颜色"
+                      value={settings.color}
+                      onChange={(e) => actions.update({ color: e.target.value })}
+                      className="h-8 w-16 cursor-pointer rounded-lg bg-transparent"
+                    />
+                  </label>
+                  <Switch
+                    label="纯色挡板"
+                    description="关闭水印、纹理和高光，默认纯黑色"
+                    checked={settings.solidColor}
+                    onChange={(checked) => actions.update({ solidColor: checked })}
+                  />
+                  <Switch
+                    label="显示宽度刻度"
+                    description="选中挡板或调整宽度时显示固定 300 px 刻度"
+                    checked={settings.showRuler}
+                    onChange={(checked) => actions.update({ showRuler: checked })}
+                  />
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs text-neutral-200">背景图片（PNG / SVG / JPEG / WebP / GIF / BMP）</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/bmp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 1_500_000) { actions.setStatus("图片过大，请选择小于 1.5 MB 的文件"); return; }
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === "string") actions.update({ image: reader.result });
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                      className="text-[11px] text-[#afb6d0]"
+                    />
+                    {settings.image && (
+                      <GlassButton size="sm" onClick={() => actions.update({ image: null })}>移除图片</GlassButton>
+                    )}
+                  </label>
+                </div>
+              )}
+
+              {b.activeSub === "presets" && (
+                <PresetPanel b={b} onAdd={() => setDialogOpen(true)} />
+              )}
+            </GlassCard>
+          )}
+
+          {b.activePage === "shortcuts" && (
+            <GlassCard className="p-3">
+              <div className="mb-2">
+                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">键盘操作</span>
+                <h2 className="mt-0.5 text-[15px] font-bold">快捷键</h2>
+              </div>
+              <div className="flex flex-col">
+                <ShortcutRow label="显示 / 隐藏挡板" keys="F3" />
+                <ShortcutRow label="挡板缩至最短宽度（20 px）" keys="Esc" />
+                <ShortcutRow label="选中挡板后微调宽度" keys="← / →" />
+                <ShortcutRow label="选中挡板后微调高度" keys="↑ / ↓" />
+                <ShortcutRow label="显示 / 隐藏迷你悬浮条" keys="F12" />
+                <ShortcutRow label="添加或覆盖宽度预设" keys="Ctrl + N" />
+                <ShortcutRow label="锁定 / 解锁（窗口激活时）" keys="-" />
+              </div>
+              <div className="mt-2 border-t border-white/10 pt-2">
+                <Switch
+                  label="启用快捷键"
+                  description="允许使用快捷键控制挡板"
+                  checked={settings.shortcutsEnabled}
+                  onChange={(checked) => actions.update({ shortcutsEnabled: checked })}
+                />
+              </div>
+            </GlassCard>
+          )}
+
+          {b.activePage === "settings" && (
+            <GlassCard className="p-3">
+              <div className="mb-2">
+                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">程序偏好</span>
+                <h2 className="mt-0.5 text-[15px] font-bold">设置</h2>
+              </div>
+              <Switch
+                label="锁定位置"
+                description="锁定后禁用挡板位置调整"
+                checked={settings.locked}
+                onChange={(checked) => actions.update({ locked: checked })}
+              />
+              <p className="shell-hint">设置保存在本机；窗口选择及挡板外观可分别在控制台和挡板外观中调整。</p>
+            </GlassCard>
+          )}
+
+          <p className="text-[11px] text-[#abb3d0]" role="status">{b.status}</p>
+        </section>
+
+        <aside className="side-column">
+          <GlassCard className="p-3">
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <span>挡板预览</span>
+              <span className="text-[#79d4a9]">实时</span>
+            </div>
+            <PreviewScreen settings={settings} />
+            <p className="shell-hint">两侧遮罩始终对称并贴合目标窗口边缘；拖动挡板内侧边缘可调节宽度。</p>
+          </GlassCard>
+
+          <GlassCard className="p-3">
+            <RangeSlider
+              size="sm"
+              label="遮挡宽度"
+              value={settings.width}
+              min={20}
+              max={800}
+              step={1}
+              onChange={(v) => { actions.update({ width: v }, false); actions.schedulePersist(); actions.showRulerTemporarily(); }}
+              showValue
+            />
+            <RangeSlider
+              size="sm"
+              label="遮挡透明度"
+              value={settings.opacity}
+              min={20}
+              max={100}
+              step={1}
+              onChange={(v) => actions.update({ opacity: v })}
+              showValue
+            />
+            <GlassButton size="sm" className="mt-1 w-full" onClick={() => void actions.setOverlayVisible(!b.overlayVisible)}>
+              {b.overlayVisible ? "隐藏挡板" : "显示挡板"}
+            </GlassButton>
+          </GlassCard>
+        </aside>
+      </div>
+
+      <footer className="flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-[#8790ad]">
+        <span>BeatUpShade <b className="text-[#c1c6dc]">V1.0.0 RC.2</b> Designed by Jonlisin(煙嵐)</span>
+        <span>设置仅保存在本机</span>
+      </footer>
+
+      <PresetDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        presets={settings.presets}
+        currentWidth={settings.width}
+        onSubmit={(name, width, index) => actions.addOrUpdatePreset(name, width, index)}
+      />
+    </main>
+  );
+}
+
+function ShortcutRow({ label, keys }: { label: string; keys: string }) {
+  return (
+    <div className="flex min-h-8 items-center justify-between border-b border-white/5 py-1.5">
+      <span className="text-xs text-[#c1c7dc]">{label}</span>
+      <kbd className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-[#b6adff]">{keys}</kbd>
+    </div>
+  );
+}
+
+function PreviewScreen({ settings }: { settings: Settings }) {
+  // Same CSS variables / classes the real overlay window applies; the masks below
+  // render with the actual `.shade-mask` styles, preview-scaled.
+  const vars = {
+    "--mask-position": `${settings.position}%`,
+    "--mask-height": `${Math.max(18, settings.height / 3)}px`,
+    "--mask-width": `${settings.width / 3}px`,
+    "--mask-opacity-percent": `${settings.opacity}%`,
+    "--mask-color": settings.color,
+    "--mask-image": settings.image ? `url("${settings.image}")` : undefined,
+  } as CSSProperties;
+  const cls = [
+    "pv-screen",
+    settings.image ? "mask-has-image" : "",
+    settings.solidColor ? "mask-solid-color" : "",
+  ].join(" ");
+  return (
+    <div className={cls} style={vars}>
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 text-[#aeb6d0]">
+        <span className="text-[#e2e4f4]">专注打激舞</span>
+        <span className="text-[11px]">清晰视野，不受干扰</span>
+      </div>
+      <div className="shade-mask shade-mask-left">
+        <span className="shade-track" /><span className="shade-track" /><span className="shade-track" />
+      </div>
+      <div className="shade-mask shade-mask-right">
+        <span className="shade-track" /><span className="shade-track" /><span className="shade-track" />
+      </div>
+    </div>
+  );
+}
+
+function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd: () => void }) {
+  const { settings, actions } = b;
+  const visible = b.presetsExpanded ? settings.presets : settings.presets.slice(0, 10);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm text-neutral-200">宽度预设</span>
+        <GlassButton size="sm" onClick={onAdd}>＋ 添加</GlassButton>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {visible.map((preset, index) => (
+          <button
+            key={index}
+            type="button"
+            className="flex h-10 flex-col items-center justify-center rounded-xl bg-white/5 text-[11px] hover:bg-white/10"
+            onClick={() => { actions.update({ width: preset.width }); actions.showRulerTemporarily(); }}
+          >
+            <span>{preset.name || "预设"}</span>
+            <small className="text-[#b9b0ff]">{preset.width}px</small>
+          </button>
+        ))}
+      </div>
+      {settings.presets.length > 10 && (
+        <GlassButton size="sm" onClick={() => b.setPresetsExpanded(!b.presetsExpanded)}>
+          {b.presetsExpanded ? "收起" : `展开（${settings.presets.length}）`}
+        </GlassButton>
+      )}
+      <details className="rounded-xl bg-white/5 p-3">
+        <summary className="cursor-pointer text-[12px] text-[#b0b7d0]">自定义预设名称和宽度</summary>
+        <div className="mt-3 flex flex-col gap-2">
+          {settings.presets.map((preset, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <input
+                type="text"
+                maxLength={24}
+                value={preset.name}
+                onChange={(e) => actions.updatePresetName(index, e.target.value)}
+                className="h-9 flex-1 rounded-lg bg-white/10 px-3 text-[12px] text-neutral-100 outline-none"
+              />
+              <input
+                type="number"
+                min={20}
+                max={800}
+                step={1}
+                value={preset.width}
+                onChange={(e) => actions.updatePresetWidth(index, Number(e.target.value))}
+                className="h-9 w-20 rounded-lg bg-white/10 px-3 text-[12px] text-neutral-100 outline-none"
+              />
+              <GlassButton size="sm" onClick={() => actions.deletePreset(index)}>删除</GlassButton>
+            </div>
+          ))}
+        </div>
+      </details>
+      <p className="text-[10px] text-[#9da5c2]">默认提供 200 px 示例，可添加自定义预设；宽度范围为 20–800 px。</p>
+    </div>
+  );
+}

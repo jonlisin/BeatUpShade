@@ -1,0 +1,190 @@
+// Overlay window: the symmetric on-screen shade masks. Native DOM, kept as-is.
+
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { createSettingsStore } from "./shared/settings-store";
+import { applySettingsToRoot, type PickerHighlight } from "./shared/settings";
+import {
+  invokeTauri,
+  listenTauri,
+  emitTauri,
+  commands,
+  events,
+  isTauri,
+} from "./shared/tauri";
+
+const root = document.documentElement;
+const store = createSettingsStore();
+const settings = store.settings;
+
+document.body.classList.add("overlay-mode");
+root.classList.add("overlay-mode");
+
+void store.load();
+
+// --- Scale factor sync -------------------------------------------------------
+const syncOverlayScaleFactor = (scaleFactor: number) => {
+  invokeTauri(commands.setOverlayScaleFactor, { scaleFactor }).catch((error: unknown) => {
+    console.error("同步挡板缩放比例失败：", error);
+  });
+};
+if (isTauri) {
+  void getCurrentWindow().scaleFactor().then(syncOverlayScaleFactor).catch((error: unknown) => {
+    console.error("读取挡板缩放比例失败：", error);
+  });
+  void getCurrentWindow().onScaleChanged(({ payload }) => {
+    syncOverlayScaleFactor(payload.scaleFactor);
+  });
+}
+
+// --- Window picker highlight -------------------------------------------------
+let pickerScaleFactor: number | null = null;
+let pendingPickerHighlight: PickerHighlight | null = null;
+let temporaryRulerTimer: ReturnType<typeof setTimeout> | null = null;
+const pickerHighlight = document.querySelector<HTMLElement>("#window-picker-highlight");
+
+const renderPickerHighlight = () => {
+  if (!pickerHighlight || !pendingPickerHighlight || pickerScaleFactor === null) return;
+  pickerHighlight.hidden = false;
+  pickerHighlight.style.left = `${pendingPickerHighlight.left / pickerScaleFactor}px`;
+  pickerHighlight.style.top = `${pendingPickerHighlight.top / pickerScaleFactor}px`;
+  pickerHighlight.style.width = `${pendingPickerHighlight.width / pickerScaleFactor}px`;
+  pickerHighlight.style.height = `${pendingPickerHighlight.height / pickerScaleFactor}px`;
+};
+
+const reportMaskDragging = (dragging: boolean) => {
+  if (!isTauri) return;
+  invokeTauri(commands.setMaskDragging, { dragging }).catch((error: unknown) => {
+    console.error("同步挡板拖拽状态失败：", error);
+  });
+};
+
+// --- Mask selection and resize handles ---------------------------------------
+for (const mask of document.querySelectorAll<HTMLElement>(".screen-overlay .shade-mask")) {
+  const side = mask.classList.contains("shade-mask-left") ? "left" : "right";
+  const resizeHandle = mask.querySelector<HTMLElement>(".shade-resize-handle");
+
+  mask.addEventListener("pointerdown", (event) => {
+    if (event.target instanceof Element && event.target.closest(".shade-resize-handle")) return;
+    if (settings.locked) return;
+    if (isTauri) emitTauri(events.maskSelected, side).catch((error: unknown) => {
+      console.error("选中挡板失败：", error);
+    });
+  });
+
+  resizeHandle?.addEventListener("pointerdown", (event) => {
+    if (settings.locked) return;
+    event.preventDefault();
+    event.stopPropagation();
+    root.classList.toggle("mask-selected-left", side === "left");
+    root.classList.toggle("mask-selected-right", side === "right");
+    if (isTauri) emitTauri(events.maskSelected, side).catch((error: unknown) => {
+      console.error("选中挡板失败：", error);
+    });
+    reportMaskDragging(true);
+
+    const pointerId = event.pointerId;
+    const startX = event.clientX;
+    const startWidth = settings.width;
+    let lastWidth = startWidth;
+    let pendingWidth: number | null = null;
+    let resizeFrame: number | null = null;
+
+    const emitPendingWidth = () => {
+      resizeFrame = null;
+      if (pendingWidth === null) return;
+      const width = pendingWidth;
+      pendingWidth = null;
+      settings.width = width;
+      root.style.setProperty("--mask-width", `${width}px`);
+      if (isTauri) emitTauri(events.maskWidthDragged, { side, width }).catch((error: unknown) => {
+        console.error("同步挡板宽度失败：", error);
+      });
+    };
+
+    try {
+      resizeHandle?.setPointerCapture(pointerId);
+    } catch (error) {
+      console.error("捕获挡板拖拽指针失败：", error);
+    }
+
+    const resize = (moveEvent: PointerEvent) => {
+      if (settings.locked || moveEvent.pointerId !== pointerId) return;
+      const direction = side === "left" ? 1 : -1;
+      const width = Math.round(Math.max(20, Math.min(800, startWidth + (moveEvent.clientX - startX) * direction)));
+      if (width === lastWidth) return;
+      lastWidth = width;
+      pendingWidth = width;
+      if (resizeFrame === null) resizeFrame = requestAnimationFrame(emitPendingWidth);
+    };
+
+    const stopDragging = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== pointerId) return;
+      if (resizeFrame !== null) {
+        cancelAnimationFrame(resizeFrame);
+        emitPendingWidth();
+      }
+      resizeHandle?.removeEventListener("pointermove", resize);
+      resizeHandle?.removeEventListener("pointerup", stopDragging);
+      resizeHandle?.removeEventListener("pointercancel", stopDragging);
+      if (resizeHandle?.hasPointerCapture(pointerId)) resizeHandle.releasePointerCapture(pointerId);
+      if (isTauri) emitTauri(events.maskWidthDragFinished, { side, width: lastWidth }).catch((error: unknown) => {
+        console.error("保存挡板宽度失败：", error);
+      });
+      reportMaskDragging(false);
+    };
+
+    resizeHandle?.addEventListener("pointermove", resize);
+    resizeHandle?.addEventListener("pointerup", stopDragging);
+    resizeHandle?.addEventListener("pointercancel", stopDragging);
+  });
+}
+
+// --- Cross-window event listeners --------------------------------------------
+if (isTauri) {
+  void listenTauri<typeof settings>(events.settings, (payload) => {
+    Object.assign(settings, payload);
+    applySettingsToRoot(settings);
+  });
+
+  void listenTauri<string | null>(events.maskSelected, (payload) => {
+    root.classList.toggle("mask-selected-left", payload === "left");
+    root.classList.toggle("mask-selected-right", payload === "right");
+  });
+
+  void listenTauri<void>(events.temporaryRuler, () => {
+    root.classList.add("mask-ruler-temporary");
+    if (temporaryRulerTimer !== null) clearTimeout(temporaryRulerTimer);
+    temporaryRulerTimer = setTimeout(() => {
+      root.classList.remove("mask-ruler-temporary");
+      temporaryRulerTimer = null;
+    }, 3000);
+  });
+
+  void listenTauri<boolean>(events.windowPickerMode, (payload) => {
+    root.classList.toggle("window-picker-active", payload);
+    root.classList.remove("window-picker-has-highlight");
+    if (payload) {
+      pickerScaleFactor = null;
+      getCurrentWindow().scaleFactor().then((factor) => {
+        pickerScaleFactor = factor;
+        renderPickerHighlight();
+      }).catch((error: unknown) => {
+        console.error("读取窗口缩放比例失败：", error);
+      });
+    } else {
+      pickerScaleFactor = null;
+      pendingPickerHighlight = null;
+      if (pickerHighlight) pickerHighlight.hidden = true;
+    }
+  });
+
+  void listenTauri<PickerHighlight | null>(events.windowPickerHighlight, (payload) => {
+    pendingPickerHighlight = payload;
+    root.classList.toggle("window-picker-has-highlight", Boolean(payload));
+    if (!payload) {
+      if (pickerHighlight) pickerHighlight.hidden = true;
+      return;
+    }
+    renderPickerHighlight();
+  });
+}

@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+/* The main window is always dark: treat `dark` as a class variant so the glass kit's
+   `dark:` styles activate regardless of the OS / browser prefers-color-scheme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(93, 82, 214, 0.18), transparent 40%),
+    #0c101b;
+  color: #e8ecf7;
+  font-size: 11px;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Main window layout (fixed 552 × 558) — compact so every panel fits without scrolling */
+.app-shell {
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  padding: 10px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.workspace {
+  display: grid;
+  /* Left functional column trimmed; the preview keeps the larger share. */
+  grid-template-columns: minmax(0, 0.8fr) minmax(230px, 1fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.primary-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ---- Compact type & spacing inside the shell ------------------------------ */
+.app-shell h1 {
+  font-size: 13px;
+}
+.app-shell h3 {
+  font-size: 12px;
+}
+.app-shell .shell-eyebrow {
+  font-size: 9px;
+}
+.app-shell .shell-hint {
+  margin-top: 5px;
+  font-size: 9px;
+  color: #9da5c2;
+}
+
+/* Belt-and-suspenders readable light text on the dark surface, even where a kit
+   class only ships a light-mode neutral. Kept in `base` so Tailwind hover/active
+   utilities still win. */
+@layer base {
+  .app-shell .FieldLabel,
+  .app-shell label > span:first-child {
+    color: #e6e9f5;
+  }
+  .app-shell label > span:last-child {
+    color: #9da5c2;
+  }
+  /* Tab labels stay light on hover so they never sink into the dark surface. */
+  .app-shell [role="radiobutton"]:hover,
+  .app-shell [role="tab"]:hover {
+    color: #fff;
+  }
+}
+
+/* ---- Faster transitions --------------------------------------------------- */
+.app-shell *,
+.app-shell *::before,
+.app-shell *::after {
+  transition-duration: 100ms;
+  transition-delay: 0ms;
+}
+
+/* ---- Shade preview: reuses the real overlay mask markup & styles ------------ */
+/* The screen carries the same CSS variables / classes the real overlay sets;
+   the masks below are the actual `.shade-mask` / `.shade-track` rules, preview-scaled. */
+.pv-screen {
+  position: relative;
+  height: 130px;
+  overflow: hidden;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 32%, rgba(121, 105, 212, 0.24), transparent 58%),
+    linear-gradient(145deg, #252b40, #171b2a 74%);
+}
+
+.pv-screen .shade-mask {
+  position: absolute;
+  top: var(--mask-position);
+  width: min(var(--mask-width), 50%);
+  height: var(--mask-height);
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  isolation: isolate;
+  overflow: hidden;
+  transform: translateY(-50%);
+  background: #17191b;
+  background-image: var(--mask-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+}
+.pv-screen .shade-mask-left {
+  left: 0;
+  border-radius: 2px 7px 7px 2px;
+}
+.pv-screen .shade-mask-right {
+  right: 0;
+  border-radius: 7px 2px 2px 7px;
+}
+.pv-screen .shade-track {
+  border: 1px solid rgba(150, 155, 160, 0.28);
+  background-color: color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 17%, transparent 76%, rgba(0, 0, 0, 0.82)),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07), transparent 10px, transparent calc(100% - 13px), rgba(0, 0, 0, 0.75) calc(100% - 7px));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.75);
+}
+.pv-screen.mask-has-image .shade-track {
+  background-color: transparent;
+}
+.pv-screen.mask-solid-color .shade-mask {
+  gap: 0;
+  border-radius: 2px;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+.pv-screen.mask-solid-color .shade-track {
+  border: 0;
+  border-radius: 0;
+  background-color: color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
+  background-image: none;
+  box-shadow: none;
+}
+
+/* Range slider label value chip */
+.value-chip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #b6adff;
+  background: rgba(182, 173, 255, 0.12);
+  font-size: 11px;
+  font-weight: 700;
+}

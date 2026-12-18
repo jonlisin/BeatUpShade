@@ -1,0 +1,452 @@
+// Main-window state and Tauri bridge. Ports the original native main-window logic to React.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type Settings,
+  type TargetWindow,
+  type PresetSortMode,
+  readSettings,
+  normalizeSettings,
+  applySettingsToRoot,
+  sortPresets,
+  clampPresetWidth,
+  STORAGE_KEY,
+} from "@/shared/settings";
+import {
+  isTauri,
+  invokeTauri,
+  listenTauri,
+  emitTauri,
+  commands,
+  events,
+} from "@/shared/tauri";
+
+type ActivePage = "console" | "appearance" | "shortcuts" | "settings";
+type ActiveSub = "size" | "style" | "presets";
+
+export function useBeatUpShade() {
+  const [settings, setSettings] = useState<Settings>(() => readSettings());
+  const [targetWindows, setTargetWindows] = useState<TargetWindow[]>([]);
+  const [overlayVisible, setOverlayVisibleState] = useState(false);
+  const [status, setStatus] = useState("准备就绪");
+  const [selectedMask, setSelectedMask] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState<ActivePage>("console");
+  const [activeSub, setActiveSub] = useState<ActiveSub>("size");
+  const [presetsExpanded, setPresetsExpanded] = useState(false);
+
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const overlayVisibleRef = useRef(false);
+  const selectedMaskRef = useRef<string | null>(null);
+  const targetWindowsInitialized = useRef(false);
+  const transientSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const interactionAdjustFrame = useRef<number | null>(null);
+  const pendingInteractionAdjusted = useRef<{ width: number; height: number } | null>(null);
+
+  const syncSettingsState = useCallback((next: Settings) => {
+    settingsRef.current = next;
+    setSettings({ ...next });
+  }, []);
+
+  const applyRoot = useCallback((value: Settings) => {
+    applySettingsToRoot(value);
+  }, []);
+
+  const broadcast = useCallback((value: Settings) => {
+    if (!isTauri) return;
+    emitTauri(events.settings, value).catch((error: unknown) => {
+      console.error("同步设置失败：", error);
+    });
+  }, []);
+
+  const save = useCallback((value: Settings) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    } catch (error) {
+      console.error("设置保存失败：", error);
+    }
+    if (isTauri) {
+      invokeTauri(commands.saveSettings, { settings: value }).catch((error: unknown) => {
+        console.error("保存配置文件失败：", error);
+      });
+      invokeTauri(commands.setInteractionSettings, {
+        width: value.width,
+        height: value.height,
+        position: value.position,
+        locked: value.locked,
+        shortcutsEnabled: value.shortcutsEnabled,
+      }).catch((error: unknown) => {
+        console.error("同步交互设置失败：", error);
+      });
+    }
+    applyRoot(value);
+  }, [applyRoot]);
+
+  const update = useCallback((next: Partial<Settings>, persist = true) => {
+    const merged: Settings = { ...settingsRef.current, ...next };
+    syncSettingsState(merged);
+    if (persist) {
+      save(merged);
+    } else {
+      applyRoot(merged);
+    }
+    broadcast(merged);
+  }, [syncSettingsState, save, applyRoot, broadcast]);
+
+  const schedulePersist = useCallback(() => {
+    if (transientSaveTimer.current !== null) clearTimeout(transientSaveTimer.current);
+    transientSaveTimer.current = setTimeout(() => {
+      transientSaveTimer.current = null;
+      save(settingsRef.current);
+    }, 180);
+  }, [save]);
+
+  const showRulerTemporarily = useCallback(() => {
+    if (!isTauri) return;
+    emitTauri(events.temporaryRuler).catch(() => undefined);
+  }, []);
+
+  const syncOverlayVisible = useCallback((visible: boolean) => {
+    overlayVisibleRef.current = visible;
+    setOverlayVisibleState(visible);
+    if (!visible) selectedMaskRef.current = null;
+  }, []);
+
+  const setOverlayVisible = useCallback(async (visible: boolean) => {
+    try {
+      if (isTauri) {
+        await invokeTauri(commands.setOverlayVisible, { visible });
+      }
+      syncOverlayVisible(visible);
+      setStatus(visible ? "挡板已显示" : "挡板已隐藏");
+    } catch (error) {
+      setStatus(`挡板操作失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }, [syncOverlayVisible]);
+
+  const loadTargetWindows = useCallback(async () => {
+    if (!isTauri) return;
+    try {
+      const windows = await invokeTauri<TargetWindow[]>(commands.listTargetWindows);
+      const selected = windows.find((item) => item.selected);
+      if (!targetWindowsInitialized.current) {
+        overlayVisibleRef.current = Boolean(selected);
+        syncOverlayVisible(Boolean(selected));
+        targetWindowsInitialized.current = true;
+      }
+      setTargetWindows(windows);
+      if (selected) {
+        setStatus(`正在跟随：${selected.title || selected.processName || "无标题窗口"}`);
+      } else if (windows.length === 0) {
+        setStatus("未发现可用窗口；启动目标程序后刷新列表");
+      }
+    } catch (error) {
+      setStatus(`读取窗口列表失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }, [syncOverlayVisible]);
+
+  const selectTargetWindow = useCallback(async (handle: number | null) => {
+    try {
+      if (isTauri) {
+        await invokeTauri(commands.selectTargetWindow, { handle });
+      }
+      overlayVisibleRef.current = Boolean(handle);
+      syncOverlayVisible(Boolean(handle));
+      await loadTargetWindows();
+      if (!handle) setStatus("已取消目标窗口");
+    } catch (error) {
+      setStatus(`设置目标窗口失败：${error instanceof Error ? error.message : String(error)}`);
+      await loadTargetWindows();
+    }
+  }, [loadTargetWindows, syncOverlayVisible]);
+
+  const recordPresetUse = useCallback((index: number) => {
+    const current = settingsRef.current;
+    const preset = current.presets[index];
+    if (!preset) return;
+    preset.usageCount += 1;
+    let presets = current.presets;
+    if (current.presetSort === "usage") {
+      presets = sortPresets(presets, "usage");
+    }
+    syncSettingsState({ ...current, presets });
+    save({ ...current, presets });
+    broadcast({ ...current, presets });
+  }, [syncSettingsState, save, broadcast]);
+
+  // --- Preset editing ----------------------------------------------------------
+  const addOrUpdatePreset = useCallback((name: string, width: number, index: number | "new") => {
+    const current = settingsRef.current;
+    const presets = current.presets.map((preset) => ({ ...preset }));
+    const roundedWidth = clampPresetWidth(width);
+    if (index === "new") {
+      if (presets.length >= 30) return;
+      presets.push({ name, width: roundedWidth, usageCount: 0, positionLocked: false });
+    } else {
+      const existing = presets[index];
+      if (!existing) return;
+      presets[index] = { ...existing, name, width: roundedWidth };
+    }
+    syncSettingsState({ ...current, presets });
+    save({ ...current, presets });
+    broadcast({ ...current, presets });
+    setPresetsExpanded(presets.length > 10);
+  }, [syncSettingsState, save, broadcast]);
+
+  const updatePresetName = useCallback((index: number, name: string) => {
+    const current = settingsRef.current;
+    const presets = current.presets.map((preset, i) =>
+      i === index ? { ...preset, name: name.slice(0, 24) } : preset,
+    );
+    syncSettingsState({ ...current, presets });
+    save({ ...current, presets });
+    broadcast({ ...current, presets });
+  }, [syncSettingsState, save, broadcast]);
+
+  const updatePresetWidth = useCallback((index: number, width: number) => {
+    const current = settingsRef.current;
+    const presets = current.presets.map((preset, i) =>
+      i === index ? { ...preset, width: clampPresetWidth(width) } : preset,
+    );
+    syncSettingsState({ ...current, presets });
+    save({ ...current, presets });
+    broadcast({ ...current, presets });
+  }, [syncSettingsState, save, broadcast]);
+
+  const deletePreset = useCallback((index: number) => {
+    const current = settingsRef.current;
+    const presets = current.presets.filter((_, i) => i !== index);
+    syncSettingsState({ ...current, presets });
+    save({ ...current, presets });
+    broadcast({ ...current, presets });
+  }, [syncSettingsState, save, broadcast]);
+
+  const togglePresetLock = useCallback((index: number) => {
+    const current = settingsRef.current;
+    const presets = current.presets.map((preset, i) =>
+      i === index ? { ...preset, positionLocked: !preset.positionLocked } : preset,
+    );
+    syncSettingsState({ ...current, presets });
+    save({ ...current, presets });
+    broadcast({ ...current, presets });
+  }, [syncSettingsState, save, broadcast]);
+
+  const resortPresets = useCallback((mode: PresetSortMode) => {
+    const current = settingsRef.current;
+    const presets = sortPresets(current.presets, mode);
+    syncSettingsState({ ...current, presets, presetSort: mode });
+    save({ ...current, presets, presetSort: mode });
+    broadcast({ ...current, presets, presetSort: mode });
+  }, [syncSettingsState, save, broadcast]);
+
+  // --- Actions -----------------------------------------------------------------
+  const applyAction = useCallback((action: string) => {
+    const current = settingsRef.current;
+    switch (action) {
+      case "toggle-overlay":
+        void setOverlayVisible(!overlayVisibleRef.current);
+        break;
+      case "minimize-width":
+        update({ width: 20 });
+        setStatus("挡板宽度已缩至最短：20 px");
+        break;
+      case "increase-height":
+        if (selectedMaskRef.current && !current.locked) {
+          update({ height: Math.min(250, current.height + 1) });
+        }
+        break;
+      case "decrease-height":
+        if (selectedMaskRef.current && !current.locked) {
+          update({ height: Math.max(150, current.height - 1) });
+        }
+        break;
+      case "increase-width":
+        if (selectedMaskRef.current && !current.locked) {
+          update({ width: Math.min(800, current.width + 1) });
+        }
+        break;
+      case "decrease-width":
+        if (selectedMaskRef.current && !current.locked) {
+          update({ width: Math.max(20, current.width - 1) });
+        }
+        break;
+      case "toggle-lock":
+        update({ locked: !current.locked });
+        break;
+      case "toggle-mini-toolbar":
+        if (isTauri) invokeTauri(commands.toggleMiniToolbar).catch((error: unknown) => {
+          console.error("切换迷你悬浮条失败：", error);
+        });
+        break;
+      case "add-preset":
+        break;
+      default:
+        break;
+    }
+  }, [update, setOverlayVisible]);
+
+  // --- Boot: load persisted settings + register cross-window listeners ---------
+  useEffect(() => {
+    let cancelled = false;
+
+    async function boot() {
+      if (isTauri) {
+        try {
+          const saved = await invokeTauri<Settings | null>(commands.loadSettings);
+          if (saved) {
+            const normalized = normalizeSettings(saved);
+            if (normalized.presetSort === "width-ascending" || normalized.presetSort === "width-descending") {
+              normalized.presets = sortPresets(normalized.presets, normalized.presetSort);
+            }
+            syncSettingsState(normalized);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+          }
+        } catch (error) {
+          console.error("读取配置文件失败：", error);
+        }
+      }
+      if (cancelled) return;
+      save(settingsRef.current);
+      broadcast(settingsRef.current);
+      void loadTargetWindows();
+    }
+    void boot();
+
+    const unlisten: Array<() => void> = [];
+
+    async function registerListeners() {
+      if (!isTauri) return;
+      unlisten.push(await listenTauri<string>(events.shortcutAction, (payload) => {
+        if (settingsRef.current.shortcutsEnabled) applyAction(payload);
+      }));
+      unlisten.push(await listenTauri<string | null>(events.maskSelected, (payload) => {
+        selectedMaskRef.current = payload;
+        setSelectedMask(payload);
+        setStatus(payload ? `已选中${payload === "left" ? "左" : "右"}侧挡板，可用方向键微调` : "挡板未选中");
+      }));
+      unlisten.push(await listenTauri<{ width: number; height: number }>(events.interactionAdjusted, (payload) => {
+        pendingInteractionAdjusted.current = payload;
+        if (interactionAdjustFrame.current === null) {
+          interactionAdjustFrame.current = requestAnimationFrame(() => {
+            interactionAdjustFrame.current = null;
+            const next = pendingInteractionAdjusted.current;
+            pendingInteractionAdjusted.current = null;
+            if (!next) return;
+            update(next, false);
+            schedulePersist();
+          });
+        }
+      }));
+      unlisten.push(await listenTauri<number>(events.widthControlAdjusted, (payload) => {
+        if (!Number.isFinite(payload)) return;
+        update({ width: Math.max(20, Math.min(800, Math.round(payload))) });
+      }));
+      unlisten.push(await listenTauri<{ side: string; width: number }>(events.maskWidthDragged, (payload) => {
+        if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) return;
+        selectedMaskRef.current = payload.side;
+        setSelectedMask(payload.side);
+        update({ width: Math.max(20, Math.min(800, Math.round(payload.width))) }, false);
+      }));
+      unlisten.push(await listenTauri<{ side: string; width: number }>(events.maskWidthDragFinished, (payload) => {
+        if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) return;
+        selectedMaskRef.current = payload.side;
+        setSelectedMask(payload.side);
+        update({ width: Math.max(20, Math.min(800, Math.round(payload.width))) });
+      }));
+      unlisten.push(await listenTauri<{ index: number; width: number }>(events.presetSelected, (payload) => {
+        const preset = settingsRef.current.presets[payload.index];
+        update({ width: payload.width });
+        showRulerTemporarily();
+        if (preset) recordPresetUse(payload.index);
+        setStatus(`已应用宽度预设：${payload.width} px${preset ? `（${preset.name}）` : ""}`);
+      }));
+      unlisten.push(await listenTauri<number>(events.targetWindowPicked, async (payload) => {
+        try {
+          await invokeTauri(commands.selectTargetWindow, { handle: payload });
+          overlayVisibleRef.current = true;
+          syncOverlayVisible(true);
+          await loadTargetWindows();
+        } catch (error) {
+          setStatus(`设置目标窗口失败：${error instanceof Error ? error.message : String(error)}`);
+        }
+      }));
+      unlisten.push(await listenTauri<Settings>(events.settings, (payload) => {
+        syncSettingsState({ ...settingsRef.current, ...payload });
+        save(settingsRef.current);
+      }));
+    }
+    void registerListeners();
+
+    return () => {
+      cancelled = true;
+      unlisten.forEach((off) => off());
+    };
+  }, [applyAction, broadcast, loadTargetWindows, recordPresetUse, save, schedulePersist, showRulerTemporarily, syncSettingsState, update, syncOverlayVisible]);
+
+  // --- Keyboard shortcuts -------------------------------------------------------
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      const isField = target instanceof HTMLInputElement
+        || target instanceof HTMLSelectElement
+        || target instanceof HTMLTextAreaElement;
+      if (!isTauri && event.key === "F12") {
+        event.preventDefault();
+        applyAction("toggle-mini-toolbar");
+        return;
+      }
+      if (!isTauri && settingsRef.current.shortcutsEnabled && event.ctrlKey && event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        return;
+      }
+      if (!settingsRef.current.shortcutsEnabled || isField) return;
+      if (!isTauri && event.key === "Escape") applyAction("minimize-width");
+      if (!isTauri && event.key === "F3") applyAction("toggle-overlay");
+      if (event.key === "ArrowUp") applyAction("increase-height");
+      if (event.key === "ArrowDown") applyAction("decrease-height");
+      if (event.key === "ArrowLeft") applyAction("decrease-width");
+      if (event.key === "ArrowRight") applyAction("increase-width");
+      if (event.key === "-") applyAction("toggle-lock");
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [applyAction]);
+
+  const pickWindow = useCallback(() => {
+    if (!isTauri) return;
+    invokeTauri(commands.startWindowPicker).catch((error: unknown) => {
+      setStatus(`启动窗口点选失败：${error instanceof Error ? error.message : String(error)}`);
+    });
+  }, []);
+
+  return {
+    settings,
+    targetWindows,
+    overlayVisible,
+    status,
+    selectedMask,
+    activePage,
+    setActivePage,
+    activeSub,
+    setActiveSub,
+    presetsExpanded,
+    setPresetsExpanded,
+    actions: {
+      update,
+      schedulePersist,
+      setOverlayVisible,
+      loadTargetWindows,
+      selectTargetWindow,
+      applyAction,
+      pickWindow,
+      addOrUpdatePreset,
+      updatePresetName,
+      updatePresetWidth,
+      deletePreset,
+      togglePresetLock,
+      resortPresets,
+      showRulerTemporarily,
+      setStatus,
+    },
+  };
+}

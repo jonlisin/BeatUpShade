@@ -1,0 +1,62 @@
+// Thin typed wrappers around the Tauri API, shared by all window entries.
+
+import { invoke } from "@tauri-apps/api/core";
+import { emit, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
+export const isTauri = "__TAURI_INTERNALS__" in window;
+
+let cachedLabel: string | null = null;
+
+export function currentWindowLabel(): string {
+  if (!isTauri) return "web";
+  if (cachedLabel === null) {
+    cachedLabel = getCurrentWindow().label;
+  }
+  return cachedLabel;
+}
+
+export const isOverlayWindow = isTauri && currentWindowLabel() === "overlay";
+export const isMiniToolbar = isTauri && currentWindowLabel() === "mini-toolbar";
+
+export function invokeTauri<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  return invoke<T>(command, args);
+}
+
+export function listenTauri<T>(event: string, handler: (payload: T) => void): Promise<() => void> {
+  return listen<T>(event, ({ payload }) => handler(payload));
+}
+
+export function emitTauri(event: string, payload?: unknown): Promise<void> {
+  return emit(event, payload);
+}
+
+// Rust command names (keep in sync with src-tauri/src/lib.rs).
+export const commands = {
+  listTargetWindows: "list_target_windows",
+  selectTargetWindow: "select_target_window",
+  setOverlayVisible: "set_overlay_visible",
+  setInteractionSettings: "set_interaction_settings",
+  setOverlayScaleFactor: "set_overlay_scale_factor",
+  setMaskDragging: "set_mask_dragging",
+  startWindowPicker: "start_window_picker",
+  toggleMiniToolbar: "toggle_mini_toolbar",
+  loadSettings: "load_settings",
+  saveSettings: "save_settings",
+} as const;
+
+// Event names shared across windows.
+export const events = {
+  settings: "shade-settings",
+  temporaryRuler: "show-temporary-ruler",
+  maskSelected: "mask-selected",
+  maskWidthDragged: "mask-width-dragged",
+  maskWidthDragFinished: "mask-width-drag-finished",
+  presetSelected: "width-preset-selected",
+  widthControlAdjusted: "width-control-adjusted",
+  shortcutAction: "shortcut-action",
+  interactionAdjusted: "interaction-adjusted",
+  targetWindowPicked: "target-window-picked",
+  windowPickerMode: "window-picker-mode",
+  windowPickerHighlight: "window-picker-highlight",
+} as const;

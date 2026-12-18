@@ -1,6 +1,6 @@
 # 激舞挡板（BeatUpShade）
 
-BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面激舞模式（Audition）挡板工具。它跟随所选窗口，在窗口左右两侧显示对称挡板，帮助缩短键位可视范围，减少键位干扰。
+BeatUpShade 是一款基于 Tauri 2、Rust 的 Windows 桌面激舞模式（Audition）挡板工具。主设置窗口采用 React 19 + Tailwind CSS v4，并接入 liquid-glass 玻璃拟态组件；遮罩挡板窗口与迷你悬浮条保留原生 TypeScript 实现。它跟随所选窗口，在窗口左右两侧显示对称挡板，帮助缩短键位可视范围，减少键位干扰。
 
 ## 功能
 
@@ -46,6 +46,7 @@ BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面激�
 ## 开发环境
 
 - Node.js 20.19 或更高版本（Vite 8 要求）。
+- 前端：React 19、Tailwind CSS v4（Vite 插件）；主窗口玻璃组件位于 `src/components/liquid-glass/`，源自 liquid-glass 组件注册表（MIT 许可）。
 - Rust stable（Rust 2024 edition，最低需要 Rust 1.85）。
 - Windows 开发需安装 Tauri 所需的 Microsoft C++ Build Tools、Windows SDK 和 WebView2 开发依赖。请参阅 [Tauri 2 Windows 先决条件](https://v2.tauri.app/start/prerequisites/#windows)。
 
