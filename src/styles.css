@@ -284,7 +284,6 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   display: none;
   width: 300px;
   height: 24px;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
   color: #f0edff;
   background: rgba(18, 19, 26, .82);
   border: 1px solid rgba(167, 156, 255, .7);
@@ -294,46 +293,50 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   pointer-events: none;
 }
 .shade-ruler-left { left: 0; }
-.shade-ruler-right { right: 0; direction: rtl; }
-.shade-ruler-segment {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  padding: 0 2px 1px;
-  direction: ltr;
-}
-.shade-ruler-segment::before {
+.shade-ruler-right { right: 0; }
+.shade-ticks {
   position: absolute;
   top: 0;
-  right: -1px;
-  width: 2px;
-  height: 12px;
-  background: #e6e2ff;
-  content: "";
-}
-.shade-ruler-segment::after {
-  position: absolute;
-  top: 0;
-  right: 0;
   left: 0;
-  height: 8px;
+  right: 0;
+}
+.shade-ticks-major {
+  height: 13px;
   background: repeating-linear-gradient(
     90deg,
-    transparent 0 calc(10% - .5px),
-    rgba(230, 226, 255, .9) calc(10% - .5px) calc(10% + .5px),
-    transparent calc(10% + .5px) 10%
+    #e6e2ff 0 1.5px,
+    transparent 1.5px 10%
   );
-  content: "";
 }
-.shade-ruler-right .shade-ruler-segment {
-  justify-content: flex-start;
-  text-align: left;
+.shade-ticks-medium {
+  height: 9px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(230, 226, 255, .8) 0 1px,
+    transparent 1px 5%
+  );
 }
-.shade-ruler-right .shade-ruler-segment::before {
-  right: auto;
-  left: -1px;
+.shade-ticks-minor {
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(230, 226, 255, .65) 0 1px,
+    transparent 1px 1%
+  );
 }
+.shade-ruler-labels {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  right: 0;
+}
+.shade-ruler-labels span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.shade-ruler-labels span:first-child { transform: none; }
+.shade-ruler-labels span:last-child { transform: translateX(-100%); }
 .mask-ruler-enabled.mask-selected-left .shade-ruler-left,
 .mask-ruler-enabled.mask-selected-right .shade-ruler-right,
 .mask-ruler-enabled.mask-ruler-temporary .shade-ruler { display: grid; }
