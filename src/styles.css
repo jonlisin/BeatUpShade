@@ -283,7 +283,8 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
   top: var(--mask-ruler-position);
   display: none;
   width: 300px;
-  height: 24px;
+  height: 28px;
+  padding: 0 8px;
   color: #f0edff;
   background: rgba(18, 19, 26, .82);
   border: 1px solid rgba(167, 156, 255, .7);
@@ -297,11 +298,11 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
 .shade-ticks {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: 8px;
+  right: 8px;
 }
 .shade-ticks-major {
-  height: 13px;
+  height: 14px;
   background: repeating-linear-gradient(
     90deg,
     #e6e2ff 0 1.5px,
@@ -326,17 +327,15 @@ input[type="color"] { width: 29px; height: 25px; padding: 2px; border: 1px solid
 }
 .shade-ruler-labels {
   position: absolute;
-  top: 14px;
-  left: 0;
-  right: 0;
+  top: 17px;
+  left: 8px;
+  right: 8px;
 }
 .shade-ruler-labels span {
   position: absolute;
   transform: translateX(-50%);
   white-space: nowrap;
 }
-.shade-ruler-labels span:first-child { transform: none; }
-.shade-ruler-labels span:last-child { transform: translateX(-100%); }
 .mask-ruler-enabled.mask-selected-left .shade-ruler-left,
 .mask-ruler-enabled.mask-selected-right .shade-ruler-right,
 .mask-ruler-enabled.mask-ruler-temporary .shade-ruler { display: grid; }
