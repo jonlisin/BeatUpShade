@@ -42,6 +42,7 @@ export default defineConfig(() => ({
         main: resolve(root, "index.html"),
         overlay: resolve(root, "overlay.html"),
         "mini-toolbar": resolve(root, "mini-toolbar.html"),
+        "preset-editor": resolve(root, "preset-editor.html"),
       },
     },
   },

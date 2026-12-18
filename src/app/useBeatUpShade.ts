@@ -33,6 +33,7 @@ export function useBeatUpShade() {
   const [activePage, setActivePage] = useState<ActivePage>("console");
   const [activeSub, setActiveSub] = useState<ActiveSub>("size");
   const [presetsExpanded, setPresetsExpanded] = useState(false);
+  const [presetDialogOpen, setPresetDialogOpen] = useState(false);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -240,6 +241,17 @@ export function useBeatUpShade() {
   }, [syncSettingsState, save, broadcast]);
 
   // --- Actions -----------------------------------------------------------------
+  const openPresetEditor = useCallback(() => {
+    if (isTauri) {
+      invokeTauri(commands.openPresetEditor).catch((error: unknown) => {
+        console.error("打开预设编辑器失败：", error);
+        setStatus("打开预设编辑器失败");
+      });
+    } else {
+      setPresetDialogOpen(true);
+    }
+  }, [setStatus]);
+
   const applyAction = useCallback((action: string) => {
     const current = settingsRef.current;
     switch (action) {
@@ -279,11 +291,12 @@ export function useBeatUpShade() {
         });
         break;
       case "add-preset":
+        openPresetEditor();
         break;
       default:
         break;
     }
-  }, [update, setOverlayVisible]);
+  }, [update, setOverlayVisible, openPresetEditor]);
 
   // --- Boot: load persisted settings + register cross-window listeners ---------
   useEffect(() => {
@@ -397,6 +410,7 @@ export function useBeatUpShade() {
       }
       if (!isTauri && settingsRef.current.shortcutsEnabled && event.ctrlKey && event.key.toLowerCase() === "n") {
         event.preventDefault();
+        applyAction("add-preset");
         return;
       }
       if (!settingsRef.current.shortcutsEnabled || isField) return;
@@ -431,6 +445,7 @@ export function useBeatUpShade() {
     setActiveSub,
     presetsExpanded,
     setPresetsExpanded,
+    presetDialogOpen,
     actions: {
       update,
       schedulePersist,
@@ -447,6 +462,8 @@ export function useBeatUpShade() {
       resortPresets,
       showRulerTemporarily,
       setStatus,
+      setPresetDialogOpen,
+      openPresetEditor,
     },
   };
 }

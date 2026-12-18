@@ -209,3 +209,29 @@ body {
   font-size: 11px;
   font-weight: 700;
 }
+
+/* ---- Standalone preset editor window -------------------------------------- */
+.editor-root {
+  height: 100%;
+  display: flex;
+  padding: 16px;
+}
+
+.editor-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+}
+
+.editor-head h1 {
+  color: #e8ecf7;
+}
+
+.editor-head p {
+  color: #9da5c2;
+}

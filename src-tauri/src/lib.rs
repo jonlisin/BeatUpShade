@@ -240,6 +240,16 @@ fn toggle_mini_toolbar(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn open_preset_editor(app: tauri::AppHandle) -> Result<(), String> {
+    let editor = app
+        .get_webview_window("preset-editor")
+        .ok_or_else(|| "找不到预设编辑器窗口".to_string())?;
+    editor.show().map_err(|error| error.to_string())?;
+    editor.set_focus().map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 fn select_target_window(
     app: tauri::AppHandle,
     state: State<'_, Arc<AppState>>,
@@ -1035,7 +1045,7 @@ pub fn run() {
                     *selected_mask = None;
                 }
             }
-            for label in ["overlay", "mini-toolbar"] {
+            for label in ["overlay", "mini-toolbar", "preset-editor"] {
                 if let Some(child) = window.app_handle().get_webview_window(label) {
                     if let Err(error) = child.close() {
                         eprintln!("Failed to close {label} while closing main window: {error}");
@@ -1052,6 +1062,7 @@ pub fn run() {
             set_mask_dragging,
             start_window_picker,
             toggle_mini_toolbar,
+            open_preset_editor,
             load_settings,
             save_settings
         ])

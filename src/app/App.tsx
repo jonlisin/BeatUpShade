@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import {
   GlassButton,
   GlassTabs,
@@ -27,7 +27,6 @@ const APPEARANCE_TABS = [
 export function App() {
   const b = useBeatUpShade();
   const { settings, actions } = b;
-  const [dialogOpen, setDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const windowOptions = [
@@ -223,7 +222,7 @@ export function App() {
               )}
 
               {b.activeSub === "presets" && (
-                <PresetPanel b={b} onAdd={() => setDialogOpen(true)} />
+                <PresetPanel b={b} onAdd={() => actions.openPresetEditor()} />
               )}
             </GlassCard>
           )}
@@ -317,8 +316,8 @@ export function App() {
       </footer>
 
       <PresetDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        open={b.presetDialogOpen}
+        onOpenChange={actions.setPresetDialogOpen}
         presets={settings.presets}
         currentWidth={settings.width}
         onSubmit={(name, width, index) => actions.addOrUpdatePreset(name, width, index)}

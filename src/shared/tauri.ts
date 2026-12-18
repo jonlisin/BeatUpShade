@@ -41,6 +41,7 @@ export const commands = {
   setMaskDragging: "set_mask_dragging",
   startWindowPicker: "start_window_picker",
   toggleMiniToolbar: "toggle_mini_toolbar",
+  openPresetEditor: "open_preset_editor",
   loadSettings: "load_settings",
   saveSettings: "save_settings",
 } as const;

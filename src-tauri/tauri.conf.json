@@ -55,6 +55,19 @@
         "maximizable": false,
         "visible": false,
         "shadow": false
+      },
+      {
+        "label": "preset-editor",
+        "title": "BeatUpShade · 新增预设",
+        "url": "preset-editor.html",
+        "width": 400,
+        "height": 470,
+        "minWidth": 360,
+        "minHeight": 420,
+        "resizable": true,
+        "maximizable": false,
+        "center": true,
+        "visible": false
       }
     ],
     "security": {
