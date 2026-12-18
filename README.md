@@ -27,7 +27,7 @@ BeatUpShade 是一款基于 Tauri 2、Rust 和 TypeScript 的 Windows 桌面激�
 2. 运行安装程序并按提示完成安装。
 3. 启动 BeatUpShade，选择或点选要跟随的窗口。
 
-`v1.0.0-rc.1` 是首个公开候选版本，不是稳定版。该版本的 Windows 安装程序会在标签构建成功后出现在上述页面的预发布区。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示；根据需要酌情安装。
+`v1.0.0-rc.2` 是当前可下载的候选版本，不是稳定版。请在 Releases 页面的预发布区下载 `BeatUpShade_1.0.0-rc.2_x64-setup.exe`，并与 Release 说明中的 SHA256 校验。`v1.0.0-rc.1` 的 Release 未能附加安装包，请勿从该版本安装。当前工作流未配置代码签名；未签名安装程序可能触发 Windows SmartScreen 提示；根据需要酌情安装。
 
 ## 快捷键
 
@@ -61,10 +61,12 @@ npm run tauri dev
 构建桌面应用及安装包：
 
 ```powershell
+
 npm run tauri build
+
 ```
 
-发布工作流在推送版本标签（例如 `v1.0.0-rc.1`）时构建 Windows NSIS 安装程序，并自动创建 GitHub 预发布版本。工作流使用 GitHub 自动提供的 `GITHUB_TOKEN`，仓库无需保存自定义发布密钥。
+发布工作流在推送版本标签（例如 `v1.0.0-rc.2`）时构建 Windows NSIS 安装程序：先创建草稿 Release 并上传安装包、写入 SHA256，然后才发布为 GitHub 预发布版本。工作流使用 GitHub 自动提供的 `GITHUB_TOKEN`，仓库无需保存自定义发布密钥。
 
 ## 配置文件
 
@@ -82,7 +84,7 @@ Windows 上的设置文件位于：
 
 **设置存在哪里？** 设置仅保存在当前 Windows 用户的本地配置目录。若要重置设置，请先备份，再关闭应用并删除上方的 `settings.json`。
 
-**安装程序显示 SmartScreen 警告？** 当前项目没有配置代码签名证书。请仅从项目的 GitHub Releases 下载，并在确认来源后自行决定是否继续。
+**安装程序显示 SmartScreen 警告？** 当前项目没有配置代码签名证书。请仅从项目的 GitHub Releases 下载，核对 Release 说明中的 SHA256，并在确认来源后自行决定是否继续。
 
 ## 许可证
 

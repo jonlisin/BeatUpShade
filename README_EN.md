@@ -27,7 +27,7 @@ BeatUpShade is a Windows desktop screen-shade utility built with Tauri 2, Rust, 
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.0.0-rc.1` is the first public release candidate, not a stable release. Its Windows installer will appear in the pre-releases section after the tag build succeeds. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.0.0-rc.2` is the current downloadable release candidate, not a stable release. Download `BeatUpShade_1.0.0-rc.2_x64-setup.exe` from the pre-releases section and verify it against the SHA256 listed in the release notes. The `v1.0.0-rc.1` release is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 
@@ -61,10 +61,12 @@ npm run tauri dev
 Build the desktop application and installer:
 
 ```powershell
+
 npm run tauri build
+
 ```
 
-The release workflow builds a Windows NSIS installer when a version tag is pushed (for example, `v1.0.0-rc.1`) and automatically publishes it as a GitHub pre-release. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
+The release workflow builds a Windows NSIS installer when a version tag is pushed (for example, `v1.0.0-rc.2`). It creates a draft release, uploads the installer, appends its SHA256 to the notes, and only then publishes the pre-release. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
 
 ## Settings file
 
@@ -82,7 +84,7 @@ On Windows, settings are stored at:
 
 **Where are my settings stored?** Settings are saved in the current Windows user's local application data directory. To reset them, back up the file, close the app, and delete `settings.json` from the path above.
 
-**Why does Windows show a SmartScreen warning?** Code signing is not configured for this project. Download only from the project's GitHub Releases and verify the source before deciding whether to continue.
+**Why does Windows show a SmartScreen warning?** Code signing is not configured for this project. Download only from the project's GitHub Releases, verify the SHA256 in the release notes, and check the source before deciding whether to continue.
 
 ## License
 
