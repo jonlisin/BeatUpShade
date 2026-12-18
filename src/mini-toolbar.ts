@@ -21,6 +21,12 @@ root.classList.add("mini-toolbar-mode");
 let toolbarPositionSaveTimer: ReturnType<typeof setTimeout> | null = null;
 let transientSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
+// Preset chips: one row shows at most this many; the rest hide until expanded.
+const CHIP_W = 42;
+const CHIP_GAP = 5;
+const MAX_PER_ROW = 10;
+let expanded = false;
+
 function scheduleSettingsPersistence(): void {
   if (transientSaveTimer !== null) clearTimeout(transientSaveTimer);
   transientSaveTimer = setTimeout(() => {
@@ -165,6 +171,55 @@ function renderMiniPresets(): void {
     item.append(button, lock);
     container.append(item);
   });
+
+  layoutPresets(false);
+}
+
+// --- Collapse / expand + adaptive height --------------------------------------
+function fitWindowToContent(): void {
+  if (!isTauri) return;
+  const toolbar = document.querySelector<HTMLElement>(".floating-toolbar");
+  const main = document.querySelector<HTMLElement>(".floating-toolbar-main");
+  const control = document.querySelector<HTMLElement>(".floating-width-control");
+  if (!toolbar || !main || !control) return;
+  const padTop = 9;
+  const padBottom = 10;
+  const rowGap = 6;
+  const needH = padTop + main.offsetHeight + rowGap + control.offsetHeight + padBottom;
+  void (async () => {
+    try {
+      const win = getCurrentWindow();
+      const factor = await win.scaleFactor();
+      const size = await win.innerSize();
+      const currentH = size.height / factor;
+      if (Math.abs(currentH - needH) <= 1) return;
+      await win.setSize(new LogicalSize(size.width / factor, Math.max(104, Math.ceil(needH))));
+    } catch (error) {
+      console.error("自适应悬浮条高度失败：", error);
+    }
+  })();
+}
+
+function layoutPresets(autoFitHeight: boolean): void {
+  const container = document.querySelector<HTMLElement>("#floating-presets");
+  const toggle = document.querySelector<HTMLButtonElement>("#floating-expand");
+  if (!container) return;
+  const items = [...container.children] as HTMLElement[];
+  const total = items.length;
+  const avail = Math.max(0, container.clientWidth);
+  const fit = Math.min(MAX_PER_ROW, Math.floor((avail + CHIP_GAP) / (CHIP_W + CHIP_GAP)));
+  const visible = expanded ? total : Math.min(total, fit);
+  items.forEach((item, index) => {
+    item.hidden = index >= visible;
+  });
+  const overflow = total > fit;
+  if (toggle) {
+    toggle.hidden = !overflow;
+    toggle.textContent = expanded ? "收起" : `+${total - fit}`;
+    toggle.title = expanded ? "收起隐藏其余预设" : "展开显示全部预设";
+    toggle.setAttribute("aria-label", toggle.title);
+  }
+  if (autoFitHeight) fitWindowToContent();
 }
 
 function syncMiniWidthControl(): void {
@@ -181,6 +236,11 @@ document.querySelector<HTMLButtonElement>("#floating-sort-toggle")?.addEventList
   store.save();
   store.broadcast();
   renderMiniPresets();
+});
+
+document.querySelector<HTMLButtonElement>("#floating-expand")?.addEventListener("click", () => {
+  expanded = !expanded;
+  layoutPresets(true);
 });
 
 const slider = document.querySelector<HTMLInputElement>("#floating-width");
@@ -210,6 +270,10 @@ if (isTauri) {
       store.save();
       store.broadcast();
     }, 180);
+  });
+  // Re-fit visible presets and, when expanded, adapt the height to the rows shown.
+  void getCurrentWindow().onResized(() => {
+    layoutPresets(expanded);
   });
 }
 
