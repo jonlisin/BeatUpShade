@@ -15,16 +15,30 @@ body,
   height: 100%;
 }
 
-/* Main window: no text selection, no native context menu on the shell; inputs stay editable. */
-.app-shell {
-  user-select: none;
-  -webkit-user-select: none;
-}
-.app-shell input,
-.app-shell textarea,
-.app-shell select {
-  user-select: text;
-  -webkit-user-select: text;
+/* Every BeatUpShade window behaves like a desktop program: chrome text cannot be
+   selected, images and icons are not drag sources, and only real form fields keep
+   their native text selection. */
+@layer base {
+  html,
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]) {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  img,
+  svg,
+  canvas {
+    -webkit-user-drag: none;
+  }
 }
 
 /* Preset width number input: hide the native spin buttons so it fits the compact row. */

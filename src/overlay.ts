@@ -3,6 +3,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createSettingsStore } from "./shared/settings-store";
 import { applySettingsToRoot, type PickerHighlight } from "./shared/settings";
+import { installDesktopShell } from "./shared/desktop-shell";
 import {
   invokeTauri,
   listenTauri,
@@ -11,6 +12,9 @@ import {
   events,
   isTauri,
 } from "./shared/tauri";
+
+// Overlay: no text selection, no native context menu on the shade chrome.
+installDesktopShell();
 
 const root = document.documentElement;
 const store = createSettingsStore();

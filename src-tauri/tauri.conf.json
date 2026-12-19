@@ -23,7 +23,8 @@
         "maxHeight": 552,
         "resizable": false,
         "maximizable": false,
-        "center": true
+        "center": true,
+        "browserAcceleratorKeys": false
       },
       {
         "label": "overlay",
@@ -37,7 +38,8 @@
         "skipTaskbar": true,
         "resizable": false,
         "visible": false,
-        "shadow": false
+        "shadow": false,
+        "browserAcceleratorKeys": false
       },
       {
         "label": "mini-toolbar",
@@ -54,7 +56,8 @@
         "resizable": true,
         "maximizable": false,
         "visible": false,
-        "shadow": false
+        "shadow": false,
+        "browserAcceleratorKeys": false
       },
       {
         "label": "preset-editor",
@@ -67,7 +70,8 @@
         "resizable": true,
         "maximizable": false,
         "center": true,
-        "visible": false
+        "visible": false,
+        "browserAcceleratorKeys": false
       }
     ],
     "security": {

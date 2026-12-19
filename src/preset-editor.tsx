@@ -4,8 +4,12 @@ import { GlassButton } from "@/components/liquid-glass";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { createSettingsStore } from "@/shared/settings-store";
 import { clampPresetWidth, type WidthPreset } from "@/shared/settings";
+import { installDesktopShell } from "@/shared/desktop-shell";
 import { invokeTauri, commands, isTauri } from "@/shared/tauri";
 import "./app.css";
+
+// Preset editor: no text selection on its chrome, no native context menu.
+installDesktopShell();
 
 const store = createSettingsStore();
 

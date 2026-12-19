@@ -4,12 +4,16 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createSettingsStore } from "./shared/settings-store";
 import { sortPresets, type PresetSortMode } from "./shared/settings";
+import { installDesktopShell } from "./shared/desktop-shell";
 import {
   isTauri,
   listenTauri,
   emitTauri,
   events,
 } from "./shared/tauri";
+
+// Mini toolbar: no text selection on its chips, no native context menu.
+installDesktopShell();
 
 const root = document.documentElement;
 const store = createSettingsStore();

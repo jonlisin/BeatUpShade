@@ -20,6 +20,19 @@
 
 * { box-sizing: border-box; }
 
+/* Overlay and mini toolbar are desktop windows too: chrome text cannot be selected,
+   nothing is a drag source, and only form fields keep native text selection. */
+html, body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, [contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+img, svg, canvas { -webkit-user-drag: none; }
+
 body {
   min-width: 760px;
   min-height: 100vh;
