@@ -1070,6 +1070,15 @@ mod native {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            // A second launch must not become a second owner of the global hotkeys:
+            // focus the window that is already running instead.
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -1130,10 +1139,45 @@ pub fn run() {
                 Shortcut::new(None, Code::F3),
                 Shortcut::new(Some(Modifiers::CONTROL), Code::KeyN),
             ];
+            let mut missing: Vec<Shortcut> = Vec::new();
             for shortcut in shortcuts {
+                if app.global_shortcut().is_registered(shortcut) {
+                    continue;
+                }
                 if let Err(error) = app.global_shortcut().register(shortcut) {
                     eprintln!("Failed to register a global shortcut: {error}");
+                    missing.push(shortcut);
                 }
+            }
+            if !missing.is_empty() {
+                // The hotkeys were taken by another process (usually a leftover instance of
+                // this same app). Keep retrying so they come back on their own once it exits,
+                // instead of staying dead until the next restart.
+                let handle = app.handle().clone();
+                let mut waiting = missing;
+                std::thread::spawn(move || {
+                    for _ in 0..60 {
+                        std::thread::sleep(std::time::Duration::from_secs(3));
+                        let mut still_missing: Vec<Shortcut> = Vec::new();
+                        for shortcut in waiting.clone() {
+                            if handle.global_shortcut().is_registered(shortcut) {
+                                continue;
+                            }
+                            if handle.global_shortcut().register(shortcut).is_err() {
+                                still_missing.push(shortcut);
+                            }
+                        }
+                        let recovered = still_missing.len() < waiting.len();
+                        waiting = still_missing;
+                        if waiting.is_empty() {
+                            eprintln!("Global shortcuts recovered after contention");
+                            break;
+                        }
+                        if recovered {
+                            eprintln!("Partially recovered global shortcuts, retrying the rest");
+                        }
+                    }
+                });
             }
             Ok(())
         })
