@@ -53,7 +53,7 @@ From `v1.0.0-rc.2` to the first stable release: 16 commits and 66 changed files 
 **Shade interaction and ruler**
 
 - Added a global low-level keyboard hook so arrow keys adjust shade width and height from any foreground application once a shade is selected.
-- A selected shade is deselected after 3 seconds without activity, which also hides its ruler.
+- A selected shade is deselected after 5 seconds without activity, which also hides its ruler.
 - Refined the width ruler to a fixed 300 px with 10 segments and two tick levels (a 12 px major tick at each segment boundary plus minor ticks every 20% inside a segment), labelled 1–10 in the existing palette.
 - Truncated target-window titles to a single line and de-emphasized the process name.
 
@@ -90,7 +90,7 @@ Full history is recorded in [CHANGELOG.md](CHANGELOG.md). The version moved from
 | `↑` / `↓` | Adjust height after selecting a shade |
 | `-` | Lock or unlock while the main window is active |
 
-The shortcut setting disables every shortcut except `F12`. Arrow-key adjustments require a selected, unlocked shade and are captured globally, so the main window does not need to be focused. The selection clears after 3 seconds of inactivity.
+The shortcut setting disables every shortcut except `F12`. Arrow-key adjustments require a selected, unlocked shade and are captured globally, so the main window does not need to be focused. The selection clears after 5 seconds of inactivity.
 
 ## Development requirements
 

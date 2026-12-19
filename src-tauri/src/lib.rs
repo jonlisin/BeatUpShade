@@ -9,7 +9,7 @@ use tauri::{Emitter, Manager, PhysicalPosition, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 /// How long a selected mask stays selected without any arrow-key or drag activity.
-const SELECTION_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+const SELECTION_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 fn touch_activity(state: &AppState) {
     if let Ok(mut last) = state.last_activity.lock() {
