@@ -2,6 +2,19 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.1.2] - 2026-12-19
+
+Fixes a regression where every global shortcut except `F12` stopped working in `1.1.1`.
+
+### Fixed
+
+- All global shortcuts (`Esc`, `F3`, `Ctrl + N`) were dead while `F12` still worked. `F12` is polled with `GetAsyncKeyState`, but the other three are registered with `RegisterHotKey`, which is exclusive per process. Several `BeatUpShade` instances were running at once; the first one owned the hotkeys and every later instance failed registration with `HotKey already registered` and never recovered, so the window in front answered no key at all.
+
+### Added
+
+- Single-instance guard: a second launch no longer starts a competing process that steals or loses the hotkeys — it brings the already running window to the front and exits.
+- Hotkey registration now retries in the background for three minutes if the keys are taken, so the shortcuts come back on their own instead of staying dead until the next restart, and the failure is logged instead of being silent.
+
 ## [1.1.1] - 2026-12-19
 
 Adds the About page and in-app auto-update, and replaces the last native TypeScript surface (the mini
