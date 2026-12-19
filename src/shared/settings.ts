@@ -64,6 +64,14 @@ export const defaults: Settings = {
 export const STORAGE_KEY = "beat-up-shade-settings";
 export const LEGACY_STORAGE_KEY = "screen-shade-settings";
 
+/** The mask width range, everywhere: sliders, clamps and preset storage. */
+export const MASK_WIDTH_MIN = 20;
+export const MASK_WIDTH_MAX = 500;
+
+/** Clamp a mask width to the supported range, rounded to whole pixels. */
+export const clampMaskWidth = (width: number): number =>
+  Math.round(Math.max(MASK_WIDTH_MIN, Math.min(MASK_WIDTH_MAX, Number(width) || MASK_WIDTH_MIN)));
+
 export function normalizePresets(value: unknown): WidthPreset[] {
   if (!Array.isArray(value)) {
     return defaults.presets.map((preset) => ({ ...preset }));
@@ -75,7 +83,7 @@ export function normalizePresets(value: unknown): WidthPreset[] {
     if (!Number.isFinite(width)) return [];
     return [{
       name: typeof preset.name === "string" ? preset.name.slice(0, 24) : "自定义",
-      width: Math.round(Math.max(20, Math.min(800, width))),
+      width: clampMaskWidth(width),
       usageCount: Math.max(0, Math.floor(Number(preset.usageCount) || 0)),
       positionLocked: preset.positionLocked === true,
     }];
@@ -98,7 +106,7 @@ export function normalizeSettings(value: unknown): Settings {
     ...defaults,
     ...parsed,
     height: Math.max(150, Math.min(250, Number(parsed.height) || defaults.height)),
-    width: Math.max(20, Math.min(800, Number(parsed.width) || defaults.width)),
+    width: clampMaskWidth(Number(parsed.width) || defaults.width),
     opacity: Math.max(20, Math.min(100, Number(parsed.opacity) || defaults.opacity)),
     position: Math.max(65, Math.min(75, Number(parsed.position) || defaults.position)),
     presets: oldBuiltInPresetCount
@@ -176,5 +184,4 @@ export function escapeHtml(value: string): string {
   })[character] ?? character);
 }
 
-export const clampPresetWidth = (width: number): number =>
-  Math.round(Math.max(20, Math.min(800, Number(width) || 0)));
+export const clampPresetWidth = (width: number): number => clampMaskWidth(width);

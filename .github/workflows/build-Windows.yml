@@ -38,8 +38,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Smoke build only: updater artifacts (and their signing) are produced by release-Windows.yml,
+      # so this workflow overrides `createUpdaterArtifacts` off and needs no signing key.
       - name: Build BeatUpShade NSIS installer
-        run: npm run tauri build -- --bundles nsis
+        run: npm run tauri build -- --bundles nsis --config src-tauri/tauri.build.conf.json
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v7

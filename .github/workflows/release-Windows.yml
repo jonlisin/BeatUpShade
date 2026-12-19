@@ -65,12 +65,16 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signs the NSIS updater package; the matching public key lives in tauri.conf.json.
+          # Without these two secrets the build fails rather than publishing an un-updatable release.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ env.RELEASE_TAG }}
           releaseName: BeatUpShade ${{ env.RELEASE_TAG }}
           releaseDraft: true
           prerelease: ${{ contains(env.RELEASE_TAG, '-') }}
-          uploadUpdaterJson: false
+          uploadUpdaterJson: true
           args: --bundles nsis
           releaseBody: |
             ## BeatUpShade 激舞挡板 ${{ env.RELEASE_TAG }}
@@ -83,15 +87,24 @@ jobs:
 
             安装包未做代码签名，首次运行可能触发 Windows SmartScreen 提示。请核对文件名与下方 SHA256 后再决定是否继续。
 
-            ### 本版更新（1.1.0）
+            ### 本版更新（1.1.1）
 
-            - 主窗口重构为 React 19 + Tailwind CSS v4 + liquid-glass 玻璃组件，固定 552 × 552，分为控制台 / 挡板外观 / 快捷键 / 设置四页
-            - 挡板预览直接复用遮罩窗口的真实 DOM 与样式，预览与实机一致
-            - `Ctrl + N` 或「添加」打开独立的预设编辑器窗口，可新增或覆盖预设（最多 30 个）
-            - 迷你悬浮条改为玻璃质感：单行最多 10 个预设，超出折叠为 `+N`，展开后按行数自适应高度，可拖拽手柄缩放
-            - 选中挡板后方向键全局生效，3 秒无操作自动取消选中
-            - 宽度刻度固定 300 px、10 段两级刻度并标注 1–10
-            - 修复：预设编辑窗口无法重开、按钮多余紫色块、卡片与预设行横向溢出、目标窗口下拉换行等问题
+            **新增**
+
+            - 「关于」页：程序名称、作者与协作署名、特别鸣谢、项目说明与作者声明、版本信息，以及一键更新入口
+            - 内置自动更新：启动 2.5 秒后静默检查，只在新版本可用时提示；「关于」页可一键下载、安装并自动重启
+
+            **变更**
+
+            - 迷你悬浮条改由 React + liquid-glass 渲染，标题区收窄约 26%（640 px 宽可见预设从 8 个增至 9 个）；展开时窗口按行数自适应高度，底部宽度调节条固定不被挤占
+            - 挡板宽度上限由 800 px 调整为 500 px
+            - 主窗口新增「关于」标签，导航由四页变为五页
+
+            **修复**
+
+            - 悬浮条展开挤占宽度调节条（缺少 `core:window:allow-set-size` 权限导致窗口尺寸调整被静默拒绝）
+            - 圆角处 1 px 边框裁掉第二排预设
+            - 关于页内容超出可视高度需要滚动
 
             ### 系统要求
 
@@ -107,6 +120,7 @@ jobs:
             - 迷你悬浮条，不占主窗口也能改宽度
             - 外观自定义：颜色、不透明度、纯色显示、背景图片（单张 ≤ 1.5 MB）
             - 宽度刻度尺：选中挡板或应用预设后短暂显示
+            - 内置自动更新：「关于」页一键更新，装好后无需再手动下载
             - 设置仅保存在本机
 
             ### 快捷键
@@ -126,7 +140,7 @@ jobs:
             ### 已知限制
 
             - 安装包未签名，可能触发 SmartScreen
-            - 不内置自动更新，升级需手动下载新版本
+            - 1.1.0 及更早版本不含自动更新，升级需手动下载；此后版本可在主窗口「关于」页一键更新
             - 仅支持 Windows，暂无跨平台计划
 
             设置文件位置：`%LOCALAPPDATA%\com.jonlisin.beatupshade\BeatUpShade\settings.json`

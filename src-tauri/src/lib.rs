@@ -535,7 +535,7 @@ mod native {
                 let old = (interaction.width, interaction.height);
                 match vk {
                     0x25 => interaction.width = interaction.width.saturating_sub(1).max(20),
-                    0x27 => interaction.width = interaction.width.saturating_add(1).min(800),
+                    0x27 => interaction.width = interaction.width.saturating_add(1).min(500),
                     0x26 => interaction.height = interaction.height.saturating_add(1).min(250),
                     0x28 => interaction.height = interaction.height.saturating_sub(1).max(150),
                     _ => {}
@@ -1071,6 +1071,8 @@ mod native {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {

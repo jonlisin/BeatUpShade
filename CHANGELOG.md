@@ -2,6 +2,30 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.1.1] - 2026-12-19
+
+Adds the About page and in-app auto-update, and replaces the last native TypeScript surface (the mini
+toolbar) with a React one.
+
+### Added
+
+- An About page behind the new fifth main-window tab: program name, author and collaborator credits, acknowledgements, project statement with the author's disclaimer, version block, and the update entry point.
+- In-app auto-update via the Tauri updater plugin: a silent check 2.5 s after launch that only speaks up when a newer release exists, and a one-click download-install-relaunch flow driven from the About page with byte-level progress.
+- `latest.json` plus minisign signatures in the release pipeline, verified against the public key pinned in `tauri.conf.json`.
+
+### Changed
+
+- The mini toolbar is now rendered by React with the same liquid-glass language as the main window; the brand block is 26% narrower, so a 640 px bar shows nine presets instead of eight.
+- The toolbar window resizes itself to the number of preset rows on expand/collapse, and the width slider is pinned to the bottom edge so it can never be pushed out.
+- Shade width is capped at 500 px end to end — slider, numeric input, scale and the Rust-side clamp.
+- The window footer version now comes from `package.json` at build time instead of being hard-coded.
+
+### Fixed
+
+- Expanding the mini toolbar clipped the width slider: `capabilities/default.json` was missing `core:window:allow-set-size`, so the webview's resize call was silently denied. The permission is granted and the height is now computed from the content.
+- The 1 px toolbar border ate the last two pixels of a second preset row; the outline is drawn as an inset shadow instead.
+- The About page overflowed its 414 px column; it uses a two-column layout that fits 552 × 552 without scrolling.
+
 ## [1.1.0] - 2026-12-18
 
 The first stable release. It ships the React interface refactor, the separate preset editor, the collapsible mini toolbar, and the global arrow-key shade controls that were developed after `1.0.0-rc.2`.

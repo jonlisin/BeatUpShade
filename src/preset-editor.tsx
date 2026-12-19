@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { GlassButton } from "@/components/liquid-glass";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { createSettingsStore } from "@/shared/settings-store";
-import { clampPresetWidth, type WidthPreset } from "@/shared/settings";
+import { clampPresetWidth, MASK_WIDTH_MAX, type WidthPreset } from "@/shared/settings";
 import { installDesktopShell } from "@/shared/desktop-shell";
 import { invokeTauri, commands, isTauri } from "@/shared/tauri";
 import "./app.css";
@@ -112,7 +112,7 @@ function PresetEditorApp() {
             <input
               type="number"
               min={20}
-              max={800}
+              max={MASK_WIDTH_MAX}
               step={1}
               value={width}
               onChange={(e) => setWidth(Number(e.target.value))}

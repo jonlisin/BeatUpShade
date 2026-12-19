@@ -99,6 +99,15 @@ body {
   overflow-x: hidden;
 }
 
+/* Pages that own the whole width (the About page) drop the preview column. */
+.workspace-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace-wide .side-column {
+  display: none;
+}
+
 .side-column {
   display: flex;
   flex-direction: column;

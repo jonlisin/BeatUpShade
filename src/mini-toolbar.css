@@ -1,0 +1,363 @@
+/* Mini toolbar window — the floating slab of liquid glass.
+   The window itself is transparent and Windows cannot blur the desktop behind a WebView2
+   window, so this surface carries its own glass: a dark frosted gradient with a lit rim.
+   Nothing here casts an outer shadow — the bar must read as a piece of glass lying on the
+   screen, not as a web card with a drop shadow. */
+
+html,
+body,
+#root {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-size: 11px;
+}
+
+/* ---- The slab -------------------------------------------------------------- */
+/* The panel stacks the preset row at the top and pins the width row to the bottom edge. The
+   bottom padding reserves exactly that band (10 bottom + 27 row + 5 gap = 42), so however many
+   preset rows unfold the width row can never be pushed out or squeezed: the window grows to
+   meet the content instead (see windowHeightFor in mini-toolbar.tsx). */
+.mini-bar {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 104px;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 10px 12px 42px;
+  /* The rim is an inset ring rather than a border: a border would eat 2 px of the box the width
+     row is pinned into, and the height the window grows to is computed from these metrics. */
+  border: 0;
+  border-radius: 20px;
+  color: #e8ecf7;
+  background:
+    radial-gradient(118% 130% at 8% -18%, rgba(132, 118, 255, 0.32), transparent 62%),
+    linear-gradient(158deg, rgba(48, 56, 82, 0.95), rgba(25, 31, 49, 0.955) 54%, rgba(13, 17, 28, 0.96));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  isolation: isolate;
+}
+
+/* The lit top edge of the glass and a faint inner sheen along the bottom, both inside the rim. */
+.mini-bar::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.15), transparent 22%),
+    radial-gradient(90% 120% at 50% 132%, rgba(120, 103, 255, 0.22), transparent 60%);
+  content: "";
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* ---- Rows ------------------------------------------------------------------ */
+.mini-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The presets area owns whatever the pinned width row does not: a row that the window is not
+   tall enough for yet is clipped here instead of sliding over the width row. */
+.mini-row-main {
+  flex: 0 0 auto;
+  min-height: 52px;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* The width row is fixed to the bottom of the slab: positioned out of the flow it keeps its
+   place while the window catches up with a newly unfolded preset row, and its right inset
+   clears the corner resize grip. */
+.mini-row-slider {
+  position: absolute;
+  right: 26px;
+  bottom: 10px;
+  left: 12px;
+  min-height: 27px;
+  gap: 10px;
+}
+
+/* ---- Brand + drag handle ---------------------------------------------------- */
+.mini-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 11px;
+  cursor: grab;
+  -webkit-app-region: drag;
+}
+
+.mini-brand:active {
+  cursor: grabbing;
+}
+
+.mini-brand * {
+  pointer-events: none;
+}
+
+.mini-grip {
+  display: grid;
+  grid-template-columns: repeat(2, 2px);
+  gap: 2.5px;
+  opacity: 0.7;
+}
+
+.mini-grip i {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #dcdfF2;
+}
+
+.mini-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.mini-brand-text b {
+  color: #b6abff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+}
+
+.mini-brand-text b + b {
+  color: #eef1ff;
+  letter-spacing: 0.18em;
+}
+
+/* Hairline between the handle and the presets. */
+.mini-divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 26px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.24) 45%, transparent);
+}
+
+/* ---- Preset chips ---------------------------------------------------------- */
+.mini-presets {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: 100%;
+  flex-wrap: wrap;
+  /* `safe` keeps the first row whole when the rows do not all fit yet: the clip falls on the
+     last row instead of cutting into the top one. */
+  align-content: safe center;
+  align-items: center;
+  align-self: center;
+  gap: 5px;
+  overflow: hidden;
+}
+
+/* Folded, the row is a single line: a chip that does not fit stays hidden instead of pushing a
+   second row out of the panel (the window would otherwise grow behind its own glass). */
+.mini-bar[data-expanded="false"] .mini-presets {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.mini-chip {
+  position: relative;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+}
+
+.mini-chip[hidden] {
+  display: none;
+}
+
+.mini-chip[data-dragging="true"] {
+  opacity: 0.4;
+}
+
+/* Chips are GlassButton (size sm), resized to a 42 px tile: the kit's press physics stays,
+   the pill geometry does not. */
+.mini-chip-face {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  padding: 0 2px !important;
+  border-radius: 13px !important;
+  gap: 0 !important;
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+}
+
+.mini-chip[data-active="true"] .mini-chip-face {
+  color: #ffffff !important;
+}
+
+.mini-chip-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.mini-chip-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.mini-chip-px {
+  color: #c5bcff;
+  font-size: 8.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mini-chip[data-drop="true"] .mini-chip-face {
+  outline: 1.5px solid rgba(198, 188, 255, 0.95);
+  outline-offset: 1px;
+}
+
+/* The lock pip: green while the preset can be dragged, red once its slot is pinned. */
+.mini-lock {
+  position: absolute;
+  z-index: 3;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(11, 15, 26, 0.9);
+  cursor: pointer;
+}
+
+.mini-lock i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #45dc8a;
+  box-shadow: 0 0 5px rgba(69, 220, 138, 0.7);
+}
+
+.mini-lock[data-locked="true"] i {
+  background: #ff5964;
+  box-shadow: 0 0 5px rgba(255, 89, 100, 0.75);
+}
+
+.mini-lock:hover {
+  border-color: rgba(182, 171, 255, 0.75);
+}
+
+/* ---- Sorting + overflow ---------------------------------------------------- */
+.mini-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+}
+
+/* GlassButton (size sm) as a compact pill. */
+.mini-pill {
+  height: 32px !important;
+  min-width: 34px;
+  padding: 0 9px !important;
+  gap: 4px !important;
+  font-size: 10px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-pill-count {
+  min-width: 42px;
+}
+
+/* ---- Width slider row ------------------------------------------------------ */
+.mini-label {
+  flex: 0 0 auto;
+  color: #c8cee5;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.mini-slider {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mini-value {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 56px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #d3cbff;
+  background: rgba(120, 103, 255, 0.16);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Resize handle --------------------------------------------------------- */
+.mini-resize {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 0 0 19px 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.mini-resize::before,
+.mini-resize::after {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 10px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(226, 222, 255, 0.7);
+  content: "";
+}
+
+.mini-resize::after {
+  right: 9px;
+  bottom: 9px;
+  width: 6px;
+}
+
+.mini-resize:hover::before,
+.mini-resize:hover::after {
+  background: #ffffff;
+}

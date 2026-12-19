@@ -1,31 +1,13 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="/src/styles.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>BeatUpShade</title>
-    <script type="module" src="/src/mini-toolbar.ts" defer></script>
+    <script type="module" src="/src/mini-toolbar.tsx" defer></script>
   </head>
   <body>
-    <section class="floating-toolbar" aria-label="迷你悬浮条">
-      <div class="floating-toolbar-main">
-        <div class="floating-toolbar-title" id="toolbar-drag-handle" data-tauri-drag-region aria-label="拖动迷你悬浮条">
-          <span>BEATUPSHADE</span><span>宽度预设</span>
-        </div>
-        <div class="floating-presets" id="floating-presets"></div>
-        <div class="floating-toolbar-actions">
-          <button class="floating-sort" id="floating-sort-toggle" type="button" title="点击按预设宽度从小到大排序" aria-label="点击按预设宽度从小到大排序">↓值</button>
-          <button class="floating-expand" id="floating-expand" type="button" hidden title="展开显示全部预设" aria-label="展开显示全部预设">+0</button>
-        </div>
-      </div>
-      <div class="floating-width-control">
-        <label for="floating-width">挡板宽度</label>
-        <input id="floating-width" type="range" min="20" max="800" step="1" />
-        <output id="floating-width-value" for="floating-width">200 px</output>
-      </div>
-      <div class="floating-resize-handle" id="floating-resize-handle" role="presentation" aria-label="拖动调整悬浮条大小"></div>
-    </section>
+    <div id="root"></div>
   </body>
 </html>

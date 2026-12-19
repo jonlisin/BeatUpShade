@@ -8,7 +8,7 @@ import {
 } from "@/components/liquid-glass/glass-dialog";
 import { GlassButton } from "@/components/liquid-glass";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
-import { defaults, type WidthPreset } from "@/shared/settings";
+import { defaults, MASK_WIDTH_MAX, type WidthPreset } from "@/shared/settings";
 
 type Props = {
   open: boolean;
@@ -85,7 +85,7 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
             <input
               type="number"
               min={20}
-              max={800}
+              max={MASK_WIDTH_MAX}
               step={1}
               value={width}
               onChange={(e) => setWidth(Number(e.target.value))}

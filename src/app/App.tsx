@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import {
   GlassButton,
   GlassTabs,
@@ -8,14 +8,17 @@ import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { Switch } from "@/components/liquid-glass/controls/Switch";
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { PresetDialog } from "./components/PresetDialog";
+import { AboutPanel } from "./components/AboutPanel";
+import { checkForUpdates } from "./update-check";
 import { useBeatUpShade } from "./useBeatUpShade";
-import { defaults, type Settings } from "@/shared/settings";
+import { defaults, MASK_WIDTH_MAX, type Settings } from "@/shared/settings";
 
 const MAIN_TABS = [
   { value: "console", label: "控制台" },
   { value: "appearance", label: "挡板外观" },
   { value: "shortcuts", label: "快捷键" },
   { value: "settings", label: "设置" },
+  { value: "about", label: "关于" },
 ] as const;
 
 const APPEARANCE_TABS = [
@@ -48,6 +51,21 @@ export function App() {
     actions.setStatus("设置已恢复默认值");
   };
 
+  // One quiet check per launch: stays silent unless there is something newer to install.
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const result = await checkForUpdates(__APP_VERSION__);
+      if (cancelled || result.kind !== "update") return;
+      actions.setStatus(`发现新版本 V${result.latest}，可在「关于」页更新`);
+    }, 2500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <main className="app-shell">
       <header className="flex items-center gap-3 pb-0">
@@ -68,7 +86,7 @@ export function App() {
         className="self-start"
       />
 
-      <div className="workspace">
+      <div className={b.activePage === "about" ? "workspace workspace-wide" : "workspace"}>
         <section className="primary-column">
           {b.activePage === "console" && (
             <>
@@ -144,7 +162,7 @@ export function App() {
                     label="左右遮罩宽度（对称）"
                     value={settings.width}
                     min={20}
-                    max={800}
+                    max={MASK_WIDTH_MAX}
                     step={1}
                     onChange={(v) => { actions.update({ width: v }, false); actions.schedulePersist(); actions.showRulerTemporarily(); }}
                     showValue
@@ -269,6 +287,10 @@ export function App() {
             </GlassCard>
           )}
 
+          {b.activePage === "about" && (
+            <AboutPanel version={__APP_VERSION__} onStatus={actions.setStatus} />
+          )}
+
           <p className="text-[11px] text-[#abb3d0]" role="status">{b.status}</p>
         </section>
 
@@ -288,7 +310,7 @@ export function App() {
               label="遮挡宽度"
               value={settings.width}
               min={20}
-              max={800}
+              max={MASK_WIDTH_MAX}
               step={1}
               onChange={(v) => { actions.update({ width: v }, false); actions.schedulePersist(); actions.showRulerTemporarily(); }}
               showValue
@@ -311,7 +333,7 @@ export function App() {
       </div>
 
       <footer className="flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-[#8790ad]">
-        <span>BeatUpShade <b className="text-[#c1c6dc]">V1.1.0</b> Designed by Jonlisin(煙嵐)</span>
+        <span>BeatUpShade <b className="text-[#c1c6dc]">V{__APP_VERSION__}</b> Designed by Jonlisin(煙嵐)</span>
         <span>设置仅保存在本机</span>
       </footer>
 
@@ -409,7 +431,7 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
               <input
                 type="number"
                 min={20}
-                max={800}
+                max={MASK_WIDTH_MAX}
                 step={1}
                 value={preset.width}
                 onChange={(e) => actions.updatePresetWidth(index, Number(e.target.value))}
@@ -427,7 +449,7 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
           ))}
         </div>
       </details>
-      <p className="text-[10px] text-[#9da5c2]">默认提供 200 px 示例，可添加自定义预设；宽度范围为 20–800 px。</p>
+      <p className="text-[10px] text-[#9da5c2]">默认提供 200 px 示例，可添加自定义预设；宽度范围为 20–500 px。</p>
     </div>
   );
 }

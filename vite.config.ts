@@ -1,11 +1,14 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import process from "node:process";
 
 const host = process.env.TAURI_DEV_HOST;
 const root = fileURLToPath(new URL("./", import.meta.url));
+// One source of truth for the version the UI shows: the package version the build was made from.
+const { version } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as { version: string };
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
@@ -14,6 +17,10 @@ export default defineConfig(() => ({
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
   plugins: [tailwindcss()],
+  // Shown in the footer and on the About page; no runtime call or extra permission needed.
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+  },
   resolve: {
     alias: {
       "@": resolve(root, "src"),

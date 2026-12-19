@@ -2,7 +2,7 @@
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createSettingsStore } from "./shared/settings-store";
-import { applySettingsToRoot, type PickerHighlight } from "./shared/settings";
+import { applySettingsToRoot, clampMaskWidth, type PickerHighlight } from "./shared/settings";
 import { installDesktopShell } from "./shared/desktop-shell";
 import {
   invokeTauri,
@@ -114,7 +114,7 @@ for (const mask of document.querySelectorAll<HTMLElement>(".screen-overlay .shad
     const resize = (moveEvent: PointerEvent) => {
       if (settings.locked || moveEvent.pointerId !== pointerId) return;
       const direction = side === "left" ? 1 : -1;
-      const width = Math.round(Math.max(20, Math.min(800, startWidth + (moveEvent.clientX - startX) * direction)));
+      const width = clampMaskWidth(startWidth + (moveEvent.clientX - startX) * direction);
       if (width === lastWidth) return;
       lastWidth = width;
       pendingWidth = width;

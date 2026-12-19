@@ -1,0 +1,503 @@
+// Mini floating toolbar: preset shortcuts + width slider, rebuilt on the liquid-glass kit so it
+// matches the main window instead of being a hand-styled bar. Native DOM is gone; the window
+// still has to behave like a real desktop widget — it drags by its handle, resizes by its
+// corner, folds its presets to whatever fits and grows by a row when unfolded.
+
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createRoot } from "react-dom/client";
+import { LogicalSize } from "@tauri-apps/api/dpi";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { GlassButton } from "@/components/liquid-glass";
+import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
+import { createSettingsStore } from "@/shared/settings-store";
+import { clampMaskWidth, MASK_WIDTH_MAX, MASK_WIDTH_MIN, sortPresets, type PresetSortMode, type Settings } from "@/shared/settings";
+import { installDesktopShell } from "@/shared/desktop-shell";
+import { emitTauri, events, isTauri, listenTauri } from "@/shared/tauri";
+import "./app.css";
+import "./mini-toolbar.css";
+
+// A desktop window: no text selection, no context menu, no browser hotkeys.
+installDesktopShell();
+
+const store = createSettingsStore();
+const settings = store.settings;
+
+/** Chip tile and the gap the presets row lays them out with (see mini-toolbar.css). */
+const CHIP = 42;
+const CHIP_GAP = 5;
+/** One row never shows more than this many presets; the rest wait behind the counter. */
+const MAX_PER_ROW = 10;
+/** The window never gets smaller than its two rows. */
+const MIN_HEIGHT = 104;
+
+/** Vertical metrics of the slab, mirrored from mini-toolbar.css. */
+const BAR_PADDING_Y = 20; // 10 top + 10 bottom
+const ROW_GAP = 5;
+const MAIN_ROW_MIN = 52; // a single row is slightly taller than a chip
+const SLIDER_ROW = 27;
+
+/** Height of the preset area for `rows` unfolded rows of chips. */
+function rowsHeight(rows: number): number {
+  if (rows <= 1) return MAIN_ROW_MIN;
+  return rows * CHIP + (rows - 1) * CHIP_GAP;
+}
+
+/** The window height that shows `rows` preset rows plus the pinned width row, and nothing more. */
+function windowHeightFor(rows: number): number {
+  return Math.max(MIN_HEIGHT, BAR_PADDING_Y + rowsHeight(Math.max(1, rows)) + ROW_GAP + SLIDER_ROW);
+}
+
+function MiniToolbar() {
+  // The store holds one mutable settings object shared with the other windows; a tick keeps
+  // React in step with it after every mutation instead of duplicating it into component state.
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+
+  const barRef = useRef<HTMLDivElement>(null);
+  const mainRowRef = useRef<HTMLDivElement>(null);
+  const sliderRowRef = useRef<HTMLDivElement>(null);
+  const presetsRef = useRef<HTMLDivElement>(null);
+
+  const [avail, setAvail] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+
+  const suppressClick = useRef(false);
+  const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const adjustedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const positionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const firstFit = useRef(true);
+
+  // How many chips fit is read from the live row width rather than only from state, so a resize
+  // that the observer has not reported yet can never leave one chip too many in the line.
+  const rowWidth = presetsRef.current?.clientWidth || avail;
+  const fit = Math.max(1, Math.min(MAX_PER_ROW, Math.floor((rowWidth + CHIP_GAP) / (CHIP + CHIP_GAP))));
+  const total = settings.presets.length;
+  const overflow = total > fit;
+  const visible = expanded ? total : Math.min(total, fit);
+  /** Rows of chips the presets area shows: 1 folded, as many as the presets need unfolded. */
+  const presetRows = expanded ? Math.max(1, Math.ceil(total / Math.max(1, fit))) : 1;
+
+  const commit = useCallback(() => {
+    store.save();
+    store.broadcast();
+    refresh();
+  }, []);
+
+  // ---- Width -----------------------------------------------------------------
+  const onWidthChange = useCallback((next: number) => {
+    settings.width = clampMaskWidth(next);
+    store.applyRoot();
+    store.broadcast();
+    if (isTauri) emitTauri(events.temporaryRuler).catch(() => undefined);
+    if (persistTimer.current !== null) clearTimeout(persistTimer.current);
+    persistTimer.current = setTimeout(() => {
+      persistTimer.current = null;
+      store.save();
+    }, 180);
+    // The main window hears the finished gesture, not every pixel of it.
+    if (isTauri) {
+      if (adjustedTimer.current !== null) clearTimeout(adjustedTimer.current);
+      adjustedTimer.current = setTimeout(() => {
+        adjustedTimer.current = null;
+        emitTauri(events.widthControlAdjusted, settings.width).catch((error: unknown) => {
+          console.error("同步滑块挡板宽度失败：", error);
+        });
+      }, 200);
+    }
+    refresh();
+  }, []);
+
+  const applyPreset = (index: number, width: number) => {
+    if (isTauri) {
+      emitTauri(events.presetSelected, { index, width }).catch((error: unknown) => {
+        console.error("应用宽度预设失败：", error);
+      });
+      return;
+    }
+    settings.width = width;
+    store.applyRoot();
+    commit();
+  };
+
+  const toggleLock = (index: number) => {
+    const preset = settings.presets[index];
+    if (!preset) return;
+    preset.positionLocked = !preset.positionLocked;
+    commit();
+  };
+
+  const toggleSort = () => {
+    const mode: PresetSortMode = settings.presetSort === "width-descending" ? "width-ascending" : "width-descending";
+    settings.presets = sortPresets(settings.presets, mode);
+    settings.presetSort = mode;
+    commit();
+  };
+
+  const movePreset = (from: number, to: number) => {
+    const presets = settings.presets;
+    if (
+      from < 0 || to < 0 || from >= presets.length || to >= presets.length
+      || from === to || presets[from].positionLocked || presets[to].positionLocked
+    ) return;
+    // Locked presets keep their slot; the unlocked ones trade places among the rest.
+    const slots = presets.map((preset, position) => (preset.positionLocked ? -1 : position)).filter((position) => position >= 0);
+    const movable = slots.map((position) => presets[position]);
+    const fromSlot = slots.indexOf(from);
+    const toSlot = slots.indexOf(to);
+    if (fromSlot < 0 || toSlot < 0) return;
+    const [moved] = movable.splice(fromSlot, 1);
+    if (!moved) return;
+    movable.splice(toSlot, 0, moved);
+    slots.forEach((position, index) => { presets[position] = movable[index]; });
+    settings.presetSort = "manual";
+    commit();
+  };
+
+  // ---- Drag a chip onto another slot to reorder -------------------------------
+  const beginChipDrag = (event: ReactPointerEvent<HTMLDivElement>, index: number) => {
+    if (event.button !== 0) return;
+    const preset = settings.presets[index];
+    if (!preset || preset.positionLocked) return;
+    if (event.target instanceof Element && event.target.closest(".mini-lock")) return;
+
+    const pointerId = event.pointerId;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let active = false;
+
+    const slotUnder = (x: number, y: number): number | null => {
+      const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-chip-index]");
+      const slot = Number(hit?.dataset.chipIndex);
+      return Number.isInteger(slot) && hit ? slot : null;
+    };
+
+    const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
+      if (!active && Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 5) return;
+      if (!active) {
+        active = true;
+        setDragging(index);
+      }
+      const slot = slotUnder(moveEvent.clientX, moveEvent.clientY);
+      setDragOver(slot !== null && slot !== index ? slot : null);
+    };
+
+    const stop = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== pointerId) return;
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", stop);
+      document.removeEventListener("pointercancel", stop);
+      setDragging(null);
+      setDragOver(null);
+      if (active) {
+        // Let the drop finish before the button's own click would apply the preset.
+        suppressClick.current = true;
+        setTimeout(() => { suppressClick.current = false; }, 0);
+      }
+      const slot = slotUnder(upEvent.clientX, upEvent.clientY);
+      if (!active || slot === null) return;
+      movePreset(index, slot);
+    };
+
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", stop);
+    document.addEventListener("pointercancel", stop);
+  };
+
+  // ---- Window: fit its height to the rows ------------------------------------
+  const setWindowHeight = useCallback(async (height: number) => {
+    if (!isTauri) return;
+    try {
+      const win = getCurrentWindow();
+      const factor = await win.scaleFactor();
+      const size = await win.innerSize();
+      const current = size.height / factor;
+      if (Math.abs(current - height) <= 1) return;
+      await win.setSize(new LogicalSize(size.width / factor, height));
+    } catch (error) {
+      console.error("自适应悬浮条高度失败：", error);
+    }
+  }, []);
+
+  // The height is derived from the row count rather than measured, so a resize that the browser
+  // has not reported yet can never leave the window one row short of its content.
+  const fitWindow = useCallback(() => {
+    void setWindowHeight(windowHeightFor(presetRows));
+  }, [presetRows, setWindowHeight]);
+
+  // Unfold after the window has grown, fold before it shrinks: the pinned width row never has to
+  // give up space, and the window is never taller than what the folded bar needs.
+  const toggleExpanded = useCallback(async () => {
+    if (expanded) {
+      setExpanded(false);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { void setWindowHeight(windowHeightFor(1)); });
+      });
+      return;
+    }
+    await setWindowHeight(windowHeightFor(Math.max(1, Math.ceil(total / Math.max(1, fit)))));
+    setExpanded(true);
+  }, [expanded, total, fit, setWindowHeight]);
+
+  // The presets row is the only part that decides how many chips show, so its measured width is
+  // kept fresh three ways: after every render (self-correcting), on any element resize, and on
+  // the window's own resize.
+  const measureRow = useCallback(() => {
+    const el = presetsRef.current;
+    if (el) setAvail(el.clientWidth);
+  }, []);
+
+  useLayoutEffect(() => {
+    measureRow();
+  });
+
+  useEffect(() => {
+    const el = presetsRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(measureRow);
+    observer.observe(el);
+    window.addEventListener("resize", measureRow);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measureRow);
+    };
+  }, [measureRow]);
+
+  // Unfolding grows the window by whole rows; folding takes it back.
+  useLayoutEffect(() => {
+    if (firstFit.current) {
+      firstFit.current = false;
+      return;
+    }
+    fitWindow();
+  }, [expanded, fitWindow]);
+
+  // Extra presets or a narrower bar while unfolded: keep the last row visible.
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    fitWindow();
+  }, [expanded, fit, total, fitWindow]);
+
+  // ---- Window: persistence and resize feedback -------------------------------
+  useEffect(() => {
+    if (!isTauri) return;
+    const win = getCurrentWindow();
+    let disposed = false;
+    const disposers: Array<() => void> = [];
+
+    void win.onMoved(({ payload }) => {
+      settings.miniToolbarPosition = { x: payload.x, y: payload.y };
+      if (positionTimer.current !== null) clearTimeout(positionTimer.current);
+      positionTimer.current = setTimeout(() => {
+        positionTimer.current = null;
+        store.save();
+        store.broadcast();
+      }, 180);
+    }).then((fn) => { if (disposed) fn(); else disposers.push(fn); });
+
+    return () => {
+      disposed = true;
+      disposers.forEach((fn) => fn());
+    };
+  }, []);
+
+  // ---- Other windows push settings; this one follows -------------------------
+  useEffect(() => {
+    if (!isTauri) return;
+    let disposed = false;
+    let off: (() => void) | undefined;
+    void listenTauri<Settings>(events.settings, (payload) => {
+      Object.assign(settings, payload);
+      store.applyRoot();
+      refresh();
+    }).then((fn) => { if (disposed) fn(); else off = fn; });
+    return () => {
+      disposed = true;
+      off?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    void store.load().then(() => refresh());
+  }, []);
+
+  // ---- Resize handle (bottom-right corner) -----------------------------------
+  const beginResize = async (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isTauri) return;
+    const handle = event.currentTarget;
+    const pointerId = event.pointerId;
+    try {
+      const win = getCurrentWindow();
+      const factor = await win.scaleFactor();
+      const size = await win.innerSize();
+      const start = {
+        x: event.clientX,
+        width: size.width / factor,
+      };
+      let active = true;
+      try {
+        handle.setPointerCapture(pointerId);
+      } catch {
+        /* pointer capture unavailable; window-level listeners still track the drag */
+      }
+      const applySize = (moveEvent: PointerEvent) => {
+        if (!active || moveEvent.pointerId !== pointerId) return;
+        // The grip widens the bar only: the height belongs to the content, so the width row
+        // keeps its place and the slab never leaves empty glass behind.
+        void win
+          .setSize(new LogicalSize(Math.max(566, start.width + moveEvent.clientX - start.x), windowHeightFor(presetRows)))
+          .catch((error: unknown) => console.error("调整迷你悬浮条大小失败：", error));
+      };
+      const stop = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== pointerId) return;
+        active = false;
+        window.removeEventListener("pointermove", applySize);
+        window.removeEventListener("pointerup", stop);
+        window.removeEventListener("pointercancel", stop);
+        if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      };
+      window.addEventListener("pointermove", applySize);
+      window.addEventListener("pointerup", stop);
+      window.addEventListener("pointercancel", stop);
+    } catch (error) {
+      console.error("开始调整迷你悬浮条大小失败：", error);
+    }
+  };
+
+  const ascending = settings.presetSort === "width-ascending";
+
+  return (
+    <div className="mini-bar" ref={barRef} data-expanded={expanded ? "true" : "false"}>
+      <div className="mini-row mini-row-main" ref={mainRowRef}>
+        <div className="mini-brand" data-tauri-drag-region aria-label="拖动迷你悬浮条" title="宽度预设 · 拖动可移动悬浮条">
+          <span className="mini-grip" aria-hidden="true">
+            <i /><i /><i /><i /><i /><i />
+          </span>
+          <span className="mini-brand-text">
+            <b>BEATUP</b>
+            <b>SHADE</b>
+          </span>
+        </div>
+
+        <span className="mini-divider" aria-hidden="true" />
+
+        <div className="mini-presets" ref={presetsRef}>
+          {settings.presets.map((preset, index) => {
+            const active = preset.width === settings.width;
+            return (
+              <div
+                key={`${index}-${preset.name}-${preset.width}`}
+                className="mini-chip"
+                data-chip-index={index}
+                data-dragging={dragging === index ? "true" : undefined}
+                data-drop={dragOver === index ? "true" : undefined}
+                data-active={active ? "true" : undefined}
+                hidden={index >= visible}
+                onPointerDown={(event) => beginChipDrag(event, index)}
+              >
+                <GlassButton
+                  size="sm"
+                  material={active ? "tinted" : "clear"}
+                  tint={active ? undefined : 0.4}
+                  pull={false}
+                  className={`mini-chip-face${active ? " bg-[#7867ff] text-white" : ""}`}
+                  aria-pressed={active}
+                  aria-label={`${preset.name || "预设"}，${preset.width} 像素`}
+                  title={`${preset.name || "预设"} · ${preset.width} px`}
+                  onClick={() => {
+                    if (suppressClick.current) {
+                      suppressClick.current = false;
+                      return;
+                    }
+                    applyPreset(index, preset.width);
+                  }}
+                >
+                  <span className="mini-chip-text">
+                    <span className="mini-chip-name">{preset.name || "预设"}</span>
+                    <span className="mini-chip-px">{preset.width}px</span>
+                  </span>
+                </GlassButton>
+
+                <button
+                  type="button"
+                  className="mini-lock"
+                  data-locked={preset.positionLocked ? "true" : "false"}
+                  title={preset.positionLocked ? "解锁此预设位置" : "锁定此预设位置"}
+                  aria-label={preset.positionLocked ? `解锁 ${preset.name || "预设"} 的位置` : `锁定 ${preset.name || "预设"} 的位置`}
+                  aria-pressed={preset.positionLocked}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    toggleLock(index);
+                  }}
+                >
+                  <i aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mini-actions">
+          <GlassButton
+            size="sm"
+            material="tinted"
+            className="mini-pill bg-white/15 text-white"
+            title={ascending ? "当前按宽度升序，点击改为降序" : "当前按宽度降序，点击改为升序"}
+            aria-label={ascending ? "排序为升序，点击改为降序" : "排序为降序，点击改为升序"}
+            onClick={toggleSort}
+          >
+            {ascending ? "升序" : "降序"}
+          </GlassButton>
+          {overflow && (
+            <GlassButton
+              size="sm"
+              material="tinted"
+              className="mini-pill mini-pill-count bg-white/15 text-white"
+              title={expanded ? "收起隐藏其余预设" : "展开显示全部预设"}
+              aria-label={expanded ? "收起隐藏其余预设" : "展开显示全部预设"}
+              aria-expanded={expanded}
+              onClick={() => void toggleExpanded()}
+            >
+              {expanded ? "收起" : `+${total - fit}`}
+            </GlassButton>
+          )}
+        </div>
+      </div>
+
+      <div className="mini-row mini-row-slider" ref={sliderRowRef}>
+        <span className="mini-label">挡板宽度</span>
+        <div className="mini-slider">
+          <RangeSlider
+            size="sm"
+            label=""
+            showValue={false}
+            startIcon="none"
+            endIcon="none"
+            min={MASK_WIDTH_MIN}
+            max={MASK_WIDTH_MAX}
+            step={1}
+            value={settings.width}
+            onChange={onWidthChange}
+            color="#8b7bff"
+          />
+        </div>
+        <span className="mini-value" aria-live="off">{settings.width} px</span>
+      </div>
+
+      <div
+        className="mini-resize"
+        role="presentation"
+        aria-label="拖动调整悬浮条宽度"
+        title="拖动调整悬浮条宽度"
+        onPointerDown={(event) => void beginResize(event)}
+      />
+    </div>
+  );
+}
+
+const container = document.getElementById("root");
+if (!container) throw new Error("Root container #root not found");
+createRoot(container).render(<MiniToolbar />);

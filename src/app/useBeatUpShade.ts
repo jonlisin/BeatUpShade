@@ -10,6 +10,8 @@ import {
   applySettingsToRoot,
   sortPresets,
   clampPresetWidth,
+  clampMaskWidth,
+  MASK_WIDTH_MAX,
   STORAGE_KEY,
 } from "@/shared/settings";
 import {
@@ -21,7 +23,7 @@ import {
   events,
 } from "@/shared/tauri";
 
-type ActivePage = "console" | "appearance" | "shortcuts" | "settings";
+type ActivePage = "console" | "appearance" | "shortcuts" | "settings" | "about";
 type ActiveSub = "size" | "style" | "presets";
 
 export function useBeatUpShade() {
@@ -274,7 +276,7 @@ export function useBeatUpShade() {
         break;
       case "increase-width":
         if (selectedMaskRef.current && !current.locked) {
-          update({ width: Math.min(800, current.width + 1) });
+          update({ width: Math.min(MASK_WIDTH_MAX, current.width + 1) });
         }
         break;
       case "decrease-width":
@@ -352,19 +354,19 @@ export function useBeatUpShade() {
       }));
       unlisten.push(await listenTauri<number>(events.widthControlAdjusted, (payload) => {
         if (!Number.isFinite(payload)) return;
-        update({ width: Math.max(20, Math.min(800, Math.round(payload))) });
+        update({ width: clampMaskWidth(payload) });
       }));
       unlisten.push(await listenTauri<{ side: string; width: number }>(events.maskWidthDragged, (payload) => {
         if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) return;
         selectedMaskRef.current = payload.side;
         setSelectedMask(payload.side);
-        update({ width: Math.max(20, Math.min(800, Math.round(payload.width))) }, false);
+        update({ width: clampMaskWidth(payload.width) }, false);
       }));
       unlisten.push(await listenTauri<{ side: string; width: number }>(events.maskWidthDragFinished, (payload) => {
         if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) return;
         selectedMaskRef.current = payload.side;
         setSelectedMask(payload.side);
-        update({ width: Math.max(20, Math.min(800, Math.round(payload.width))) });
+        update({ width: clampMaskWidth(payload.width) });
       }));
       unlisten.push(await listenTauri<{ index: number; width: number }>(events.presetSelected, (payload) => {
         const preset = settingsRef.current.presets[payload.index];

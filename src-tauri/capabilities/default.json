@@ -5,7 +5,16 @@
   "windows": ["main", "overlay", "mini-toolbar", "preset-editor"],
   "permissions": [
     "core:default",
+    "core:window:allow-set-size",
     "opener:default",
+    "updater:default",
+    "process:allow-restart",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://github.com/jonlisin/BeatUpShade*" }
+      ]
+    },
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister"
   ]
