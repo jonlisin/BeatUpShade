@@ -247,12 +247,9 @@ export function useBeatUpShade() {
     if (!isTauri) return;
     try {
       const started = await invokeTauri<boolean>(commands.relaunchAsAdmin);
-      if (started) {
-        // Elevated instance is starting; this standard instance exits so only
-        // one copy runs. If UAC was cancelled, the backend returns false and we
-        // stay open as a standard user.
-        window.close();
-      }
+      // The backend closes the current instance itself after the elevated
+      // hand-off. If UAC was cancelled it returns false and we stay open.
+      if (!started) setStatus("已取消提权，仍以普通身份运行");
     } catch (error: unknown) {
       console.error("提权重启失败：", error);
       setStatus("提权重启失败");

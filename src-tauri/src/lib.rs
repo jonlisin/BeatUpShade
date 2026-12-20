@@ -1110,8 +1110,8 @@ mod native {
 
 #[cfg(windows)]
 mod elevation {
+    use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
-    use std::ptr;
 
     unsafe extern "system" {
         fn ShellExecuteW(
@@ -1128,10 +1128,17 @@ mod elevation {
     /// Returns `Ok(true)` when an elevated instance was started.
     pub fn relaunch_elevated() -> Result<bool, String> {
         let exe = std::env::current_exe().map_err(|error| error.to_string())?;
-        let mut op: Vec<u16> = std::ffi::OsStr::new("runas").encode_wide().collect();
+        let exe_dir = exe
+            .parent()
+            .map(|dir| dir.as_os_str().to_owned())
+            .ok_or_else(|| "无法定位程序所在目录".to_string())?;
+
+        let mut op: Vec<u16> = OsStr::new("runas").encode_wide().collect();
         op.push(0);
         let mut file: Vec<u16> = exe.as_os_str().encode_wide().collect();
         file.push(0);
+        let mut dir: Vec<u16> = exe_dir.encode_wide().collect();
+        dir.push(0);
         let empty: Vec<u16> = vec![0];
         // SW_SHOWNORMAL = 1
         let result = unsafe {
@@ -1140,7 +1147,7 @@ mod elevation {
                 op.as_ptr(),
                 file.as_ptr(),
                 empty.as_ptr(),
-                ptr::null(),
+                dir.as_ptr(),
                 1,
             )
         };
@@ -1150,10 +1157,26 @@ mod elevation {
 }
 
 #[tauri::command]
-fn relaunch_as_admin() -> Result<bool, String> {
+fn relaunch_as_admin(app: tauri::AppHandle) -> Result<bool, String> {
     #[cfg(windows)]
     {
-        elevation::relaunch_elevated()
+        match elevation::relaunch_elevated() {
+            Ok(true) => {
+                // Elevated instance is starting; close this standard instance so
+                // only one copy runs. Tear down after a short beat so the
+                // ShellExecute hand-off completes.
+                // Drop the current instance on a short background thread so the
+                // ShellExecute hand-off finishes before we exit.
+                let handle = app.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(150));
+                    handle.exit(0);
+                });
+                Ok(true)
+            }
+            Ok(false) => Ok(false),
+            Err(error) => Err(error),
+        }
     }
     #[cfg(not(windows))]
     {
