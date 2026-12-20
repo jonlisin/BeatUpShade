@@ -1,7 +1,7 @@
 use serde::Serialize;
 use std::fs;
 use std::sync::{
-    Arc, Mutex,
+    Arc, Condvar, Mutex,
     atomic::{AtomicBool, Ordering},
 };
 use std::time::Instant;
@@ -35,6 +35,11 @@ struct AppState {
     overlay_visible: AtomicBool,
     picking_window: AtomicBool,
     mask_dragging: AtomicBool,
+    /// Signals the background poller thread whenever visibility or picker mode
+    /// changes, so it can sleep on the condvar instead of waking on a timer.
+    poller_notify: Condvar,
+    /// Guard for the poller's parked/active decision; paired with `poller_notify`.
+    poller_lock: Mutex<bool>,
 }
 
 #[derive(Clone, Copy)]
@@ -120,8 +125,17 @@ fn save_settings(app: tauri::AppHandle, mut settings: serde_json::Value) -> Resu
     fs::write(path, contents).map_err(|error| error.to_string())
 }
 
-fn save_mini_toolbar_position(
-    app: &tauri::AppHandle,
+/// Wake the background poller after visibility / picker-mode state changes.
+fn notify_poller(state: &AppState) {
+    let mut parked = state
+        .poller_lock
+        .lock()
+        .expect("poller lock poisoned");
+    *parked = false;
+    state.poller_notify.notify_one();
+}
+
+fn save_mini_toolbar_position(app: &tauri::AppHandle,
     position: PhysicalPosition<i32>,
 ) -> Result<(), String> {
     let path = settings_file(app)?;
@@ -214,6 +228,7 @@ fn start_window_picker(
         .map_err(|error| error.to_string())?;
     state.mask_dragging.store(false, Ordering::SeqCst);
     state.picking_window.store(true, Ordering::SeqCst);
+    notify_poller(&state);
     Ok(())
 }
 
@@ -324,6 +339,7 @@ fn select_target_window(
     if !visible {
         state.mask_dragging.store(false, Ordering::SeqCst);
     }
+    notify_poller(&state);
     let overlay = app
         .get_webview_window("overlay")
         .ok_or_else(|| "找不到遮罩窗口".to_string())?;
@@ -355,6 +371,7 @@ fn set_overlay_visible(
             .lock()
             .map_err(|error| error.to_string())? = None;
     }
+    notify_poller(&state);
     let overlay = app
         .get_webview_window("overlay")
         .ok_or_else(|| "找不到遮罩窗口".to_string())?;
@@ -690,6 +707,28 @@ mod native {
             let mut last_picker_highlight = None;
             let mut cursor_events_ignored = true;
             loop {
+                // Park on a condvar while neither the overlay nor the picker is
+                // active. The state commands wake us through `poller_notify`, so
+                // an idle app does not wake on any timer at all.
+                let active = target.overlay_visible.load(std::sync::atomic::Ordering::SeqCst)
+                    || target.picking_window.load(std::sync::atomic::Ordering::SeqCst);
+                if !active {
+                    let mut parked = target
+                        .poller_lock
+                        .lock()
+                        .expect("poller lock poisoned");
+                    // Re-check under the lock to avoid a missed notify between
+                    // the atomic read and parking.
+                    while !target.overlay_visible.load(std::sync::atomic::Ordering::SeqCst)
+                        && !target.picking_window.load(std::sync::atomic::Ordering::SeqCst)
+                    {
+                        parked = target
+                            .poller_notify
+                            .wait(parked)
+                            .expect("poller condvar wait failed");
+                    }
+                    continue;
+                }
                 let f12_down = unsafe { GetAsyncKeyState(0x7B) } < 0;
                 if f12_down && !last_f12_down {
                     if let Err(error) = toggle_mini_toolbar(app.clone()) {
@@ -741,6 +780,7 @@ mod native {
                                 }
                             }
                         }
+                        super::notify_poller(&target);
                     }
                 } else if left_clicked
                     && !picker_requested
@@ -952,6 +992,7 @@ mod native {
         });
     }
 
+
     fn cursor_position() -> Option<Point> {
         let mut point = Point { x: 0, y: 0 };
         (unsafe { GetCursorPos(&mut point) } != 0).then_some(point)
@@ -1068,7 +1109,99 @@ mod native {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[cfg(windows)]
+mod elevation {
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr;
+
+    unsafe extern "system" {
+        fn ShellExecuteW(
+            hwnd: isize,
+            op: *const u16,
+            file: *const u16,
+            params: *const u16,
+            dir: *const u16,
+            show: i32,
+        ) -> isize;
+        fn GetTokenInformation(
+            token: isize,
+            info_class: u32,
+            info: *mut u8,
+            info_len: u32,
+            return_len: *mut u32,
+        ) -> i32;
+        fn OpenProcessToken(process: isize, access: u32, token: *mut isize) -> i32;
+        fn GetCurrentProcess() -> isize;
+    }
+
+    /// Whether the current process is running with an elevated (administrator) token.
+    pub fn is_elevated() -> bool {
+        let mut token: isize = 0;
+        // TOKEN_QUERY = 0x0008
+        if unsafe { OpenProcessToken(GetCurrentProcess(), 0x0008, &mut token) } == 0 {
+            return false;
+        }
+        // TokenElevation = 2
+        let mut elevation: u32 = 0;
+        let mut len: u32 = 0;
+        let ok = unsafe {
+            GetTokenInformation(
+                token,
+                2,
+                &mut elevation as *mut u32 as *mut u8,
+                4,
+                &mut len,
+            )
+        };
+        ok != 0 && elevation != 0
+    }
+
+    /// Ask Windows to relaunch the current executable elevated, surfacing the UAC
+    /// prompt. Returns `Ok(true)` if an elevated instance was launched, `Ok(false)`
+    /// if the user cancelled (or the request otherwise failed), in which case the
+    /// caller continues normally as a standard user.
+    pub fn relaunch_elevated() -> bool {
+        let exe = match std::env::current_exe() {
+            Ok(exe) => exe,
+            Err(_) => return false,
+        };
+        let mut op: Vec<u16> = std::ffi::OsStr::new("runas").encode_wide().collect();
+        op.push(0);
+        let mut file: Vec<u16> = exe.as_os_str().encode_wide().collect();
+        file.push(0);
+        let empty: Vec<u16> = vec![0];
+        // SW_SHOWNORMAL = 1
+        let result = unsafe {
+            ShellExecuteW(
+                0,
+                op.as_ptr(),
+                file.as_ptr(),
+                empty.as_ptr(),
+                ptr::null(),
+                1,
+            )
+        };
+        // ShellExecute returns a value <= 32 on error; ERROR_CANCELLED = 1223.
+        result > 32
+    }
+}
+
 pub fn run() {
+    #[cfg(windows)]
+    {
+        // Double-clicking should prompt for administrator rights. If the user
+        // declines the UAC prompt, we fall back and keep running as a standard
+        // user instead of exiting or looping.
+        if !elevation::is_elevated() {
+            if elevation::relaunch_elevated() {
+                // An elevated instance has been started; this standard instance
+                // exits so only one copy runs.
+                return;
+            }
+            // UAC cancelled or elevation unavailable: continue as standard user.
+        }
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             // A second launch must not become a second owner of the global hotkeys:
@@ -1122,6 +1255,8 @@ pub fn run() {
                 overlay_visible: AtomicBool::new(selected.is_some()),
                 picking_window: AtomicBool::new(false),
                 mask_dragging: AtomicBool::new(false),
+                poller_notify: Condvar::new(),
+                poller_lock: Mutex::new(false),
             });
             app.manage(state.clone());
 
@@ -1208,6 +1343,7 @@ pub fn run() {
                 if let Ok(mut selected_mask) = state.selected_mask.lock() {
                     *selected_mask = None;
                 }
+                notify_poller(&state);
             }
             for label in ["overlay", "mini-toolbar", "preset-editor"] {
                 if let Some(child) = window.app_handle().get_webview_window(label) {
@@ -1216,6 +1352,10 @@ pub fn run() {
                     }
                 }
             }
+            // Close the whole process tree: the main window is the last thing the
+            // user closes, so leaving behind hidden overlay / toolbar / editor
+            // webviews or worker threads would orphan the app.
+            window.app_handle().exit(0);
         })
         .invoke_handler(tauri::generate_handler![
             list_target_windows,
