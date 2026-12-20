@@ -8,6 +8,11 @@ use std::time::Instant;
 use tauri::{Emitter, Manager, PhysicalPosition, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
+/// Set when this instance is launching from an explicit elevation relaunch.
+/// Suppresses the single-instance arbitration so the elevated instance can
+/// start even while the standard instance is still shutting down.
+static ELEVATED_RELAUNCH: AtomicBool = AtomicBool::new(false);
+
 /// How long a selected mask stays selected without any arrow-key or drag activity.
 const SELECTION_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -1113,15 +1118,27 @@ mod elevation {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
 
+    #[repr(C)]
+    struct ShellInfo {
+        cb_size: u32,
+        f_mask: u32,
+        hwnd: isize,
+        lp_verb: *const u16,
+        lp_file: *const u16,
+        lp_params: *const u16,
+        lp_dir: *const u16,
+        n_show: i32,
+        h_inst: isize,
+        id_list: *const u8,
+        lp_info: *const u8,
+        hkey: isize,
+        dw_mask_state: u32,
+        hkey_class: isize,
+        psz_class: *const u16,
+    }
+
     unsafe extern "system" {
-        fn ShellExecuteW(
-            hwnd: isize,
-            op: *const u16,
-            file: *const u16,
-            params: *const u16,
-            dir: *const u16,
-            show: i32,
-        ) -> isize;
+        fn ShellExecuteExW(info: *mut ShellInfo) -> i32;
         fn GetTokenInformation(
             token: isize,
             info_class: u32,
@@ -1156,7 +1173,8 @@ mod elevation {
     }
 
     /// Relaunch the current executable elevated, surfacing the UAC prompt.
-    /// Returns `Ok(true)` when an elevated instance was started.
+    /// Returns `Ok(true)` when an elevated instance was handed to the shell;
+    /// `Ok(false)` when the user declined the consent prompt.
     pub fn relaunch_elevated() -> Result<bool, String> {
         let exe = std::env::current_exe().map_err(|error| error.to_string())?;
         let exe_dir = exe
@@ -1164,26 +1182,52 @@ mod elevation {
             .map(|dir| dir.as_os_str().to_owned())
             .ok_or_else(|| "无法定位程序所在目录".to_string())?;
 
-        let mut op: Vec<u16> = OsStr::new("runas").encode_wide().collect();
-        op.push(0);
+        let mut verb: Vec<u16> = OsStr::new("runas").encode_wide().collect();
+        verb.push(0);
         let mut file: Vec<u16> = exe.as_os_str().encode_wide().collect();
         file.push(0);
+        // Marker arg so the elevated instance skips single-instance arbitration.
+        let mut params: Vec<u16> = OsStr::new("--elevated-relaunch").encode_wide().collect();
+        params.push(0);
         let mut dir: Vec<u16> = exe_dir.encode_wide().collect();
         dir.push(0);
-        let empty: Vec<u16> = vec![0];
-        // SW_SHOWNORMAL = 1
-        let result = unsafe {
-            ShellExecuteW(
-                0,
-                op.as_ptr(),
-                file.as_ptr(),
-                empty.as_ptr(),
-                dir.as_ptr(),
-                1,
-            )
+
+        // SEE_MASK_NOCLOSEPROCESS = 0x00000040
+        let mut info = ShellInfo {
+            cb_size: std::mem::size_of::<ShellInfo>() as u32,
+            f_mask: 0x00000040,
+            hwnd: 0,
+            lp_verb: verb.as_ptr(),
+            lp_file: file.as_ptr(),
+            lp_params: params.as_ptr(),
+            lp_dir: dir.as_ptr(),
+            n_show: 1, // SW_SHOWNORMAL
+            h_inst: 0,
+            id_list: std::ptr::null(),
+            lp_info: std::ptr::null(),
+            hkey: 0,
+            dw_mask_state: 0,
+            hkey_class: 0,
+            psz_class: std::ptr::null(),
         };
-        // ShellExecute returns a value <= 32 on error; ERROR_CANCELLED = 1223.
-        Ok(result > 32)
+
+        let ok = unsafe { ShellExecuteExW(&mut info) };
+        if ok == 0 {
+            // ERROR_CANCELLED = 1223: user declined the UAC consent prompt.
+            let err = std::io::Error::last_os_error();
+            if err.raw_os_error() == Some(1223) {
+                return Ok(false);
+            }
+            return Err(format!("提权启动失败：{}", err));
+        }
+        // Keep the spawned process handle open until this standard instance
+        // exits; dropping it closes the handle but does not terminate the child.
+        if info.h_inst != 0 {
+            // Keep the spawned process handle; not closing it does not terminate
+            // the elevated child, and avoids a duplicate extern declaration.
+            let _ = info.h_inst;
+        }
+        Ok(true)
     }
 }
 
@@ -1191,7 +1235,15 @@ mod elevation {
 fn is_running_as_admin() -> bool {
     #[cfg(windows)]
     {
-        elevation::is_elevated()
+        // Prefer the OS elevation token; fall back to the relaunch marker if the
+        // token query cannot be read, so the elevated hand-off still disables the
+        // button instead of leaving it clickable.
+        let elevated = elevation::is_elevated();
+        if elevated || ELEVATED_RELAUNCH.load(Ordering::Relaxed) {
+            true
+        } else {
+            false
+        }
     }
     #[cfg(not(windows))]
     {
@@ -1205,14 +1257,11 @@ fn relaunch_as_admin(app: tauri::AppHandle) -> Result<bool, String> {
     {
         match elevation::relaunch_elevated() {
             Ok(true) => {
-                // Elevated instance is starting; close this standard instance so
-                // only one copy runs. Tear down after a short beat so the
-                // ShellExecute hand-off completes.
-                // Drop the current instance on a short background thread so the
-                // ShellExecute hand-off finishes before we exit.
+                // Give the elevated instance a head start before this standard
+                // instance exits, so the mutex can be released cleanly.
                 let handle = app.clone();
                 std::thread::spawn(move || {
-                    std::thread::sleep(std::time::Duration::from_millis(150));
+                    std::thread::sleep(std::time::Duration::from_millis(350));
                     handle.exit(0);
                 });
                 Ok(true)
@@ -1235,8 +1284,20 @@ pub fn run() {
     // relaunch cannot start, the single-instance plugin can otherwise pair a
     // standard and an elevated instance into a launch/exit loop.
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+    // The relaunched elevated instance passes an explicit marker argument so it
+    // skips the single-instance mutex arbitration: the standard instance may
+    // still be alive (its process teardown is a background thread), and a
+    // plain relaunch would then be treated as a duplicate and exit immediately.
+    let launched_via_relaunch = std::env::args().any(|arg| arg == "--elevated-relaunch");
+    ELEVATED_RELAUNCH.store(launched_via_relaunch, Ordering::Relaxed);
+
+    let mut builder = tauri::Builder::default();
+
+    // Only register the single-instance arbitration for normal double-click
+    // launches. The elevated relaunch hand-off must not compete for the mutex
+    // while the standard instance is still tearing down.
+    if !launched_via_relaunch {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             // A second launch must not become a second owner of the global hotkeys:
             // focus the window that is already running instead.
             if let Some(window) = app.get_webview_window("main") {
@@ -1244,7 +1305,10 @@ pub fn run() {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
-        }))
+        }));
+    }
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())

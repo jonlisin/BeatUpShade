@@ -333,7 +333,7 @@ export function useBeatUpShade() {
           const admin = await invokeTauri<boolean>(commands.isRunningAsAdmin);
           if (!cancelled) setRunningAsAdmin(admin);
         } catch (error) {
-          console.error("读取配置文件失败：", error);
+          console.error("读取提权状态失败：", error);
         }
       }
       if (cancelled) return;
