@@ -36,6 +36,7 @@ export function useBeatUpShade() {
   const [activeSub, setActiveSub] = useState<ActiveSub>("size");
   const [presetsExpanded, setPresetsExpanded] = useState(false);
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
+  const [runningAsAdmin, setRunningAsAdmin] = useState(false);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -329,6 +330,8 @@ export function useBeatUpShade() {
             syncSettingsState(normalized);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
           }
+          const admin = await invokeTauri<boolean>(commands.isRunningAsAdmin);
+          if (!cancelled) setRunningAsAdmin(admin);
         } catch (error) {
           console.error("读取配置文件失败：", error);
         }
@@ -454,6 +457,7 @@ export function useBeatUpShade() {
     overlayVisible,
     status,
     selectedMask,
+    runningAsAdmin,
     activePage,
     setActivePage,
     activeSub,

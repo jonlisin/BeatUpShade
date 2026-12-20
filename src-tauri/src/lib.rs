@@ -1122,6 +1122,37 @@ mod elevation {
             dir: *const u16,
             show: i32,
         ) -> isize;
+        fn GetTokenInformation(
+            token: isize,
+            info_class: u32,
+            info: *mut u8,
+            info_len: u32,
+            return_len: *mut u32,
+        ) -> i32;
+        fn OpenProcessToken(process: isize, access: u32, token: *mut isize) -> i32;
+        fn GetCurrentProcess() -> isize;
+    }
+
+    /// Whether the current process runs with an elevated (administrator) token.
+    pub fn is_elevated() -> bool {
+        let mut token: isize = 0;
+        // TOKEN_QUERY = 0x0008
+        if unsafe { OpenProcessToken(GetCurrentProcess(), 0x0008, &mut token) } == 0 {
+            return false;
+        }
+        // TokenElevation = 2
+        let mut elevation: u32 = 0;
+        let mut len: u32 = 0;
+        let ok = unsafe {
+            GetTokenInformation(
+                token,
+                2,
+                &mut elevation as *mut u32 as *mut u8,
+                4,
+                &mut len,
+            )
+        };
+        ok != 0 && elevation != 0
     }
 
     /// Relaunch the current executable elevated, surfacing the UAC prompt.
@@ -1153,6 +1184,18 @@ mod elevation {
         };
         // ShellExecute returns a value <= 32 on error; ERROR_CANCELLED = 1223.
         Ok(result > 32)
+    }
+}
+
+#[tauri::command]
+fn is_running_as_admin() -> bool {
+    #[cfg(windows)]
+    {
+        elevation::is_elevated()
+    }
+    #[cfg(not(windows))]
+    {
+        false
     }
 }
 
@@ -1361,7 +1404,8 @@ pub fn run() {
             hide_preset_editor,
             load_settings,
             save_settings,
-            relaunch_as_admin
+            relaunch_as_admin,
+            is_running_as_admin
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

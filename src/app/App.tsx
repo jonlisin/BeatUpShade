@@ -76,14 +76,15 @@ export function App() {
         </div>
         <button
           type="button"
-          title="以管理员身份运行以与游戏无缝交互，在游戏中无需点击桌面进行操作切换"
+          disabled={b.runningAsAdmin}
+          title={b.runningAsAdmin ? "当前已以管理员身份运行" : "以管理员身份运行以与游戏无缝交互，在游戏中无需点击桌面进行操作切换"}
           onClick={() => void b.actions.relaunchAsAdmin()}
-          className="ml-auto inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#7867ff]/30 to-[#4fb0ff]/25 px-3 text-[10px] font-semibold text-[#e6e2ff] shadow-[0_2px_10px_rgba(120,103,255,0.25)] backdrop-blur-md transition-all duration-200 hover:border-white/25 hover:from-[#7867ff]/50 hover:to-[#4fb0ff]/40 hover:text-white hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)] active:scale-95"
+          className="ml-auto inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[10px] font-semibold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 enabled:border-white/15 enabled:bg-gradient-to-r enabled:from-[#7867ff]/30 enabled:to-[#4fb0ff]/25 enabled:text-[#e6e2ff] enabled:shadow-[0_2px_10px_rgba(120,103,255,0.25)] enabled:backdrop-blur-md enabled:hover:border-white/25 enabled:hover:from-[#7867ff]/50 enabled:hover:to-[#4fb0ff]/40 enabled:hover:text-white enabled:hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)]"
         >
           <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
             <path d="M8 1.5l2.1 4.26 4.69.68-3.39 3.3.8 4.67L8 12.27l-4.2 2.14.8-4.67-3.39-3.3 4.69-.68L8 1.5z" fill="currentColor" opacity="0.9" />
           </svg>
-          以管理员身份运行
+          {b.runningAsAdmin ? "管理员身份运行中" : "以管理员身份运行"}
         </button>
       </header>
 
