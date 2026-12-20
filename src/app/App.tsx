@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   GlassButton,
   GlassTabs,
@@ -392,6 +392,23 @@ function PreviewScreen({ settings }: { settings: Settings }) {
 function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd: () => void }) {
   const { settings, actions } = b;
   const visible = b.presetsExpanded ? settings.presets : settings.presets.slice(0, 10);
+  // Local text drafts for each width input, so typing an intermediate value
+  // like "190" or "182" is not clamped to 20 while still being entered.
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+
+  const draftWidth = (index: number, presetWidth: number) =>
+    drafts[index] ?? String(presetWidth);
+
+  const commitWidth = (index: number) => {
+    const parsed = Number(drafts[index]);
+    actions.updatePresetWidth(index, Number.isFinite(parsed) ? parsed : settings.presets[index].width);
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[index];
+      return next;
+    });
+  };
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
@@ -420,7 +437,7 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
         <summary className="cursor-pointer text-[12px] text-[#b0b7d0]">自定义预设名称和宽度</summary>
         <div className="mt-2 flex flex-col gap-1.5">
           {settings.presets.map((preset, index) => (
-            <div key={index} className="flex items-center gap-1.5">
+            <div key={preset.name + index} className="flex items-center gap-1.5">
               <input
                 type="text"
                 maxLength={24}
@@ -433,8 +450,11 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
                 min={20}
                 max={MASK_WIDTH_MAX}
                 step={1}
-                value={preset.width}
-                onChange={(e) => actions.updatePresetWidth(index, Number(e.target.value))}
+                value={draftWidth(index, preset.width)}
+                onChange={(e) => setDrafts((prev) => ({ ...prev, [index]: e.target.value }))}
+                onBlur={() => commitWidth(index)}
+                onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+                onFocus={(e) => e.target.select()}
                 className="preset-width-input h-8 w-[58px] min-w-0 rounded-lg bg-white/10 px-1.5 text-[11px] text-neutral-100 outline-none"
               />
               <GlassButton

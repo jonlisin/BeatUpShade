@@ -16,7 +16,8 @@ const store = createSettingsStore();
 function PresetEditorApp() {
   const [target, setTarget] = useState<string>("new");
   const [name, setName] = useState("");
-  const [width, setWidth] = useState<number>(store.settings.width);
+  const [widthText, setWidthText] = useState<string>(String(store.settings.width));
+  const [draftWidth, setDraftWidth] = useState<number>(store.settings.width);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -24,7 +25,8 @@ function PresetEditorApp() {
       const presets = store.settings.presets;
       setTarget(presets.length < 30 ? "new" : "0");
       setName(presets.length < 30 ? `预设${presets.length + 1}` : "");
-      setWidth(store.settings.width);
+      setWidthText(String(store.settings.width));
+      setDraftWidth(store.settings.width);
       setReady(true);
     });
   }, []);
@@ -50,7 +52,7 @@ function PresetEditorApp() {
 
   const handleSubmit = () => {
     const trimmed = name.trim().slice(0, 24);
-    const roundedWidth = clampPresetWidth(width);
+    const roundedWidth = clampPresetWidth(draftWidth);
     if (!trimmed || !Number.isFinite(roundedWidth)) return;
 
     const presets = store.settings.presets.map((preset) => ({ ...preset }));
@@ -114,8 +116,13 @@ function PresetEditorApp() {
               min={20}
               max={MASK_WIDTH_MAX}
               step={1}
-              value={width}
-              onChange={(e) => setWidth(Number(e.target.value))}
+              value={widthText}
+              onChange={(e) => {
+                setWidthText(e.target.value);
+                const parsed = Number(e.target.value);
+                if (Number.isFinite(parsed)) setDraftWidth(parsed);
+              }}
+              onBlur={() => setWidthText(String(draftWidth))}
               className="h-11 rounded-full bg-white/10 px-4 text-sm text-neutral-100 outline-none"
             />
           </label>
