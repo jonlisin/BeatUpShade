@@ -74,7 +74,17 @@ export function App() {
           <h1 className="text-[15px] font-extrabold tracking-tight">激舞挡板 <span className="font-normal text-[#aeb3d2]">BeatUpShade</span></h1>
           <p className="mt-0.5 text-[11px] text-[#8992a8]">精准调节 · 专注视野 · 实时跟随窗口</p>
         </div>
-        <span className="ml-auto inline-flex h-[22px] items-center whitespace-nowrap rounded-full border border-white/15 bg-white/[0.06] px-3 text-[10px] font-semibold tracking-[0.12em] text-[#c0c6df]">AUDITION BEATUP</span>
+        <button
+          type="button"
+          title="以管理员身份运行以与游戏无缝交互，在游戏中无需点击桌面进行操作切换"
+          onClick={() => void b.actions.relaunchAsAdmin()}
+          className="ml-auto inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-gradient-to-r from-[#7867ff]/30 to-[#4fb0ff]/25 px-3 text-[10px] font-semibold text-[#e6e2ff] shadow-[0_2px_10px_rgba(120,103,255,0.25)] backdrop-blur-md transition-all duration-200 hover:border-white/25 hover:from-[#7867ff]/50 hover:to-[#4fb0ff]/40 hover:text-white hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)] active:scale-95"
+        >
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
+            <path d="M8 1.5l2.1 4.26 4.69.68-3.39 3.3.8 4.67L8 12.27l-4.2 2.14.8-4.67-3.39-3.3 4.69-.68L8 1.5z" fill="currentColor" opacity="0.9" />
+          </svg>
+          以管理员身份运行
+        </button>
       </header>
 
       <GlassTabs
@@ -334,17 +344,7 @@ export function App() {
 
       <footer className="flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-[#8790ad]">
         <span>BeatUpShade <b className="text-[#c1c6dc]">V{__APP_VERSION__}</b> Designed by Jonlisin(煙嵐)</span>
-        <button
-          type="button"
-          title="以管理员身份运行以与游戏无缝交互，在游戏中无需点击桌面进行操作切换"
-          onClick={() => void b.actions.relaunchAsAdmin()}
-          className="group relative inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-gradient-to-r from-[#7867ff]/30 to-[#4fb0ff]/25 px-3 py-1 text-[10px] font-semibold text-[#e6e2ff] shadow-[0_2px_10px_rgba(120,103,255,0.25)] backdrop-blur-md transition-all duration-200 hover:border-white/25 hover:from-[#7867ff]/50 hover:to-[#4fb0ff]/40 hover:text-white hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)] active:scale-95"
-        >
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-            <path d="M8 1.5l2.1 4.26 4.69.68-3.39 3.3.8 4.67L8 12.27l-4.2 2.14.8-4.67-3.39-3.3 4.69-.68L8 1.5z" fill="currentColor" opacity="0.9" />
-          </svg>
-          以管理员身份运行
-        </button>
+        <span>设置仅保存在本机</span>
       </footer>
 
       <PresetDialog
