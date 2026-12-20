@@ -139,7 +139,7 @@ export function App() {
                 <div className="flex flex-col gap-3">
                   <RangeSlider
                     size="sm"
-                    label="遮罩垂直位置"
+                    label="挡板垂直位置"
                     value={settings.position}
                     min={65}
                     max={75}
@@ -149,7 +149,7 @@ export function App() {
                   />
                   <RangeSlider
                     size="sm"
-                    label="遮罩高度"
+                    label="挡板高度"
                     value={settings.height}
                     min={150}
                     max={250}
@@ -159,7 +159,7 @@ export function App() {
                   />
                   <RangeSlider
                     size="sm"
-                    label="左右遮罩宽度（对称）"
+                    label="左右挡板宽度（对称）"
                     value={settings.width}
                     min={20}
                     max={MASK_WIDTH_MAX}
@@ -184,11 +184,11 @@ export function App() {
                     showValue
                   />
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-neutral-200">遮罩颜色</span>
-                    <label className="cursor-pointer" aria-label="选择遮罩颜色">
+                    <span className="text-xs text-neutral-200">挡板颜色</span>
+                    <label className="cursor-pointer" aria-label="选择挡板颜色">
                       <input
                         type="color"
-                        aria-label="选择遮罩颜色"
+                        aria-label="选择挡板颜色"
                         value={settings.color}
                         onChange={(e) => actions.update({ color: e.target.value })}
                         className="h-8 w-16 cursor-pointer rounded-lg bg-transparent"
@@ -301,7 +301,7 @@ export function App() {
               <span className="text-[#79d4a9]">实时</span>
             </div>
             <PreviewScreen settings={settings} />
-            <p className="shell-hint">两侧遮罩始终对称并贴合目标窗口边缘；拖动挡板内侧边缘可调节宽度。</p>
+            <p className="shell-hint">两侧挡板始终对称并贴合目标窗口边缘；拖动挡板内侧边缘可调节宽度。</p>
           </GlassCard>
 
           <GlassCard className="p-3">

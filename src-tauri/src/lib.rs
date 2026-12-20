@@ -342,7 +342,7 @@ fn select_target_window(
     notify_poller(&state);
     let overlay = app
         .get_webview_window("overlay")
-        .ok_or_else(|| "找不到遮罩窗口".to_string())?;
+        .ok_or_else(|| "找不到挡板窗口".to_string())?;
     if !visible {
         overlay.hide().map_err(|error| error.to_string())?;
     }
@@ -374,7 +374,7 @@ fn set_overlay_visible(
     notify_poller(&state);
     let overlay = app
         .get_webview_window("overlay")
-        .ok_or_else(|| "找不到遮罩窗口".to_string())?;
+        .ok_or_else(|| "找不到挡板窗口".to_string())?;
     if !visible {
         overlay.hide().map_err(|error| error.to_string())?;
     }
@@ -1245,7 +1245,7 @@ pub fn run() {
                 interaction: Mutex::new(InteractionSettings {
                     width: 200,
                     height: 200,
-                    position: 69.0,
+                    position: 68.7,
                     scale_factor: 1.0,
                     locked: false,
                     shortcuts_enabled: true,

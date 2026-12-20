@@ -49,7 +49,7 @@ export const defaults: Settings = {
   height: 200,
   width: 200,
   opacity: 100,
-  position: 69,
+  position: 68.7,
   color: "#000000",
   image: null,
   presets: [{ name: "默认", width: 200, usageCount: 0, positionLocked: false }],
