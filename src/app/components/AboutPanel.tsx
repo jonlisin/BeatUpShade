@@ -150,8 +150,8 @@ export function AboutPanel({ version, onStatus }: AboutPanelProps) {
           <div className="mt-2">
             <InfoRow label="程序名称">激舞挡板（BeatUpShade）</InfoRow>
             <InfoRow label="作者">Jonlisin（煙嵐）</InfoRow>
-            <InfoRow label="协作">妙妙</InfoRow>
-            <InfoRow label="仓库">jonlisin/BeatUpShade</InfoRow>
+            <InfoRow label="协作">Ella（妙妙）</InfoRow>
+            <InfoRow label="仓库">https://github.com/jonlisin/BeatUpShade</InfoRow>
             <InfoRow label="开源许可">MIT License</InfoRow>
           </div>
         </GlassCard>
