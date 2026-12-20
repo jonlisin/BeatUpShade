@@ -318,7 +318,7 @@ export function App() {
           <GlassCard className="p-3">
             <RangeSlider
               size="sm"
-              label="遮挡宽度"
+              label="挡板宽度"
               value={settings.width}
               min={20}
               max={MASK_WIDTH_MAX}
@@ -328,7 +328,7 @@ export function App() {
             />
             <RangeSlider
               size="sm"
-              label="遮挡透明度"
+              label="挡板不透明度"
               value={settings.opacity}
               min={20}
               max={100}

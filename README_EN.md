@@ -4,17 +4,21 @@ BeatUpShade is a Windows desktop screen-shade utility built with Tauri 2, Rust, 
 
 The main settings window is built with React 19 and Tailwind CSS v4 on top of a liquid-glass component library; the shade overlay, mini toolbar, and preset editor remain lightweight native TypeScript pages.
 
+> **Run as administrator for seamless in-game shade interaction.** With administrator rights the shades sit above the game window and receive mouse input, so you can select and adjust them inside the game without clicking back to the desktop. Use the **Run as administrator** button at the top-right of the main window, or right-click the executable and choose **Run as administrator**. BeatUpShade starts unelevated on purpose, so a declined UAC prompt cannot trap the app in a relaunch loop.
+
 ## Features
 
 - Finds `audition.exe` and `BeatWorld.exe` first; choose another target from the window list or use the window picker.
 - Follows the target window and supports showing, hiding, locking, and interactively adjusting the shades.
+- Opt-in elevation: a normal double-click starts unelevated, and the **Run as administrator** button in the header relaunches it elevated in one click when the shades need to sit above the game window.
 - Adjusts symmetric shade width, height, and vertical position; includes width presets, preset sorting, and a mini floating toolbar.
-- The main window is fixed at 552 × 552 and split into Console, Appearance, Shortcuts, and Settings pages; Appearance has Position & Size, Color & Image, and Width Presets sub-tabs.
+- The main window is fixed at 552 × 552 and split into Console, Appearance, Shortcuts, Settings, and About pages; Appearance has Position & Size, Color & Image, and Width Presets sub-tabs.
 - The shade preview reuses the overlay window's real DOM and styles, so the preview matches the live result.
 - Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window that adds a new preset or replaces an existing one.
 - The mini toolbar uses the glass style, shows at most 10 presets in one row, and folds the rest behind a `+N` button; expanding adapts the window height to the rows shown, and the bottom-right handle resizes it manually.
 - Customizes color, opacity, solid-color mode, and image backgrounds. Supported image formats are PNG, SVG, JPEG, WebP, GIF, and BMP; each image must be no larger than 1.5 MB.
 - A fixed 300 px width ruler with 10 segments, two tick levels, and labels 1–10 appears while a shade is selected, or for about 3 seconds after applying a preset or adjusting width.
+- Checks for updates itself: a silent check 2.5 s after launch that only speaks up when a newer release exists, plus a one-click download-install-relaunch flow on the About page, verified with minisign signatures.
 - Saves settings locally and attempts to migrate settings from the previous browser `localStorage` on first launch.
 
 ## Screenshot
@@ -24,6 +28,38 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 The left column holds the console controls and target-window picker; the right column holds the shade preview plus quick width and opacity sliders.
 
 ## Changelog
+
+### v1.2.0 — opt-in elevation, unified wording, new icons (2026-12-20)
+
+Eight commits and 28 changed files (+235 / −38) since `v1.1.2`.
+
+**Added**
+
+- **Run as administrator** button in the header, in the slot the `AUDITION BEATUP` badge used to occupy: it closes the current instance and relaunches it elevated, so the shades can be selected and adjusted inside the game without clicking back to the desktop. The button explains that purpose in its tooltip.
+- `relaunch_as_admin` command backed by `ShellExecuteW` with the `runas` verb; failures surface an error instead of failing silently.
+
+**Changed**
+
+- Elevation is now opt-in: the installer manifest is `asInvoker` again, so a double-click starts unelevated with no UAC prompt.
+- Wording unified from 遮罩 to 挡板 across the overlay title, main window title, `aria-label`s, appearance settings, quick sliders, and the preview hint.
+- Default shade vertical position moved from 69 to 68.7.
+- Closing the main window now closes the overlay, mini toolbar, and preset editor first and then exits the process, leaving no hidden windows or background threads.
+- The window-follow thread parks on a condition variable while the overlay is hidden and no window pick is running, instead of waking on a timer.
+- New high-resolution application icon set (32 / 128 / 128@2x, Square 30-310, StoreLogo, ico, icns, png).
+
+**Fixed**
+
+- Preset width input no longer clamps to the 20 px floor mid-typing: the field keeps the raw text, refills on blur, and validates 20-500 on submit, in both the inline row and the separate preset editor.
+- Removed the startup-elevation path that let a standard and an elevated instance relaunch each other in a loop.
+- About page credits and repository link corrected: collaborator shown as Ella (妙妙), repository shown as the full URL.
+
+### v1.1.2 — every shortcut except `F12` dead (2026-12-19)
+
+Fixed a regression from `v1.1.1` where `Esc`, `F3`, and `Ctrl + N` stopped working: several instances were running at once, the first one owned the exclusive `RegisterHotKey` registrations, and later ones failed silently. A single-instance guard now brings the running window forward instead of starting a competing process, and hotkey registration retries for three minutes if the keys are taken.
+
+### v1.1.1 — About page and in-app auto-update (2026-12-19)
+
+Added the fifth (About) tab with credits, version block, and the update entry point; in-app auto-update via the Tauri updater with a silent check 2.5 s after launch; `latest.json` plus minisign signatures in the release pipeline; the wide (800 px) shade width removed and the 500 px ceiling plus sync lock enforced; and the mini toolbar ported from native TypeScript to React. Full details in [CHANGELOG.md](CHANGELOG.md).
 
 ### v1.1.0 — first stable release (2026-12-18)
 
@@ -76,7 +112,7 @@ Full history is recorded in [CHANGELOG.md](CHANGELOG.md). The version moved from
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.1.0` is the project's first stable release and the recommended download: grab `BeatUpShade_1.1.0_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.2.0` is the current recommended download: grab `BeatUpShade_1.2.0_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 
@@ -116,7 +152,21 @@ npm run tauri build
 
 ```
 
-The release workflow builds a Windows NSIS installer when a version tag is pushed (for example, `v1.1.0`). It creates a draft release, uploads the installer, appends its SHA256 to the notes, and only then publishes. A tag containing a hyphen (such as `v1.0.0-rc.2`) is published as a pre-release; a tag without one (such as `v1.1.0`) is published as a full release. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
+The release workflow builds a Windows NSIS installer when a version tag is pushed (for example, `v1.2.0`). It creates a draft release, uploads the installer, appends its SHA256 to the notes, and only then publishes. A tag containing a hyphen (such as `v1.0.0-rc.2`) is published as a pre-release; a tag without one (such as `v1.2.0`) is published as a full release. The workflow uses GitHub's automatically provided `GITHUB_TOKEN`; no custom release secret needs to be stored in the repository.
+
+### Auto-update and signing
+
+The app checks for updates itself: a silent check 2.5 s after launch that only reports a newer release, and a one-click download-install-relaunch flow on the About page. Versions come from `latest.json` in the release, and the installer is verified with a minisign signature whose public key is pinned in `src-tauri/tauri.conf.json` under `plugins.updater.pubkey`.
+
+A local installer build needs the signing key, because `createUpdaterArtifacts` is enabled and a missing key fails the build outright:
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$env:USERPROFILE\.tauri\beatupshade-updater.key" -Raw
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
+npm run tauri build -- --bundles nsis
+```
+
+CI needs `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the repository secrets (the password may be an empty string). **Losing the private key means no installed client can ever accept later versions**, so keep an offline backup. The smoke-build workflow `build-Windows.yml` disables updater artifacts through `src-tauri/tauri.build.conf.json` and therefore needs no key.
 
 ## Settings file
 
@@ -129,6 +179,8 @@ On Windows, settings are stored at:
 ## FAQ
 
 **Why is the target window list empty?** Make sure the target application is running, then refresh the list. The picker can select other visible windows.
+
+**Why can I not click or drag the shades inside the game?** The game window sits above normal-privilege windows, so an unelevated shade is covered and receives no mouse input. Elevate BeatUpShade: click **Run as administrator** at the top-right of the main window, or right-click the executable and choose **Run as administrator**. The shades then line up with the game window seamlessly and no click back to the desktop is needed.
 
 **Why are shortcuts not working?** Check that “Enable shortcuts” is turned on. Arrow keys also require a selected, unlocked shade; `-` works only while the main window is active.
 

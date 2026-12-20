@@ -1,7 +1,32 @@
 # Changelog
 
+> **Run as administrator for seamless in-game shade interaction.** With administrator rights the shades sit above the game window and receive mouse input, so you can select and adjust them without clicking back to the desktop. Launch the elevated instance from the **Run as administrator** button at the top-right of the main window, or right-click the executable and choose **Run as administrator**. BeatUpShade starts unelevated on purpose: an always-elevated launch made a declined UAC prompt or a failed elevated instance fight the standard one through the single-instance guard.
+
 Notable changes to BeatUpShade are recorded here.
 
+## [1.2.0] - 2026-12-20
+
+Opt-in elevation, unified "挡板" wording, and a new icon set.
+
+### Added
+
+- **Run as administrator** button in the main window header (it takes the slot the `AUDITION BEATUP` badge used to occupy): closes the running instance and relaunches it elevated, so the shades work inside the game without switching back to the desktop. The button carries the same hint as a tooltip.
+- `relaunch_as_admin` command, backed by `ShellExecuteW` with the `runas` verb; failures return an error string instead of failing silently.
+
+### Changed
+
+- Permission model is now opt-in elevation: the installer manifest is back to `asInvoker`, so a normal double-click starts unelevated and shows no UAC prompt.
+- Wording unified from 遮罩 to 挡板 across the overlay window title, the main window title, `aria-label`s, appearance settings, the quick sliders, and the preview hint.
+- Default shade vertical position moved from 69 to 68.7.
+- Closing the main window now closes the overlay, mini toolbar, and preset editor first, then exits the process, leaving no hidden windows or background threads behind.
+- The window-follow thread parks on a condition variable while the overlay is hidden and no window pick is in progress, instead of waking on a timer.
+- Replaced the whole application icon set with new high-resolution multi-size assets (32 / 128 / 128@2x, Square 30-310, StoreLogo, ico, icns, png).
+
+### Fixed
+
+- Preset width input no longer clamps to the 20 px floor mid-typing: the field keeps the raw text, refills on blur, and validates 20-500 on submit, in both the inline row and the separate preset editor.
+- Removed the startup-elevation path that let a standard and an elevated instance relaunch each other in a loop; elevation is now explicit.
+- About page credits and repository link corrected: collaborator shown as Ella (妙妙), repository shown as the full URL.
 ## [1.1.2] - 2026-12-19
 
 Fixes a regression where every global shortcut except `F12` stopped working in `1.1.1`.
