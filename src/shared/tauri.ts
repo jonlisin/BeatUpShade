@@ -46,6 +46,7 @@ export const commands = {
   hidePresetEditor: "hide_preset_editor",
   loadSettings: "load_settings",
   saveSettings: "save_settings",
+  relaunchAsAdmin: "relaunch_as_admin",
 } as const;
 
 // Event names shared across windows.

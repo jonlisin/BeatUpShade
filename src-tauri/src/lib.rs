@@ -1108,6 +1108,59 @@ mod native {
     }
 }
 
+#[cfg(windows)]
+mod elevation {
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr;
+
+    unsafe extern "system" {
+        fn ShellExecuteW(
+            hwnd: isize,
+            op: *const u16,
+            file: *const u16,
+            params: *const u16,
+            dir: *const u16,
+            show: i32,
+        ) -> isize;
+    }
+
+    /// Relaunch the current executable elevated, surfacing the UAC prompt.
+    /// Returns `Ok(true)` when an elevated instance was started.
+    pub fn relaunch_elevated() -> Result<bool, String> {
+        let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+        let mut op: Vec<u16> = std::ffi::OsStr::new("runas").encode_wide().collect();
+        op.push(0);
+        let mut file: Vec<u16> = exe.as_os_str().encode_wide().collect();
+        file.push(0);
+        let empty: Vec<u16> = vec![0];
+        // SW_SHOWNORMAL = 1
+        let result = unsafe {
+            ShellExecuteW(
+                0,
+                op.as_ptr(),
+                file.as_ptr(),
+                empty.as_ptr(),
+                ptr::null(),
+                1,
+            )
+        };
+        // ShellExecute returns a value <= 32 on error; ERROR_CANCELLED = 1223.
+        Ok(result > 32)
+    }
+}
+
+#[tauri::command]
+fn relaunch_as_admin() -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        elevation::relaunch_elevated()
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(false)
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // The manifest is asInvoker: double-clicking starts with the standard user
@@ -1284,7 +1337,8 @@ pub fn run() {
             open_preset_editor,
             hide_preset_editor,
             load_settings,
-            save_settings
+            save_settings,
+            relaunch_as_admin
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

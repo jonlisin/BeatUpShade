@@ -243,6 +243,22 @@ export function useBeatUpShade() {
   }, [syncSettingsState, save, broadcast]);
 
   // --- Actions -----------------------------------------------------------------
+  const relaunchAsAdmin = useCallback(async () => {
+    if (!isTauri) return;
+    try {
+      const started = await invokeTauri<boolean>(commands.relaunchAsAdmin);
+      if (started) {
+        // Elevated instance is starting; this standard instance exits so only
+        // one copy runs. If UAC was cancelled, the backend returns false and we
+        // stay open as a standard user.
+        window.close();
+      }
+    } catch (error: unknown) {
+      console.error("提权重启失败：", error);
+      setStatus("提权重启失败");
+    }
+  }, [setStatus]);
+
   const openPresetEditor = useCallback(() => {
     if (isTauri) {
       invokeTauri(commands.openPresetEditor).catch((error: unknown) => {
@@ -466,6 +482,7 @@ export function useBeatUpShade() {
       setStatus,
       setPresetDialogOpen,
       openPresetEditor,
+      relaunchAsAdmin,
     },
   };
 }
