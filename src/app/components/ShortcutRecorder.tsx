@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import { bindingFromEvent, captureState } from "@/shared/keys";
+
+type ShortcutRecorderProps = {
+  label: string;
+  binding: string;
+  /** Shown under the row; use it for "fixed" explanations. */
+  note?: string;
+  disabled?: boolean;
+  /** Return false when the captured accelerator has to be rejected. */
+  onCapture: (binding: string) => boolean;
+};
+
+/**
+ * One keycap that turns into "press a key" mode on click. Only real keystrokes
+ * are captured, so the binding always matches what the global shortcut parser
+ * receives later.
+ */
+export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: ShortcutRecorderProps) {
+  const [listening, setListening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    captureState.active = listening;
+    return () => {
+      captureState.active = false;
+    };
+  }, [listening]);
+
+  useEffect(() => {
+    if (!listening) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const bareEscape = event.key === "Escape"
+        && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
+      if (bareEscape) {
+        setListening(false);
+        setError(null);
+        return;
+      }
+      const captured = bindingFromEvent(event);
+      if (!captured) {
+        setError("方向键和 Tab 已被挡板微调占用，换一个键吧");
+        return;
+      }
+      if (onCapture(captured)) {
+        setListening(false);
+        setError(null);
+      } else {
+        setError(`「${captured}」已经被别的动作占用`);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [listening, onCapture]);
+
+  return (
+    <div className="flex flex-col gap-0.5 border-b border-white/5 py-1.5">
+      <div className="flex min-h-6 items-center justify-between gap-2">
+        <span className="min-w-0 flex-1 truncate text-[11px] text-[#c1c7dc]">{label}</span>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => {
+            setListening((current) => !current);
+            setError(null);
+          }}
+          title={listening ? "按下要使用的组合键，Esc 取消" : "点击后按下新的组合键"}
+          className={[
+            "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors",
+            listening
+              ? "border-[#7867ff] bg-[#7867ff]/25 text-white"
+              : "border-white/15 bg-white/5 text-[#b6adff] hover:border-white/30 hover:text-white",
+            disabled ? "cursor-not-allowed opacity-40" : "",
+          ].join(" ")}
+        >
+          {listening ? "请按键…" : binding}
+        </button>
+      </div>
+      {(error ?? note) && (
+        <span className={`text-[9px] leading-tight ${error ? "text-[#ff9b9b]" : "text-[#8b93ad]"}`}>
+          {error ?? note}
+        </span>
+      )}
+    </div>
+  );
+}

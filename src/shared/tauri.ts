@@ -48,6 +48,11 @@ export const commands = {
   saveSettings: "save_settings",
   relaunchAsAdmin: "relaunch_as_admin",
   isRunningAsAdmin: "is_running_as_admin",
+  syncShortcuts: "sync_shortcuts",
+  runCompatCheck: "run_compat_check",
+  exportSettings: "export_settings",
+  importSettings: "import_settings",
+  pickSettingsPath: "pick_settings_path",
 } as const;
 
 // Event names shared across windows.
@@ -64,4 +69,6 @@ export const events = {
   targetWindowPicked: "target-window-picked",
   windowPickerMode: "window-picker-mode",
   windowPickerHighlight: "window-picker-highlight",
+  trayAction: "tray-action",
+  trayPreset: "tray-preset",
 } as const;

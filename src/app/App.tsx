@@ -9,9 +9,19 @@ import { Switch } from "@/components/liquid-glass/controls/Switch";
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { PresetDialog } from "./components/PresetDialog";
 import { AboutPanel } from "./components/AboutPanel";
+import { CompatPanel } from "./components/CompatPanel";
+import { OnboardingWizard } from "./components/OnboardingWizard";
+import { ShortcutRecorder } from "./components/ShortcutRecorder";
 import { checkForUpdates } from "./update-check";
 import { useBeatUpShade } from "./useBeatUpShade";
-import { defaults, MASK_WIDTH_MAX, type Settings } from "@/shared/settings";
+import {
+  defaults,
+  MASK_WIDTH_MAX,
+  SHORTCUT_ACTIONS,
+  SHORTCUT_LABELS,
+  GLOBAL_SHORTCUT_ACTIONS,
+  type Settings,
+} from "@/shared/settings";
 
 const MAIN_TABS = [
   { value: "console", label: "控制台" },
@@ -130,6 +140,14 @@ export function App() {
                   <GlassButton size="sm" onClick={resetDefaults}>恢复默认</GlassButton>
                 </div>
                 <p className="shell-hint">恢复默认仅重置挡板宽度、高度和垂直位置，不影响预设及外观设置。</p>
+              </GlassCard>
+
+              <GlassCard className="p-3">
+                <CompatPanel
+                  report={b.compat}
+                  running={b.compatRunning}
+                  onRun={() => void actions.runCompatCheck()}
+                />
               </GlassCard>
             </>
           )}
@@ -263,39 +281,68 @@ export function App() {
                 <h2 className="mt-0.5 text-[15px] font-bold">快捷键</h2>
               </div>
               <div className="flex flex-col">
-                <ShortcutRow label="显示 / 隐藏挡板" keys="F3" />
-                <ShortcutRow label="挡板缩至最短宽度（20 px）" keys="Esc" />
+                {SHORTCUT_ACTIONS.map((action) => (
+                  <ShortcutRecorder
+                    key={action}
+                    label={SHORTCUT_LABELS[action]}
+                    binding={settings.shortcuts[action]}
+                    note={GLOBAL_SHORTCUT_ACTIONS.includes(action)
+                      ? "全局生效，游戏里也能用"
+                      : "仅在主窗口激活时生效"}
+                    onCapture={(binding) => actions.setShortcut(action, binding)}
+                  />
+                ))}
                 <ShortcutRow label="选中挡板后微调宽度" keys="← / →" />
                 <ShortcutRow label="选中挡板后微调高度" keys="↑ / ↓" />
                 <ShortcutRow label="显示 / 隐藏迷你悬浮条" keys="F12" />
-                <ShortcutRow label="添加或覆盖宽度预设" keys="Ctrl + N" />
-                <ShortcutRow label="锁定 / 解锁（窗口激活时）" keys="-" />
               </div>
               <div className="mt-2 border-t border-white/10 pt-2">
                 <Switch
                   label="启用快捷键"
-                  description="允许使用快捷键控制挡板"
+                  description="关闭后除 F12 外的快捷键全部停用"
                   checked={settings.shortcutsEnabled}
                   onChange={(checked) => actions.update({ shortcutsEnabled: checked })}
                 />
+                <p className="shell-hint">点按键框后直接按下新的组合键，按 Esc 取消录制。方向键固定用于挡板微调，F12 固定用于悬浮条。</p>
               </div>
             </GlassCard>
           )}
 
           {b.activePage === "settings" && (
-            <GlassCard className="p-3">
-              <div className="mb-2">
-                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">程序偏好</span>
-                <h2 className="mt-0.5 text-[15px] font-bold">设置</h2>
-              </div>
-              <Switch
-                label="锁定位置"
-                description="锁定后禁用挡板位置调整"
-                checked={settings.locked}
-                onChange={(checked) => actions.update({ locked: checked })}
-              />
-              <p className="shell-hint">设置保存在本机；窗口选择及挡板外观可分别在控制台和挡板外观中调整。</p>
-            </GlassCard>
+            <>
+              <GlassCard className="p-3">
+                <div className="mb-2">
+                  <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">程序偏好</span>
+                  <h2 className="mt-0.5 text-[15px] font-bold">设置</h2>
+                </div>
+                <Switch
+                  label="锁定位置"
+                  description="锁定后禁用挡板位置调整"
+                  checked={settings.locked}
+                  onChange={(checked) => actions.update({ locked: checked })}
+                />
+                <p className="shell-hint">设置保存在本机；窗口选择及挡板外观可分别在控制台和挡板外观中调整。</p>
+              </GlassCard>
+
+              <GlassCard className="p-3">
+                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">配置</span>
+                <h2 className="mt-0.5 text-[15px] font-bold">导入 / 导出</h2>
+                <p className="shell-hint">导出一份 JSON，换台电脑或分享给朋友后导入，预设、外观和快捷键都会一起搬过去。</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <GlassButton size="sm" onClick={() => void actions.exportSettings()}>导出配置</GlassButton>
+                  <GlassButton size="sm" onClick={() => void actions.importSettings()}>导入配置</GlassButton>
+                </div>
+                <p className="shell-hint">导入会覆盖当前设置，导入前会自动备份为 settings.backup.json。</p>
+              </GlassCard>
+
+              <GlassCard className="p-3">
+                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">新手引导</span>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="text-[11px] leading-snug text-[#c1c7dc]">想再看一次管理员权限和选窗说明？</p>
+                  <GlassButton size="sm" onClick={() => actions.update({ onboardingDone: false })}>重新查看</GlassButton>
+                </div>
+              </GlassCard>
+            </>
           )}
 
           {b.activePage === "about" && (
@@ -347,6 +394,14 @@ export function App() {
         <span>BeatUpShade <b className="text-[#c1c6dc]">V{__APP_VERSION__}</b> Designed by Jonlisin(煙嵐)</span>
         <span>设置仅保存在本机</span>
       </footer>
+
+      <OnboardingWizard
+        open={!settings.onboardingDone}
+        runningAsAdmin={b.runningAsAdmin}
+        onSelectWindow={() => actions.pickWindow()}
+        onRelaunchAsAdmin={() => void actions.relaunchAsAdmin()}
+        onFinish={() => actions.update({ onboardingDone: true })}
+      />
 
       <PresetDialog
         open={b.presetDialogOpen}

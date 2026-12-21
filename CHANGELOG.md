@@ -4,6 +4,25 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.0] - 2026-12-21
+
+Tray menu, rebindable shortcuts, a compatibility self-check, first-run guide, and config import/export.
+
+### Added
+
+- **Tray icon with a right-click menu**: show/hide shades, show/hide the mini toolbar, lock or unlock the shade position, a **宽度预设** submenu that rebuilds itself whenever the presets change, export/import config, open the main window, and quit. Left-clicking the icon brings the main window back. The tray only forwards actions — the main window stays the single owner of `settings.json`.
+- **Rebindable shortcuts**: click a keycap on the Shortcuts page and press the new combination to record it. Show/hide shades, shrink to 20 px and add preset are registered system-wide; the lock toggle stays window-scoped so it never steals a key from every other program. Duplicate or reserved combinations are rejected inline, registration failures are reported in the status bar, and switching shortcuts off releases the keys back to Windows.
+- **Compatibility self-check** on the Console page: elevation state, whether the target window is exclusive/borderless fullscreen (where an overlay cannot draw above the game), and whether the target display's DPI scaling matches the scale the shades are sized with. It runs once on launch and can be re-run at any time.
+- **First-run guide**: a three-step overlay covering what the tool does, why it needs administrator rights, and how to pick the target window. It can be reopened from Settings.
+- **Config import/export** through native file dialogs. An export leaves out the machine-specific mini toolbar position; an import validates the file, backs up the current settings to `settings.backup.json`, then applies it.
+
+### Changed
+
+- `src-tauri/src/lib.rs` is split by responsibility into `state`, `store`, `commands`, `platform`, `shortcuts`, `tray`, `compat` and `elevation`. The Win32 layer (window enumeration, hooks, follow loop) lives in `platform/windows.rs`; other targets build a stub so the crate still checks on macOS and Linux.
+- Global shortcuts are registered from the settings document at startup. The plugin handler resolves the pressed accelerator through the registered table instead of matching hard-coded key codes.
+- A settings file written before this release counts as "guide already seen", so existing users are not greeted by the walkthrough after upgrading.
+- New dependencies: `tauri-plugin-dialog` (Rust) and `@tauri-apps/plugin-dialog` (npm), with `dialog:default` added to the window capability.
+
 ## [1.2.2] - 2026-12-21
 
 Fixes the wrong / garbled window icon shown for child windows in Task Manager on Windows 11.
