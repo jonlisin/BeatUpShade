@@ -4,6 +4,8 @@
 // so all of that is switched off here once per entry. Text fields stay typeable and
 // selectable, but they get no browser menu either.
 
+import { installGlassRepaint } from "./glass-repaint";
+
 /** Inputs, selects and editable regions stay ordinary editable controls. */
 const EDITABLE_SELECTOR =
   "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
@@ -56,6 +58,7 @@ export function installDesktopShell(): void {
   if (typeof document === "undefined") return;
 
   document.documentElement.classList.add("desktop-shell");
+  installGlassRepaint();
 
   document.addEventListener(
     "contextmenu",
