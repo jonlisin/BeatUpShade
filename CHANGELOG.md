@@ -4,6 +4,18 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.2.1] - 2026-12-21
+
+Fixes the wrong / garbled window icon shown for child windows in Task Manager on Windows 11.
+
+### Fixed
+
+- The Task Manager and title bar icons for child windows (`overlay`, mini toolbar, preset editor) rendered as a scrambled grid. The previous `icon.ico` used hand-written BMP-encoded small frames that Windows decoded incorrectly; the whole Windows icon set is now regenerated with the official `tauri icon` generator, with 16 / 24 / 32 / 48 / 64 / 256 standard PNG DIB frames and 32bpp alpha.
+
+### Changed
+
+- Dropped the macOS `icns` and mobile icon assets; kept Windows-only resources to keep the installer and icons lean.
+
 ## [1.2.0] - 2026-12-20
 
 Opt-in elevation, unified "挡板" wording, and a new icon set.

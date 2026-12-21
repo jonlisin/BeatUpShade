@@ -1,6 +1,6 @@
 [package]
 name = "beat-up-shade"
-version = "1.2.0"
+version = "1.2.1"
 description = "BeatUpShade window shading utility"
 authors = ["jonlisin"]
 license = "MIT"
