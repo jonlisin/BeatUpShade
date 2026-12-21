@@ -102,8 +102,10 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
         </div>
 
         <GlassDialogFooter>
-          <GlassButton material="clear" className="overflow-hidden" onClick={() => onOpenChange(false)}>取消</GlassButton>
-          <GlassButton material="tinted" className="overflow-hidden bg-[#7867ff] text-white" onClick={handleSubmit}>保存</GlassButton>
+          {/* pull={false}: inside the dialog a held pointer's stretch has nowhere to go
+              and was left behind as a warped blob when the dialog closed under it. */}
+          <GlassButton material="clear" pull={false} className="overflow-hidden" onClick={() => onOpenChange(false)}>取消</GlassButton>
+          <GlassButton material="tinted" pull={false} className="overflow-hidden bg-[#7867ff] text-white" onClick={handleSubmit}>保存</GlassButton>
         </GlassDialogFooter>
       </GlassDialogContent>
     </GlassDialog>
