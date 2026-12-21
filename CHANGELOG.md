@@ -4,7 +4,7 @@
 
 Notable changes to BeatUpShade are recorded here.
 
-## [1.2.1] - 2026-12-21
+## [1.2.2] - 2026-12-21
 
 Fixes the wrong / garbled window icon shown for child windows in Task Manager on Windows 11.
 
