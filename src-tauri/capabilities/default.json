@@ -2,17 +2,25 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window",
-  "windows": ["main", "overlay", "mini-toolbar", "preset-editor"],
+  "windows": [
+    "main",
+    "overlay",
+    "mini-toolbar",
+    "preset-editor"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-set-size",
     "opener:default",
+    "dialog:default",
     "updater:default",
     "process:allow-restart",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
-        { "url": "https://github.com/jonlisin/BeatUpShade*" }
+        {
+          "url": "https://github.com/jonlisin/BeatUpShade*"
+        }
       ]
     },
     "global-shortcut:allow-register",
