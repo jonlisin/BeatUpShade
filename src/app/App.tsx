@@ -7,13 +7,13 @@ import {
 import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { Switch } from "@/components/liquid-glass/controls/Switch";
 import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
-import { PresetDialog } from "./components/PresetDialog";
-import { AboutPanel } from "./components/AboutPanel";
+import { lazy, Suspense } from "react";
 import { CompatPanel } from "./components/CompatPanel";
 import { OnboardingWizard } from "./components/OnboardingWizard";
 import { ShortcutRecorder } from "./components/ShortcutRecorder";
 import { checkForUpdates } from "./update-check";
 import { useBeatUpShade } from "./useBeatUpShade";
+import { useStatusText } from "./status-store";
 import {
   defaults,
   MASK_WIDTH_MAX,
@@ -22,6 +22,10 @@ import {
   GLOBAL_SHORTCUT_ACTIONS,
   type Settings,
 } from "@/shared/settings";
+
+// Both panels are only needed after a click (「关于」标签、新增预设)，先切出来按需加载。
+const AboutPanel = lazy(() => import("./components/AboutPanel").then((m) => ({ default: m.AboutPanel })));
+const PresetDialog = lazy(() => import("./components/PresetDialog").then((m) => ({ default: m.PresetDialog })));
 
 const MAIN_TABS = [
   { value: "console", label: "控制台" },
@@ -394,10 +398,12 @@ export function App() {
           )}
 
           {b.activePage === "about" && (
-            <AboutPanel version={__APP_VERSION__} notice={updateNotice} onStatus={actions.setStatus} />
+            <Suspense fallback={null}>
+              <AboutPanel version={__APP_VERSION__} notice={updateNotice} onStatus={actions.setStatus} />
+            </Suspense>
           )}
 
-          <p className="mt-auto pt-1 text-[11px] text-[#a9b1c9]" role="status">{b.status}</p>
+          <StatusLine />
         </section>
 
         <aside className="side-column">
@@ -458,14 +464,26 @@ export function App() {
         onFinish={() => actions.update({ onboardingDone: true })}
       />
 
-      <PresetDialog
-        open={b.presetDialogOpen}
-        onOpenChange={actions.setPresetDialogOpen}
-        presets={settings.presets}
-        currentWidth={settings.width}
-        onSubmit={(name, width, index) => actions.addOrUpdatePreset(name, width, index)}
-      />
+      <Suspense fallback={null}>
+        <PresetDialog
+          open={b.presetDialogOpen}
+          onOpenChange={actions.setPresetDialogOpen}
+          presets={settings.presets}
+          currentWidth={settings.width}
+          onSubmit={(name, width, index) => actions.addOrUpdatePreset(name, width, index)}
+        />
+      </Suspense>
     </main>
+  );
+}
+
+// Only this line re-renders when the status text changes.
+function StatusLine() {
+  const status = useStatusText();
+  return (
+    <p className="mt-auto pt-1 text-[11px] text-[#a9b1c9]" role="status">
+      {status}
+    </p>
   );
 }
 
