@@ -22,6 +22,7 @@ Tray menu, rebindable shortcuts, a compatibility self-check, first-run guide, an
 - Global shortcuts are registered from the settings document at startup. The plugin handler resolves the pressed accelerator through the registered table instead of matching hard-coded key codes.
 - A settings file written before this release counts as "guide already seen", so existing users are not greeted by the walkthrough after upgrading.
 - New dependencies: `tauri-plugin-dialog` (Rust) and `@tauri-apps/plugin-dialog` (npm), with `dialog:default` added to the window capability.
+- Redesigned application icon: symmetric shade panels on the left and right, six BeatUp direction arrows, the `perfect` laser wordmark, the bottom BEAT UP rhythm bar with a green judgment cursor, and a green highlighted down-right arrow; mid-tone blue-violet glass finish. The whole Windows icon set is regenerated with the official `tauri icon` generator (16 / 24 / 32 / 48 / 64 / 256 PNG DIB frames, 32bpp alpha) from a transparent master image.
 
 ## [1.2.2] - 2026-12-21
 
