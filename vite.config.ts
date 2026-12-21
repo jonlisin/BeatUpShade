@@ -44,6 +44,14 @@ export default defineConfig(() => ({
     },
   },
   build: {
+    // WebView2 on Windows 10/11 is evergreen Chromium: no need to transpile down to ES2019 helpers.
+    target: "chrome105",
+    cssTarget: "chrome105",
+    sourcemap: false,
+    // The bundle is opened from disk, never gzipped: reporting the gzip size only slows the build.
+    reportCompressedSize: false,
+    // Inline the small SVGs into the CSS/JS instead of shipping extra files.
+    assetsInlineLimit: 4096,
     rollupOptions: {
       input: {
         main: resolve(root, "index.html"),
