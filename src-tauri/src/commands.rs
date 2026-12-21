@@ -285,6 +285,46 @@ pub fn import_settings(app: tauri::AppHandle, path: String) -> Result<serde_json
     Ok(value)
 }
 
+/// Show the native JSON file dialog and return the chosen path.
+///
+/// `mode` is `"open"` (import) or `"save"` (export). The dialog runs on a
+/// blocking worker thread, mirroring the dialog plugin's own command, so the
+/// Windows open/save dialog never blocks the UI thread.
+#[tauri::command]
+pub async fn pick_settings_path(
+    app: tauri::AppHandle,
+    mode: String,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let save = mode == "save";
+    tauri::async_runtime::spawn_blocking(move || {
+        let builder = app
+            .dialog()
+            .file()
+            .set_title(if save {
+                "导出 BeatUpShade 配置"
+            } else {
+                "导入 BeatUpShade 配置"
+            })
+            .add_filter("JSON 配置文件", &["json"]);
+        let builder = if save {
+            builder.set_file_name("BeatUpShade-settings.json")
+        } else {
+            builder
+        };
+        let picked = if save {
+            builder.blocking_save_file()
+        } else {
+            builder.blocking_pick_file()
+        };
+        picked
+            .and_then(|path| path.into_path().ok())
+            .map(|path| path.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
 /// Register the shortcuts saved in the settings document at startup.
 pub fn restore_shortcuts(app: &tauri::AppHandle) {
     let settings = match store::read_value(app) {

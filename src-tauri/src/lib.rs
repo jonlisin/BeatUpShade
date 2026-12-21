@@ -153,7 +153,8 @@ pub fn run() {
             commands::sync_shortcuts,
             commands::run_compat_check,
             commands::export_settings,
-            commands::import_settings
+            commands::import_settings,
+            commands::pick_settings_path
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
