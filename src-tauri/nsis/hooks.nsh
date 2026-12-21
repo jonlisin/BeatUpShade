@@ -6,10 +6,12 @@
 ; Manager (RmForceShutdown) instead of spawning `taskkill`, so no console window
 ; flashes during upgrade or uninstall.
 ;
-; The installer is built in `perMachine` mode (see `installMode` in
-; `tauri.conf.json`), so it requests administrator privileges and can therefore
-; close an instance that was also relaunched elevated. The installed app itself
-; still starts unelevated (asInvoker) and elevates on demand.
+; The installer keeps the default `currentUser` mode (standard user, no UAC
+; prompt). A standard installer can close a standard instance, but it cannot
+; forcibly terminate one that was relaunched elevated; in that case the Restart
+; Manager prompts the user to close it manually instead of failing with an
+; "access denied" forced kill. The installed app itself still starts
+; unelevated (asInvoker) and elevates on demand.
 ;
 ; Both possible binary names are kept in mind here: the bundled executable is
 ; renamed to the product name, but a plain `cargo build` output keeps the crate

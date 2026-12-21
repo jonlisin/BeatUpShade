@@ -92,7 +92,6 @@
     ],
     "windows": {
       "nsis": {
-        "installMode": "perMachine",
         "languages": [
           "SimpChinese",
           "TradChinese",
