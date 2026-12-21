@@ -59,7 +59,7 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
       <PlainPanel className="flex flex-col gap-1 p-4">
         <h2 className="text-[15px] font-bold text-white">添加或覆盖宽度预设</h2>
         <p className="text-[11px] leading-relaxed text-[#aeb3d2]">
-          保存一个常用挡板宽度，方便在控制台或悬浮条中快速调用。
+          保存常用挡板宽度，便于在控制台或悬浮条中调用。
         </p>
 
         <div className="flex flex-col gap-3 py-3">

@@ -34,14 +34,14 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
       event.stopPropagation();
       const captured = bindingFromEvent(event);
       if (!captured) {
-        setError("方向键和 Tab 已被挡板微调占用，换一个键吧");
+        setError("方向键与 Tab 已用于挡板微调，请更换其他按键");
         return;
       }
       if (onCapture(captured)) {
         setListening(false);
         setError(null);
       } else {
-        setError(`「${captured}」已经被别的动作占用`);
+        setError(`「${captured}」已被其他动作占用`);
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
@@ -72,7 +72,7 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
             setListening((current) => !current);
             setError(null);
           }}
-          title={listening ? "按下要使用的组合键（Esc 也可以绑定），点「取消」放弃" : "点击后按下新的组合键"}
+          title={listening ? "按下要使用的组合键（Esc 亦可绑定），点击「取消」放弃" : "点击后按下新的组合键"}
           className={[
             "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors",
             listening
@@ -81,7 +81,7 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
             disabled ? "cursor-not-allowed opacity-40" : "",
           ].join(" ")}
         >
-          {listening ? "请按键…" : binding}
+          {listening ? "请按下新的组合键…" : binding}
         </button>
       </div>
       {(error ?? note) && (
