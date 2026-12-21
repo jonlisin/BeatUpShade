@@ -41,6 +41,35 @@ export function App() {
   const b = useBeatUpShade();
   const { settings, actions } = b;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Set once the launch check finds something newer: drives the red dot on the
+  // 关于 tab and the highlight on its install button.
+  const [updateNotice, setUpdateNotice] = useState<string | null>(null);
+  const [aboutVisited, setAboutVisited] = useState(false);
+
+  useEffect(() => {
+    if (b.activePage === "about") setAboutVisited(true);
+  }, [b.activePage]);
+
+  const showUpdateDot = updateNotice !== null && !aboutVisited;
+  const tabs = MAIN_TABS.map((tab) =>
+    tab.value === "about"
+      ? {
+          ...tab,
+          "aria-label": showUpdateDot ? `关于（有新版本 V${updateNotice}）` : undefined,
+          label: (
+            <span className="relative inline-block">
+              {tab.label}
+              {showUpdateDot && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-[6px] -right-[9px] h-[6px] w-[6px] rounded-full bg-[#ff5a5f] shadow-[0_0_8px_rgba(255,90,95,0.9)] ring-2 ring-[#0d1120]"
+                />
+              )}
+            </span>
+          ),
+        }
+      : tab,
+  );
 
   const windowOptions = [
     { value: "", label: "选择游戏窗口…" },
@@ -67,6 +96,7 @@ export function App() {
     const timer = setTimeout(async () => {
       const result = await checkForUpdates(__APP_VERSION__);
       if (cancelled || result.kind !== "update") return;
+      setUpdateNotice(result.latest);
       actions.setStatus(`发现新版本 V${result.latest}，可在「关于」页更新`);
     }, 2500);
     return () => {
@@ -116,7 +146,7 @@ export function App() {
 
       <GlassTabs
         aria-label="主导航"
-        options={MAIN_TABS}
+        options={tabs}
         value={b.activePage}
         onValueChange={b.setActivePage}
         size="sm"
@@ -127,49 +157,40 @@ export function App() {
         <section className="primary-column">
           {b.activePage === "console" && (
             <>
-              <GlassCard className="p-3">
-                <div>
-                  <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">跟随对象</span>
-                  <h3 className="mt-0.5 text-[13px] font-bold">选择游戏窗口</h3>
+              <GlassCard className="p-3.5">
+                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">跟随对象</span>
+                <div className="mt-1">
+                  <GlassSelect
+                    aria-label="选择游戏窗口"
+                    label="游戏窗口"
+                    options={windowOptions}
+                    value={selectedWindow ? String(selectedWindow.handle) : ""}
+                    onValueChange={(next) => void actions.selectTargetWindow(next ? Number(next) : null)}
+                    placeholder="选择游戏窗口…"
+                  />
                 </div>
-                <div className="mt-2 flex gap-2">
-                  <GlassButton size="sm" className="flex-1" onClick={actions.pickWindow}>点选窗口</GlassButton>
-                  <GlassButton size="sm" className="flex-1" onClick={() => void actions.loadTargetWindows()}>刷新</GlassButton>
+                <div className="mt-3 flex gap-2">
+                  <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={actions.pickWindow}>点选窗口</GlassButton>
+                  <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={() => void actions.loadTargetWindows()}>刷新</GlassButton>
                 </div>
-                <GlassSelect
-                  aria-label="选择游戏窗口"
-                  label="游戏窗口"
-                  options={windowOptions}
-                  value={selectedWindow ? String(selectedWindow.handle) : ""}
-                  onValueChange={(next) => void actions.selectTargetWindow(next ? Number(next) : null)}
-                  placeholder="选择游戏窗口…"
-                />
-                <p className="shell-hint">自动优先识别 audition.exe，未找到时识别 BeatWorld.exe；也可直接点选运行中的窗口。</p>
+                <p className="shell-hint">自动优先识别 audition.exe，其次 BeatWorld.exe；也可直接点选运行中的窗口。</p>
               </GlassCard>
 
-              <GlassCard className="p-3">
+              <GlassCard className="p-3.5">
                 <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">常用操作</span>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <GlassButton material="tinted" size="sm" className="overflow-hidden bg-[#7867ff] text-white" onClick={() => void actions.setOverlayVisible(true)}>显示挡板</GlassButton>
-                  <GlassButton size="sm" onClick={() => void actions.setOverlayVisible(false)}>隐藏挡板</GlassButton>
-                  <GlassButton size="sm" onClick={() => actions.applyAction("toggle-mini-toolbar")}>悬浮条（F12）</GlassButton>
-                  <GlassButton size="sm" onClick={resetDefaults}>恢复默认</GlassButton>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <GlassButton material="tinted" size="sm" className="h-8 overflow-hidden bg-[#7867ff] text-[11px] text-white" onClick={() => void actions.setOverlayVisible(true)}>显示挡板</GlassButton>
+                  <GlassButton size="sm" className="h-8 text-[11px]" onClick={() => void actions.setOverlayVisible(false)}>隐藏挡板</GlassButton>
+                  <GlassButton size="sm" className="h-8 text-[11px]" onClick={() => actions.applyAction("toggle-mini-toolbar")}>悬浮条(F12)</GlassButton>
+                  <GlassButton size="sm" className="h-8 text-[11px]" onClick={resetDefaults}>恢复默认</GlassButton>
                 </div>
-                <p className="shell-hint">恢复默认仅重置宽度、高度与垂直位置，不影响预设和外观设置。</p>
-              </GlassCard>
-
-              <GlassCard className="p-3">
-                <CompatPanel
-                  report={b.compat}
-                  running={b.compatRunning}
-                  onRun={() => void actions.runCompatCheck()}
-                />
+                <p className="shell-hint">恢复默认只重置宽度、高度与垂直位置。</p>
               </GlassCard>
             </>
           )}
 
           {b.activePage === "appearance" && (
-            <GlassCard className="p-3">
+            <GlassCard className="p-3.5">
               <GlassTabs
                 aria-label="挡板外观分类"
                 options={APPEARANCE_TABS}
@@ -291,10 +312,10 @@ export function App() {
           )}
 
           {b.activePage === "shortcuts" && (
-            <GlassCard className="p-3">
-              <div className="mb-2">
-                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">键盘操作</span>
-                <h2 className="mt-0.5 text-[15px] font-bold">快捷键</h2>
+            <GlassCard className="p-3.5">
+              <div className="mb-2 flex items-baseline gap-3">
+                <span className="shell-eyebrow shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.13em] text-[#a89dff]">键盘操作</span>
+                <h2 className="shrink-0 text-[12px] font-bold">快捷键</h2>
               </div>
               <div className="flex flex-col">
                 {SHORTCUT_ACTIONS.map((action) => (
@@ -302,9 +323,7 @@ export function App() {
                     key={action}
                     label={SHORTCUT_LABELS[action]}
                     binding={settings.shortcuts[action]}
-                    note={GLOBAL_SHORTCUT_ACTIONS.includes(action)
-                      ? "全局有效，游戏内同样可用"
-                      : "仅当主窗口处于前台时有效"}
+                    scope={GLOBAL_SHORTCUT_ACTIONS.includes(action) ? "全局" : "前台"}
                     onCapture={(binding) => actions.setShortcut(action, binding)}
                   />
                 ))}
@@ -319,106 +338,116 @@ export function App() {
                   checked={settings.shortcutsEnabled}
                   onChange={(checked) => actions.update({ shortcutsEnabled: checked })}
                 />
-                <p className="shell-hint">点击按键框后按下新的组合键，Esc 亦可绑定；如需放弃，点击「取消」。方向键固定用于挡板微调，F12 固定用于悬浮条。</p>
+                <p className="shell-hint">点击按键框后按新组合键，Esc 也可绑定；方向键固定微调挡板，F12 固定开关悬浮条。</p>
               </div>
             </GlassCard>
           )}
 
           {b.activePage === "settings" && (
             <>
-              <GlassCard className="p-3">
-                <div className="mb-2">
-                  <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">使用偏好</span>
-                  <h2 className="mt-0.5 text-[15px] font-bold">设置</h2>
-                </div>
+            <GlassCard className="p-3">
+              <div className="flex items-baseline gap-3">
+                <span className="shell-eyebrow shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.13em] text-[#a89dff]">使用偏好</span>
+                <h2 className="shrink-0 text-[12px] font-bold">设置</h2>
+              </div>
+              <div className="mt-2 flex flex-col gap-2.5">
                 <Switch
                   label="锁定位置"
-                  description="锁定后挡板无法拖动，也无法用方向键调整"
+                  description="挡板不可拖动、不可微调"
                   checked={settings.locked}
                   onChange={(checked) => actions.update({ locked: checked })}
                 />
                 <Switch
                   label="关闭按钮收至托盘"
-                  description="启用后点击关闭按钮仅隐藏窗口，托盘图标与快捷键继续工作；未启用则直接退出程序"
+                  description="关闭仅隐藏，托盘继续工作"
                   checked={settings.closeBehavior === "tray"}
                   onChange={(checked) => actions.update({ closeBehavior: checked ? "tray" : "quit" })}
                 />
                 <Switch
                   label="启动时显示悬浮条"
-                  description="启用后程序启动时即显示悬浮条"
+                  description="随程序启动一同显示"
                   checked={settings.miniToolbarAutoShowOnLaunch}
                   onChange={(checked) => actions.update({ miniToolbarAutoShowOnLaunch: checked })}
                 />
                 <Switch
                   label="最小化时显示悬浮条"
-                  description="主窗口最小化时自动显示悬浮条"
+                  description="最小化主窗口时自动显示"
                   checked={settings.miniToolbarAutoShowOnMinimize}
                   onChange={(checked) => actions.update({ miniToolbarAutoShowOnMinimize: checked })}
                 />
-                <p className="shell-hint">设置仅保存在本机。游戏窗口在「控制台」中选择，外观在「挡板外观」中调整。</p>
-              </GlassCard>
+              </div>
+              <p className="shell-hint">设置仅保存在本机。</p>
+            </GlassCard>
 
-              <GlassCard className="p-3">
-                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">配置</span>
-                <h2 className="mt-0.5 text-[15px] font-bold">配置导入 / 导出</h2>
-                <p className="shell-hint">导出一份 JSON，更换电脑或分享给他人后导入，预设、外观与快捷键会一并迁移。</p>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <GlassButton size="sm" onClick={() => void actions.exportSettings()}>导出配置</GlassButton>
-                  <GlassButton size="sm" onClick={() => void actions.importSettings()}>导入配置</GlassButton>
-                </div>
-                <p className="shell-hint">导入将覆盖当前设置，操作前会自动备份为 settings.backup.json。</p>
-              </GlassCard>
+            <GlassCard className="p-3">
+              <div className="flex items-baseline gap-3">
+                <span className="shell-eyebrow shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.13em] text-[#a89dff]">配置文件</span>
+                <h2 className="shrink-0 text-[12px] font-bold">导入 / 导出</h2>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={() => void actions.exportSettings()}>导出配置</GlassButton>
+                <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={() => void actions.importSettings()}>导入配置</GlassButton>
+              </div>
+              <p className="shell-hint">导出一份 JSON，可换机迁移或分享；导入会覆盖当前设置，并自动备份为 settings.backup.json。</p>
+            </GlassCard>
             </>
           )}
 
           {b.activePage === "about" && (
-            <AboutPanel version={__APP_VERSION__} onStatus={actions.setStatus} />
+            <AboutPanel version={__APP_VERSION__} notice={updateNotice} onStatus={actions.setStatus} />
           )}
 
-          <p className="text-[11px] text-[#abb3d0]" role="status">{b.status}</p>
+          <p className="mt-auto pt-1 text-[11px] text-[#a9b1c9]" role="status">{b.status}</p>
         </section>
 
         <aside className="side-column">
           <GlassCard className="p-3">
-            <div className="mb-2 flex items-center justify-between text-xs">
-              <span>挡板预览</span>
-              <span className="text-[#79d4a9]">实时</span>
+            <div className="flex items-baseline justify-between">
+              <span className="text-[12px] font-bold">挡板预览</span>
+              <span className={`text-[10px] ${b.overlayVisible ? "text-[#79d4a9]" : "text-[#8b93ad]"}`}>
+                {b.overlayVisible ? "实时" : "已隐藏"}
+              </span>
             </div>
-            <PreviewScreen settings={settings} />
-            <p className="shell-hint">两侧挡板始终对称并贴合游戏窗口边缘；拖动挡板内侧边缘可调节宽度。</p>
+            <div className="mt-1.5">
+              <PreviewScreen settings={settings} />
+            </div>
+            <div className="mt-2 border-t border-white/10 pt-1.5">
+              <RangeSlider
+                size="sm"
+                label="挡板宽度"
+                value={settings.width}
+                min={20}
+                max={MASK_WIDTH_MAX}
+                step={1}
+                onChange={(v) => { actions.update({ width: v }, false); actions.schedulePersist(); actions.showRulerTemporarily(); }}
+                showValue
+              />
+              <RangeSlider
+                size="sm"
+                label="挡板不透明度"
+                value={settings.opacity}
+                min={20}
+                max={100}
+                step={1}
+                onChange={(v) => actions.update({ opacity: v })}
+                showValue
+              />
+            </div>
           </GlassCard>
 
-          <GlassCard className="p-3">
-            <RangeSlider
-              size="sm"
-              label="挡板宽度"
-              value={settings.width}
-              min={20}
-              max={MASK_WIDTH_MAX}
-              step={1}
-              onChange={(v) => { actions.update({ width: v }, false); actions.schedulePersist(); actions.showRulerTemporarily(); }}
-              showValue
+          <GlassCard className="p-3.5">
+            <CompatPanel
+              report={b.compat}
+              running={b.compatRunning}
+              onRun={() => void actions.runCompatCheck()}
             />
-            <RangeSlider
-              size="sm"
-              label="挡板不透明度"
-              value={settings.opacity}
-              min={20}
-              max={100}
-              step={1}
-              onChange={(v) => actions.update({ opacity: v })}
-              showValue
-            />
-            <GlassButton size="sm" className="mt-1 w-full" onClick={() => void actions.setOverlayVisible(!b.overlayVisible)}>
-              {b.overlayVisible ? "隐藏挡板" : "显示挡板"}
-            </GlassButton>
           </GlassCard>
         </aside>
       </div>
 
-      <footer className="flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-[#8790ad]">
-        <span>BeatUpShade <b className="text-[#c1c6dc]">V{__APP_VERSION__}</b> Designed by Jonlisin(煙嵐)</span>
-        <span>设置仅保存在本机</span>
+      <footer className="flex items-center justify-between gap-2 border-t border-white/10 pt-1.5 text-[10px] text-[#8790ad]">
+        <span className="shrink-0">V{__APP_VERSION__} · Designed by Jonlisin(煙嵐)</span>
+        <span className="shrink-0">设置仅保存在本机</span>
       </footer>
 
       <OnboardingWizard
@@ -442,8 +471,8 @@ export function App() {
 
 function ShortcutRow({ label, keys }: { label: string; keys: string }) {
   return (
-    <div className="flex min-h-8 items-center justify-between border-b border-white/5 py-1.5">
-      <span className="text-xs text-[#c1c7dc]">{label}</span>
+    <div className="flex min-h-5 items-center justify-between border-b border-white/5 py-1">
+      <span className="text-[11px] text-[#c1c7dc]">{label}</span>
       <kbd className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-[#b6adff]">{keys}</kbd>
     </div>
   );
