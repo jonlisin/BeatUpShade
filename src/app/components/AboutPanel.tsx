@@ -56,7 +56,7 @@ export function AboutPanel({ version, onStatus }: AboutPanelProps) {
       setProgress(null);
       const message = error instanceof Error ? error.message : "安装失败";
       setInstallError(`自动安装失败：${message}`);
-      onStatus(`自动安装失败，可前往发布页手动下载（${message}）`);
+      onStatus(`自动安装失败，请前往发布页手动下载（${message}）`);
     }
   };
 
@@ -91,13 +91,13 @@ export function AboutPanel({ version, onStatus }: AboutPanelProps) {
     phase === "checking"
       ? { text: "检查中", tone: "text-[#aab2cc]" }
       : phase === "installing"
-        ? { text: "更新中", tone: "text-[#c3b6ff]" }
+        ? { text: "安装中", tone: "text-[#c3b6ff]" }
         : result?.kind === "update"
           ? { text: "有新版本", tone: "text-[#c3b6ff]" }
           : result?.kind === "latest"
             ? { text: "已是最新", tone: "text-[#79d4a9]" }
             : result?.kind === "error"
-              ? { text: "检查失败", tone: "text-[#e6a3a3]" }
+              ? { text: "检查未通过", tone: "text-[#e6a3a3]" }
               : null;
 
   const actionLabel =
@@ -126,13 +126,13 @@ export function AboutPanel({ version, onStatus }: AboutPanelProps) {
           : "正在准备安装…"
         : result?.kind === "update"
           ? result.canInstall
-            ? "一键下载安装，完成后自动重启"
-            : "此版本未附带自动更新包，将打开下载页"
+            ? "一键下载并安装，完成后自动重启"
+            : "该版本未附带自动更新包，将打开下载页"
           : result?.kind === "latest"
-            ? `当前已是最新（V${version}）`
+            ? `当前已是最新版本（V${version}）`
             : result?.kind === "error"
               ? result.message
-              : "通过 GitHub Releases 获取版本信息";
+              : "版本信息来自 GitHub Releases";
 
   return (
     <div className="grid grid-cols-[minmax(0,206px)_minmax(0,1fr)] items-start gap-2">
@@ -144,7 +144,7 @@ export function AboutPanel({ version, onStatus }: AboutPanelProps) {
               <p className="truncate text-[12px] font-extrabold tracking-tight">
                 激舞挡板 <span className="font-normal text-[#aeb3d2]">BeatUpShade</span>
               </p>
-              <p className="mt-0.5 text-[9px] text-[#8992a8]">专注视野 · 实时跟随窗口</p>
+              <p className="mt-0.5 text-[9px] text-[#8992a8]">精准遮挡 · 专注视野</p>
             </div>
           </div>
           <div className="mt-2">

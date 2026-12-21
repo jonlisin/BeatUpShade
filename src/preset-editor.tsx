@@ -85,7 +85,7 @@ function PresetEditorApp() {
       <div className="editor-card">
         <div className="editor-head">
           <h1 className="text-[17px] font-semibold">添加或覆盖宽度预设</h1>
-          <p className="mt-1 text-[13px] opacity-70">保存一个常用挡板宽度，方便在控制台或悬浮条中快速调用。</p>
+          <p className="mt-1 text-[13px] opacity-70">保存常用挡板宽度，便于在控制台或悬浮条中调用。</p>
         </div>
 
         <div className="flex flex-col gap-4 py-2">
