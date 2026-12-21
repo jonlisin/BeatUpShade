@@ -333,7 +333,7 @@ export function App() {
                 </div>
                 <Switch
                   label="锁定位置"
-                  description="启用后挡板位置被锁定，既无法拖动，也无法用方向键调整"
+                  description="锁定后挡板无法拖动，也无法用方向键调整"
                   checked={settings.locked}
                   onChange={(checked) => actions.update({ locked: checked })}
                 />
