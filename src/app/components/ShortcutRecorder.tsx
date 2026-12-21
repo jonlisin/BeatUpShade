@@ -32,13 +32,6 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
     const onKeyDown = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      const bareEscape = event.key === "Escape"
-        && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
-      if (bareEscape) {
-        setListening(false);
-        setError(null);
-        return;
-      }
       const captured = bindingFromEvent(event);
       if (!captured) {
         setError("方向键和 Tab 已被挡板微调占用，换一个键吧");
@@ -59,6 +52,19 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
     <div className="flex flex-col gap-0.5 border-b border-white/5 py-1.5">
       <div className="flex min-h-6 items-center justify-between gap-2">
         <span className="min-w-0 flex-1 truncate text-[11px] text-[#c1c7dc]">{label}</span>
+        {listening && (
+          <button
+            type="button"
+            onClick={() => {
+              setListening(false);
+              setError(null);
+            }}
+            title="取消录制，保留原来的组合键"
+            className="shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] text-[#8b93ad] transition-colors hover:border-white/30 hover:text-white"
+          >
+            取消
+          </button>
+        )}
         <button
           type="button"
           disabled={disabled}
@@ -66,7 +72,7 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
             setListening((current) => !current);
             setError(null);
           }}
-          title={listening ? "按下要使用的组合键，Esc 取消" : "点击后按下新的组合键"}
+          title={listening ? "按下要使用的组合键（Esc 也可以绑定），点「取消」放弃" : "点击后按下新的组合键"}
           className={[
             "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors",
             listening
