@@ -33,10 +33,9 @@ export function PlainPanel({ children, className = "" }: { children: ReactNode; 
 }
 
 /**
- * A glass pill. The gloss is three static layers clipped to the pill: a fill that
- * darkens toward the bottom, a bright band across the upper half, and a 1px inner
- * ring that reads as the rounded edge of the glass. `primary` is the tinted
- * variant, taking its colour from the app's accent.
+ * A pill button: a flat fill darkening toward the bottom, a 1px inner top
+ * highlight and a soft cast shadow. `primary` is the tinted variant, taking its
+ * colour from the app's accent.
  */
 export function PlainPill({
   children,
@@ -52,26 +51,16 @@ export function PlainPill({
   disabled?: boolean;
 }) {
   const skin = variant === "primary"
-    ? "border-[#a99cff]/45 bg-[linear-gradient(180deg,#9483ff_0%,#7261f7_52%,#5f4ceb_100%)] text-white shadow-[0_6px_18px_rgba(112,92,255,0.42),inset_0_-2px_6px_rgba(48,32,140,0.32)] hover:brightness-[1.08]"
-    : "border-white/[0.18] bg-[linear-gradient(180deg,rgba(255,255,255,0.16)_0%,rgba(255,255,255,0.05)_100%)] text-[#e6e9f7] shadow-[0_2px_8px_rgba(0,0,0,0.35)] hover:brightness-[1.15]";
+    ? "border-[#8d7dff]/60 bg-[linear-gradient(180deg,#8b78ff,#6a55f5)] text-white shadow-[0_4px_16px_rgba(120,103,255,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110"
+    : "border-white/15 bg-white/[0.06] text-[#e2e6f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-white/[0.12]";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border px-4 text-[12px] font-semibold whitespace-nowrap outline-none transition-[filter,transform] duration-150 select-none active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d121c] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 ${skin} ${className}`}
+      className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border px-4 text-[12px] font-semibold whitespace-nowrap outline-none transition duration-150 select-none active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d121c] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 ${skin} ${className}`}
     >
-      {/* The gloss: light pooling across the upper half, cut off flat at the middle. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-[linear-gradient(180deg,rgba(255,255,255,0.32)_0%,rgba(255,255,255,0.02)_100%)] opacity-90"
-      />
-      {/* The edge: a hairline ring just inside the border, brighter at the top. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-white/10 ring-inset"
-      />
-      <span className="relative">{children}</span>
+      {children}
     </button>
   );
 }
