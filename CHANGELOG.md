@@ -4,6 +4,16 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.1] - 2026-12-21
+
+### Fixed
+
+- The compatibility self-check details now scroll inside their own panel when expanded, instead of overflowing the fixed-size window. The list carries a slim translucent glass scrollbar with a transparent track.
+
+### Changed
+
+- Regenerated the Windows icon set from a tighter, larger transparent master: the subject fills about 95% of the icon canvas, the glass base is a more solid deep blue-violet so it does not wash out on light wallpapers, and the arrow strokes and shade panels have higher contrast.
+
 ## [1.3.0] - 2026-12-21
 
 Tray menu, rebindable shortcuts, a compatibility self-check, first-run guide, and config import/export.

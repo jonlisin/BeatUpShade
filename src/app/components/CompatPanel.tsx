@@ -64,7 +64,7 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
 
 
       {report && open && (
-        <div className="flex flex-col gap-1">
+        <div className="compat-detail flex flex-col gap-1">
           {report.checks.map((item) => (
             <div key={item.id} className="flex gap-1.5">
               <span

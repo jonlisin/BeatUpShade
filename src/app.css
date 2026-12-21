@@ -116,6 +116,35 @@ body {
   min-width: 0;
 }
 
+/* Compatibility detail: the list scrolls on its own instead of overflowing the
+   fixed-size window. Slim, translucent glass scrollbar, track fully transparent. */
+.compat-detail {
+  max-height: 124px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.compat-detail::-webkit-scrollbar {
+  width: 5px;
+}
+
+.compat-detail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.compat-detail::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+}
+
+.compat-detail::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
 /* ---- Compact type & spacing inside the shell ------------------------------ */
 .app-shell h1 {
   font-size: 13px;
