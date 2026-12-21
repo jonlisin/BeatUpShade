@@ -20,7 +20,6 @@ import {
 } from "@/shared/settings";
 import { matchesBinding, isBindableConflict, captureState } from "@/shared/keys";
 import type { CompatReport } from "@/shared/compat";
-import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import {
   isTauri,
   invokeTauri,
@@ -393,11 +392,7 @@ export function useBeatUpShade() {
   const exportSettings = useCallback(async () => {
     if (!isTauri) return;
     try {
-      const path = await saveDialog({
-        title: "导出 BeatUpShade 配置",
-        defaultPath: "BeatUpShade-settings.json",
-        filters: [{ name: "JSON 配置文件", extensions: ["json"] }],
-      });
+      const path = await invokeTauri<string | null>(commands.pickSettingsPath, { mode: "save" });
       if (!path) return;
       await invokeTauri(commands.exportSettings, { path });
       setStatus("配置已导出");
@@ -410,13 +405,10 @@ export function useBeatUpShade() {
   const importSettings = useCallback(async () => {
     if (!isTauri) return;
     try {
-      const selected = await openDialog({
-        title: "导入 BeatUpShade 配置",
-        multiple: false,
-        directory: false,
-        filters: [{ name: "JSON 配置文件", extensions: ["json"] }],
+      const selected = await invokeTauri<string | null>(commands.pickSettingsPath, {
+        mode: "open",
       });
-      if (!selected || Array.isArray(selected)) return;
+      if (!selected) return;
       const raw = await invokeTauri<unknown>(commands.importSettings, { path: selected });
       const next = normalizeSettings(raw);
       syncSettingsState(next);

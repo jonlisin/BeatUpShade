@@ -52,6 +52,7 @@ export const commands = {
   runCompatCheck: "run_compat_check",
   exportSettings: "export_settings",
   importSettings: "import_settings",
+  pickSettingsPath: "pick_settings_path",
 } as const;
 
 // Event names shared across windows.
