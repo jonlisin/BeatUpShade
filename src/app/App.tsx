@@ -84,18 +84,34 @@ export function App() {
           <h1 className="text-[15px] font-extrabold tracking-tight">激舞挡板 <span className="font-normal text-[#aeb3d2]">BeatUpShade</span></h1>
           <p className="mt-0.5 text-[11px] text-[#8992a8]">精准遮挡 · 专注视野 · 实时跟随</p>
         </div>
-        <button
-          type="button"
-          disabled={b.runningAsAdmin}
-          title={b.runningAsAdmin ? "当前已以管理员身份运行" : "以管理员身份重新启动后，挡板方可覆盖于游戏窗口之上；游戏内可直接操作，无需切回桌面。"}
-          onClick={() => void b.actions.relaunchAsAdmin()}
-          className="ml-auto inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[10px] font-semibold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 enabled:border-white/15 enabled:bg-gradient-to-r enabled:from-[#7867ff]/30 enabled:to-[#4fb0ff]/25 enabled:text-[#e6e2ff] enabled:shadow-[0_2px_10px_rgba(120,103,255,0.25)] enabled:backdrop-blur-md enabled:hover:border-white/25 enabled:hover:from-[#7867ff]/50 enabled:hover:to-[#4fb0ff]/40 enabled:hover:text-white enabled:hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)]"
-        >
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-            <path d="M8 1.5l2.1 4.26 4.69.68-3.39 3.3.8 4.67L8 12.27l-4.2 2.14.8-4.67-3.39-3.3 4.69-.68L8 1.5z" fill="currentColor" opacity="0.9" />
-          </svg>
-          {b.runningAsAdmin ? "已以管理员身份运行" : "以管理员身份重新启动"}
-        </button>
+        <div className="ml-auto flex shrink-0 flex-col items-end gap-[3px]">
+          <button
+            type="button"
+            disabled={b.runningAsAdmin}
+            title={b.runningAsAdmin ? "当前已以管理员身份运行" : "以管理员身份重新启动后，挡板方可覆盖于游戏窗口之上；游戏内可直接操作，无需切回桌面。"}
+            onClick={() => void b.actions.relaunchAsAdmin()}
+            className="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[10px] font-semibold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 enabled:border-white/15 enabled:bg-gradient-to-r enabled:from-[#7867ff]/30 enabled:to-[#4fb0ff]/25 enabled:text-[#e6e2ff] enabled:shadow-[0_2px_10px_rgba(120,103,255,0.25)] enabled:backdrop-blur-md enabled:hover:border-white/25 enabled:hover:from-[#7867ff]/50 enabled:hover:to-[#4fb0ff]/40 enabled:hover:text-white enabled:hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)]"
+          >
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
+              <path d="M8 1.5l2.1 4.26 4.69.68-3.39 3.3.8 4.67L8 12.27l-4.2 2.14.8-4.67-3.39-3.3 4.69-.68L8 1.5z" fill="currentColor" opacity="0.9" />
+            </svg>
+            {b.runningAsAdmin ? "已以管理员身份运行" : "以管理员身份重新启动"}
+          </button>
+          <button
+            type="button"
+            onClick={() => actions.update({ onboardingDone: false })}
+            title="重新查看新手引导：功能概览、管理员权限、选择窗口、悬浮条与托盘、快捷键与配置"
+            aria-label="重新查看新手引导"
+            className="group inline-flex h-[16px] items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] pl-1 pr-2 text-[9px] leading-none font-medium text-[#9aa1bd] transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c101b] focus-visible:outline-none"
+          >
+            <svg width="9" height="9" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 opacity-80 transition-opacity group-hover:opacity-100">
+              <circle cx="8" cy="8" r="6.4" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M6.35 6.15a1.7 1.7 0 1 1 2.4 1.72c-.5.22-.75.62-.75 1.13v.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <circle cx="8" cy="11.5" r="0.85" fill="currentColor" />
+            </svg>
+            新手引导
+          </button>
+        </div>
       </header>
 
       <GlassTabs
@@ -351,14 +367,6 @@ export function App() {
                   <GlassButton size="sm" onClick={() => void actions.importSettings()}>导入配置</GlassButton>
                 </div>
                 <p className="shell-hint">导入将覆盖当前设置，操作前会自动备份为 settings.backup.json。</p>
-              </GlassCard>
-
-              <GlassCard className="p-3">
-                <span className="shell-eyebrow block font-bold uppercase tracking-[0.13em] text-[#a89dff]">新手引导</span>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="text-[11px] leading-snug text-[#c1c7dc]">希望再次查看管理员权限与选窗说明？</p>
-                  <GlassButton size="sm" onClick={() => actions.update({ onboardingDone: false })}>重新查看</GlassButton>
-                </div>
               </GlassCard>
             </>
           )}
