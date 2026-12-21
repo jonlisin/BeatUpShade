@@ -349,7 +349,7 @@ function MiniToolbar() {
         // keeps its place and the slab never leaves empty glass behind.
         void win
           .setSize(new LogicalSize(Math.max(566, start.width + moveEvent.clientX - start.x), windowHeightFor(presetRows)))
-          .catch((error: unknown) => console.error("调整迷你悬浮条大小失败：", error));
+          .catch((error: unknown) => console.error("调整悬浮条大小失败：", error));
       };
       const stop = (upEvent: PointerEvent) => {
         if (upEvent.pointerId !== pointerId) return;
@@ -363,7 +363,7 @@ function MiniToolbar() {
       window.addEventListener("pointerup", stop);
       window.addEventListener("pointercancel", stop);
     } catch (error) {
-      console.error("开始调整迷你悬浮条大小失败：", error);
+      console.error("开始调整悬浮条大小失败：", error);
     }
   };
 
@@ -372,7 +372,7 @@ function MiniToolbar() {
   return (
     <div className="mini-bar" ref={barRef} data-expanded={expanded ? "true" : "false"}>
       <div className="mini-row mini-row-main" ref={mainRowRef}>
-        <div className="mini-brand" data-tauri-drag-region aria-label="拖动迷你悬浮条" title="宽度预设 · 拖动可移动悬浮条">
+        <div className="mini-brand" data-tauri-drag-region aria-label="拖动悬浮条" title="宽度预设 · 拖动可移动悬浮条">
           <span className="mini-grip" aria-hidden="true">
             <i /><i /><i /><i /><i /><i />
           </span>
