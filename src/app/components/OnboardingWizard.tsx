@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { PlainPanel, PlainPill } from "./plain-surface";
 
 type OnboardingWizardProps = {
   open: boolean;
@@ -19,12 +20,9 @@ const STEPS = [
 /**
  * First-run guide, five short pages.
  *
- * Deliberately built from plain elements. The liquid-glass button draws its
- * backdrop into a WebGL canvas, and inside a `position: fixed` overlay whose
- * coordinates it reads wrong it painted a copy of the button's own pixels a few
- * pixels away: a warped blob with a peak and a doubled label. That is a canvas
- * sampling problem, not a `pull` one, so nothing here runs glass — the card and
- * the pills are CSS only, and the guide stays that way.
+ * The surfaces come from ./plain-surface: this is a `position: fixed` overlay, and
+ * the app's WebGL glass paints a displaced copy of its own content when it sits in
+ * one. The panel and pills here keep the glass look with gradients and insets only.
  *
  * The card never scrolls: each page is short enough for the 552 × 552 main window.
  */
@@ -48,7 +46,7 @@ export function OnboardingWizard({
   return (
     // Opaque, too: nothing of the main window is meant to show through the guide.
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#080b13] p-3">
-      <div className="flex w-full max-w-[430px] flex-col gap-2 rounded-[24px] border border-white/10 bg-gradient-to-b from-[#151c2a] to-[#0d121c] p-4 shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+      <PlainPanel className="flex w-full max-w-[430px] flex-col gap-2 p-4">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold tracking-[0.13em] text-[#a89dff]">
             第 {step + 1} 步 / 共 {STEPS.length} 步
@@ -97,7 +95,7 @@ export function OnboardingWizard({
               {runningAsAdmin ? (
                 <span className="text-[11px] font-semibold text-[#79d4a9]">✓ 当前已是管理员身份</span>
               ) : (
-                <GuideButton variant="primary" onClick={onRelaunchAsAdmin}>现在提权重启</GuideButton>
+                <PlainPill variant="primary" onClick={onRelaunchAsAdmin}>现在提权重启</PlainPill>
               )}
             </div>
           </div>
@@ -114,7 +112,7 @@ export function OnboardingWizard({
               <li>· 挡板选中后可用方向键微调宽度和高度，5 秒无操作自动取消选中</li>
             </ul>
             <div className="mt-0.5 flex items-center gap-2">
-              <GuideButton onClick={onSelectWindow}>点选窗口</GuideButton>
+              <PlainPill onClick={onSelectWindow}>点选窗口</PlainPill>
               <span className="text-[10px] text-[#8b93ad]">也可以稍后在「控制台」页选择</span>
             </div>
           </div>
@@ -150,46 +148,19 @@ export function OnboardingWizard({
         )}
 
         <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-          <GuideButton onClick={onFinish}>跳过引导</GuideButton>
+          <PlainPill onClick={onFinish}>跳过引导</PlainPill>
           <div className="flex items-center gap-2">
             {step > 0 && (
-              <GuideButton onClick={() => setStep((current) => current - 1)}>上一步</GuideButton>
+              <PlainPill onClick={() => setStep((current) => current - 1)}>上一步</PlainPill>
             )}
             {last ? (
-              <GuideButton variant="primary" onClick={onFinish}>开始使用</GuideButton>
+              <PlainPill variant="primary" onClick={onFinish}>开始使用</PlainPill>
             ) : (
-              <GuideButton variant="primary" onClick={() => setStep((current) => current + 1)}>下一步</GuideButton>
+              <PlainPill variant="primary" onClick={() => setStep((current) => current + 1)}>下一步</PlainPill>
             )}
           </div>
         </div>
-      </div>
+      </PlainPanel>
     </div>
-  );
-}
-
-/**
- * A plain pill with the app's button silhouette, colour and press feedback, drawn
- * with gradients and shadows only — no glass canvas, see the note on the wizard.
- */
-function GuideButton({
-  children,
-  variant = "ghost",
-  onClick,
-}: {
-  children: ReactNode;
-  variant?: "ghost" | "primary";
-  onClick: () => void;
-}) {
-  const skin = variant === "primary"
-    ? "border-[#8d7dff]/60 bg-[linear-gradient(180deg,#8b78ff,#6a55f5)] text-white shadow-[0_4px_16px_rgba(120,103,255,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110"
-    : "border-white/15 bg-white/[0.06] text-[#e2e6f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-white/[0.12]";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border px-4 text-[12px] font-semibold whitespace-nowrap outline-none transition duration-150 select-none active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d121c] ${skin}`}
-    >
-      {children}
-    </button>
   );
 }

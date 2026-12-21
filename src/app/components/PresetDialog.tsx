@@ -1,13 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogTitle,
-  GlassDialogDescription,
-  GlassDialogFooter,
-} from "@/components/liquid-glass/glass-dialog";
-import { GlassButton } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { PlainDialog, PlainPanel, PlainPill } from "./plain-surface";
 import { defaults, MASK_WIDTH_MAX, type WidthPreset } from "@/shared/settings";
 
 type Props = {
@@ -18,6 +10,13 @@ type Props = {
   onSubmit: (name: string, width: number, index: number | "new") => void;
 };
 
+const FIELD = "h-11 rounded-full bg-white/[0.08] px-4 text-sm text-neutral-100 outline-none ring-1 ring-white/10 ring-inset focus:ring-[#7867ff]/60";
+
+/**
+ * Add or overwrite a width preset. Uses the plain overlay surfaces (see
+ * ./plain-surface) for the same reason the guide does: the WebGL glass cannot be
+ * trusted inside a fixed overlay.
+ */
 export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubmit }: Props) {
   const [target, setTarget] = useState<string>("new");
   const [name, setName] = useState("");
@@ -56,36 +55,42 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
   });
 
   return (
-    <GlassDialog open={open} onOpenChange={onOpenChange}>
-      <GlassDialogContent>
-        <GlassDialogTitle>添加或覆盖宽度预设</GlassDialogTitle>
-        <GlassDialogDescription>保存一个常用挡板宽度，方便在控制台或悬浮条中快速调用。</GlassDialogDescription>
+    <PlainDialog open={open} onClose={() => onOpenChange(false)}>
+      <PlainPanel className="flex flex-col gap-1 p-4">
+        <h2 className="text-[15px] font-bold text-white">添加或覆盖宽度预设</h2>
+        <p className="text-[11px] leading-relaxed text-[#aeb3d2]">
+          保存一个常用挡板宽度，方便在控制台或悬浮条中快速调用。
+        </p>
 
-        <div className="flex flex-col gap-4 py-2">
+        <div className="flex flex-col gap-3 py-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-neutral-300">操作</span>
+            <span className="text-[11px] text-[#aeb3d2]">操作</span>
             <select
+              aria-label="操作"
               value={target}
               onChange={(e) => { setTarget(e.target.value); updateName(); }}
-              className="h-11 rounded-full bg-white/10 px-4 text-sm text-neutral-100 outline-none"
+              className={FIELD}
             >
               {options}
             </select>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-neutral-300">名称</span>
-            <GlassInput
+            <span className="text-[11px] text-[#aeb3d2]">名称</span>
+            <input
+              type="text"
               aria-label="预设名称"
               value={name}
-              onValueChange={(next) => setName(String(next))}
               maxLength={24}
               placeholder="预设名称"
+              onChange={(e) => setName(e.target.value)}
+              className={FIELD}
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-neutral-300">宽度（px）</span>
+            <span className="text-[11px] text-[#aeb3d2]">宽度（px）</span>
             <input
               type="number"
+              aria-label="预设宽度"
               min={20}
               max={MASK_WIDTH_MAX}
               step={1}
@@ -96,19 +101,17 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
                 if (Number.isFinite(parsed)) setDraftWidth(parsed);
               }}
               onBlur={() => setWidthText(String(draftWidth))}
-              className="h-11 rounded-full bg-white/10 px-4 text-sm text-neutral-100 outline-none"
+              className={FIELD}
             />
           </label>
         </div>
 
-        <GlassDialogFooter>
-          {/* pull={false}: inside the dialog a held pointer's stretch has nowhere to go
-              and was left behind as a warped blob when the dialog closed under it. */}
-          <GlassButton material="clear" pull={false} className="overflow-hidden" onClick={() => onOpenChange(false)}>取消</GlassButton>
-          <GlassButton material="tinted" pull={false} className="overflow-hidden bg-[#7867ff] text-white" onClick={handleSubmit}>保存</GlassButton>
-        </GlassDialogFooter>
-      </GlassDialogContent>
-    </GlassDialog>
+        <div className="mt-1 flex items-center justify-end gap-2 border-t border-white/10 pt-2.5">
+          <PlainPill onClick={() => onOpenChange(false)}>取消</PlainPill>
+          <PlainPill variant="primary" onClick={handleSubmit}>保存</PlainPill>
+        </div>
+      </PlainPanel>
+    </PlainDialog>
   );
 }
 
