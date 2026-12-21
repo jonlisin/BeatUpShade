@@ -116,7 +116,7 @@ fn build_menu(app: &AppHandle, presets: &[(String, u32)]) -> tauri::Result<Menu<
         preset_items.push(MenuItem::with_id(
             app,
             "preset-empty",
-            "（还没有宽度预设）",
+            "（暂无宽度预设）",
             false,
             None::<&str>,
         )?);
@@ -135,7 +135,7 @@ fn build_menu(app: &AppHandle, presets: &[(String, u32)]) -> tauri::Result<Menu<
                 app,
                 "preset-overflow",
                 format!(
-                    "还有 {} 个预设，请用悬浮条（F12）",
+                    "另有 {} 个预设，请使用悬浮条（F12）查看",
                     presets.len() - MAX_TRAY_PRESETS
                 ),
                 false,
