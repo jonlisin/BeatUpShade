@@ -34,6 +34,13 @@ The left column holds the console controls and game-window picker; the right col
 
 ## Changelog
 
+### v1.3.2 — Fix elevation misreport (2026-12-21)
+
+**Fixed**
+
+- After the app has been relaunched elevated, the compatibility self-check no longer reports "running as a standard user". The header button and the self-check share one elevation definition (OS token, falling back to the relaunch marker when the token query cannot be read), so the two cannot disagree.
+- The process token handle opened for the elevation query is closed after use.
+
 ### v1.3.1 — Tighter icon and detail-list scroll fix (2026-12-21)
 
 **Changed**
@@ -152,7 +159,7 @@ Full history is recorded in [CHANGELOG.md](CHANGELOG.md). The version moved from
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.3.1` is the current recommended download: grab `BeatUpShade_1.3.1_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.3.2` is the current recommended download: grab `BeatUpShade_1.3.2_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 

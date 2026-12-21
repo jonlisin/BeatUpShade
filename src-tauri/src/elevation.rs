@@ -2,7 +2,29 @@
 // user until the user asks for administrator rights.
 
 #[cfg(windows)]
+use std::sync::atomic::Ordering;
+
+#[cfg(windows)]
 pub use win::{is_elevated, relaunch_elevated};
+
+/// Whether this instance runs with an administrator token.
+///
+/// The OS elevation token is the primary signal; the explicit relaunch marker
+/// is treated as evidence of elevation too. On some systems the token elevation
+/// query cannot be read, but a process handed off through the `runas` relaunch
+/// is still an elevated instance, so falling back to the marker keeps the
+/// elevated state consistent everywhere (the header button and the compatibility
+/// self-check share this one definition).
+pub fn is_admin() -> bool {
+    #[cfg(windows)]
+    {
+        is_elevated() || crate::state::ELEVATED_RELAUNCH.load(Ordering::Relaxed)
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
 
 #[cfg(not(windows))]
 pub fn is_elevated() -> bool {
@@ -48,6 +70,7 @@ mod win {
             return_len: *mut u32,
         ) -> i32;
         fn OpenProcessToken(process: isize, access: u32, token: *mut isize) -> i32;
+        fn CloseHandle(handle: isize) -> i32;
         fn GetCurrentProcess() -> isize;
     }
 
@@ -70,7 +93,9 @@ mod win {
                 &mut len,
             )
         };
-        ok != 0 && elevation != 0
+        let elevated = ok != 0 && elevation != 0;
+        unsafe { CloseHandle(token) };
+        elevated
     }
 
     /// Relaunch the current executable elevated, surfacing the UAC prompt.

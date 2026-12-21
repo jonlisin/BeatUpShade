@@ -38,7 +38,7 @@ pub fn run(app: &AppHandle, state: &AppState) -> CompatReport {
     let mut checks: Vec<CompatCheck> = Vec::new();
 
     // 1. Elevation: the game window outranks an unelevated overlay.
-    if elevation::is_elevated() {
+    if elevation::is_admin() {
         checks.push(check(
             "admin",
             "ok",

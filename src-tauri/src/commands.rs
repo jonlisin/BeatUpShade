@@ -232,10 +232,7 @@ pub fn set_overlay_visible(
 
 #[tauri::command]
 pub fn is_running_as_admin() -> bool {
-    // Prefer the OS elevation token; fall back to the relaunch marker if the
-    // token query cannot be read, so the elevated hand-off still disables the
-    // button instead of leaving it clickable.
-    elevation::is_elevated() || crate::state::ELEVATED_RELAUNCH.load(Ordering::Relaxed)
+    elevation::is_admin()
 }
 
 #[tauri::command]

@@ -4,6 +4,13 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.2] - 2026-12-21
+
+### Fixed
+
+- The compatibility self-check no longer reports "running as a standard user" after the app has been relaunched elevated. The header button and the self-check now share one elevation definition (OS elevation token, falling back to the explicit relaunch marker when the token query cannot be read), so the two cannot disagree.
+- The process token handle opened for the elevation query is closed after use.
+
 ## [1.3.1] - 2026-12-21
 
 ### Fixed
