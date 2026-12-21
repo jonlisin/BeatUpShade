@@ -8,7 +8,7 @@ Notable changes to BeatUpShade are recorded here.
 
 ### Fixed
 
-- The compatibility self-check details now scroll inside their own panel when expanded, instead of overflowing the fixed-size window. The list carries a slim translucent glass scrollbar with a transparent track.
+- Expanded compatibility details no longer clip against the fixed-size window: the right-hand column scrolls as a whole instead of the detail list clipping itself, so every issue row stays reachable. A slim translucent glass scrollbar with a transparent track is applied consistently to every scrollable surface — the main columns, dropdowns, command list and preset editor — while the horizontal preset chip strip keeps its hidden bar.
 
 ### Changed
 

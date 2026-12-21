@@ -623,7 +623,7 @@ export function GlassSearch({
             {/* The line under the field goes with the last letter: it fades, it does not wait for the glass to shut. */}
             {(open || leaving) && <div aria-hidden className={`mx-4 h-px bg-current/10 transition-opacity duration-200 ease-out ${open ? 'opacity-100' : 'opacity-0'}`} />}
             {(open || leaving) && shown.chips.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]">
+              <div className="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {shown.chips.map((l) => (
                   <button
                     key={l.value}

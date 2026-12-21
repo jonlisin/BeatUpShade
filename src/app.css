@@ -66,6 +66,35 @@ body {
   overflow: hidden;
 }
 
+/* ---- Slim translucent glass scrollbar, shared by every scrollable surface ---- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* Main window layout (fixed 552 × 552) — compact so every panel fits without scrolling */
 .app-shell {
   width: 100%;
@@ -114,35 +143,16 @@ body {
   gap: 6px;
   min-height: 0;
   min-width: 0;
-}
-
-/* Compatibility detail: the list scrolls on its own instead of overflowing the
-   fixed-size window. Slim, translucent glass scrollbar, track fully transparent. */
-.compat-detail {
-  max-height: 124px;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
-.compat-detail::-webkit-scrollbar {
-  width: 5px;
-}
-
-.compat-detail::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.compat-detail::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(4px);
-}
-
-.compat-detail::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.26);
+/* Compatibility detail: lays out at natural height; the surrounding column
+   scrolls, so no inner list container has to clip its own content. */
+.compat-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 /* ---- Compact type & spacing inside the shell ------------------------------ */
