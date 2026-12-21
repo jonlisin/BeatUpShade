@@ -13,6 +13,11 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 - Opt-in elevation: a normal double-click starts unelevated, and the **Run as administrator** button in the header relaunches it elevated in one click when the shades need to sit above the game window.
 - Adjusts symmetric shade width, height, and vertical position; includes width presets, preset sorting, and a mini floating toolbar.
 - The main window is fixed at 552 × 552 and split into Console, Appearance, Shortcuts, Settings, and About pages; Appearance has Position & Size, Color & Image, and Width Presets sub-tabs.
+- A tray icon stays resident: its right-click menu shows or hides the shades, toggles the mini toolbar, locks the position, switches width presets, exports/imports config, and quits; left-clicking the icon brings the main window back.
+- Shortcuts are rebindable: click a keycap on the Shortcuts page and press the new combination. Show/hide shades, shrink to minimum, and add preset are registered system-wide.
+- A built-in compatibility self-check reports whether the app runs elevated, whether the target window is exclusive fullscreen (where an overlay cannot draw above the game), and whether display scaling matches the shade dimensions. It runs once on launch and can be re-run at any time.
+- A three-step first-run guide explains what the tool does, why it needs administrator rights, and how to pick the target window; it can be reopened from Settings.
+- Settings export to JSON and import on another machine, carrying presets, appearance, and shortcuts. An import backs up the current settings to `settings.backup.json` first.
 - The shade preview reuses the overlay window's real DOM and styles, so the preview matches the live result.
 - Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window that adds a new preset or replaces an existing one.
 - The mini toolbar uses the glass style, shows at most 10 presets in one row, and folds the rest behind a `+N` button; expanding adapts the window height to the rows shown, and the bottom-right handle resizes it manually.
@@ -116,17 +121,19 @@ Full history is recorded in [CHANGELOG.md](CHANGELOG.md). The version moved from
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `F3` | Show or hide the shades |
-| `Esc` | Set shade width to the minimum, 20 px |
-| `F12` | Show or hide the mini floating toolbar |
-| `Ctrl + N` | Add or replace a width preset |
-| `←` / `→` | Adjust width after selecting a shade |
-| `↑` / `↓` | Adjust height after selecting a shade |
-| `-` | Lock or unlock while the main window is active |
+| Default shortcut | Action | Rebindable |
+| --- | --- | --- |
+| `F3` | Show or hide the shades | Yes, system-wide |
+| `Esc` | Set shade width to the minimum, 20 px | Yes, system-wide |
+| `Ctrl + N` | Add or replace a width preset | Yes, system-wide |
+| `-` | Lock or unlock while the main window is active | Yes, window-scoped |
+| `←` / `→` | Adjust width after selecting a shade | No |
+| `↑` / `↓` | Adjust height after selecting a shade | No |
+| `F12` | Show or hide the mini floating toolbar | No |
 
-The shortcut setting disables every shortcut except `F12`. Arrow-key adjustments require a selected, unlocked shade and are captured globally, so the main window does not need to be focused. The selection clears after 5 seconds of inactivity.
+Click a keycap on the Shortcuts page and press the new combination to rebind; press `Esc` to cancel recording. The arrow keys are owned by the shade tweak and `F12` is polled separately, so both stay fixed. Combinations that collide with another action are rejected, a registration lost to another program is reported in the status bar and retried in the background.
+
+Turning “Enable shortcuts” off releases the keys back to Windows. Arrow-key adjustments require a selected, unlocked shade and are captured globally, so the main window does not need to be focused. The selection clears after 5 seconds of inactivity.
 
 ## Development requirements
 
@@ -187,6 +194,12 @@ On Windows, settings are stored at:
 **Why will the preset editor not reopen?** Closing it only hides the window instead of destroying it; `Ctrl + N` or the Add button shows it again and reloads the latest settings. Restart the app if it stops responding.
 
 **Where are my settings stored?** Settings are saved in the current Windows user's local application data directory. To reset them, back up the file, close the app, and delete `settings.json` from the path above.
+
+**Why does clicking the tray icon do nothing?** A left click brings the main window to the front, a right click opens the menu. Every menu entry is executed by the main window, which is raised first if another program covers it.
+
+**How do I move my configuration to another machine?** Use Settings → Import / Export. The exported JSON leaves out the mini toolbar position (that is per machine). Importing overwrites the current settings after backing them up to `settings.backup.json`.
+
+**The self-check reports exclusive fullscreen. What now?** An overlay cannot draw above an exclusive fullscreen game, and some games keep themselves on top. Switch the game to windowed or borderless windowed; the check turns green.
 
 **Why does Windows show a SmartScreen warning?** Code signing is not configured for this project. Download only from the project's GitHub Releases, verify the SHA256 in the release notes, and check the source before deciding whether to continue.
 
