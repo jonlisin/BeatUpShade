@@ -382,8 +382,8 @@ export function useBeatUpShade() {
       const report = await invokeTauri<CompatReport>(commands.runCompatCheck);
       setCompat(report);
     } catch (error: unknown) {
-      console.error("兼容性自检失败：", error);
-      setStatus("兼容性自检失败，请稍后重试");
+      console.error("兼容性检测失败：", error);
+      setStatus("兼容性检测失败，请稍后重试");
     } finally {
       setCompatRunning(false);
     }

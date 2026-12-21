@@ -24,6 +24,29 @@ use std::sync::{Arc, atomic::Ordering};
 use tauri::{Emitter, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::ShortcutState;
 
+/// Read one boolean flag out of the persisted settings document. Missing file,
+/// missing key or a non-boolean value all read as `false`.
+fn setting_flag(app: &tauri::AppHandle, key: &str) -> bool {
+    store::read_value(app)
+        .ok()
+        .flatten()
+        .and_then(|settings| settings.get(key).and_then(|value| value.as_bool()))
+        .unwrap_or(false)
+}
+
+/// Read one string value out of the persisted settings document.
+fn setting_text(app: &tauri::AppHandle, key: &str) -> Option<String> {
+    store::read_value(app)
+        .ok()
+        .flatten()
+        .and_then(|settings| {
+            settings
+                .get(key)
+                .and_then(|value| value.as_str())
+                .map(str::to_owned)
+        })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // The manifest is asInvoker: double-clicking starts with the standard user
@@ -90,6 +113,13 @@ pub fn run() {
             if let Err(error) = tray::setup(app.handle()) {
                 eprintln!("Failed to create the tray icon: {error}");
             }
+
+            // Optional: bring the mini toolbar up together with the app.
+            if setting_flag(app.handle(), "miniToolbarAutoShowOnLaunch") {
+                if let Err(error) = commands::toggle_mini_toolbar_impl(app.handle()) {
+                    eprintln!("Failed to show the mini toolbar at launch: {error}");
+                }
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -111,7 +141,34 @@ pub fn run() {
                 }
                 return;
             }
-            if window.label() != "main" || !matches!(event, WindowEvent::CloseRequested { .. }) {
+            if window.label() != "main" {
+                return;
+            }
+
+            // Minimizing the main window is a natural moment to bring the mini
+            // toolbar up, when the user asked for it in Settings.
+            if let WindowEvent::Resized(_) = event {
+                if window.is_minimized().unwrap_or(false)
+                    && setting_flag(window.app_handle(), "miniToolbarAutoShowOnMinimize")
+                {
+                    if let Some(toolbar) = window.app_handle().get_webview_window("mini-toolbar") {
+                        if !toolbar.is_visible().unwrap_or(false) {
+                            let _ = commands::toggle_mini_toolbar_impl(window.app_handle());
+                        }
+                    }
+                }
+                return;
+            }
+
+            let WindowEvent::CloseRequested { api, .. } = event else {
+                return;
+            };
+
+            // "Close to tray": keep the process (and the shades) alive and only
+            // hide the window, so the tray icon and the global shortcuts stay live.
+            if setting_text(window.app_handle(), "closeBehavior").as_deref() == Some("tray") {
+                api.prevent_close();
+                let _ = window.hide();
                 return;
             }
 

@@ -34,7 +34,10 @@ export function OnboardingWizard({
   const last = step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#080b13]/80 p-4 backdrop-blur-[3px]">
+    // The scrim is deliberately opaque: the glass surfaces inside the card run
+    // `backdrop-filter`, and a translucent scrim let them sample the buttons of
+    // the main window behind the guide, which showed through as ghost shapes.
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#080b13] p-4">
       <GlassCard className="flex w-full max-w-[420px] flex-col gap-2.5 p-4">
         <div className="flex items-center justify-between">
           <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">

@@ -303,7 +303,7 @@ export function App() {
                   checked={settings.shortcutsEnabled}
                   onChange={(checked) => actions.update({ shortcutsEnabled: checked })}
                 />
-                <p className="shell-hint">点按键框后直接按下新的组合键，按 Esc 取消录制。方向键固定用于挡板微调，F12 固定用于悬浮条。</p>
+                <p className="shell-hint">点按键框后直接按下新的组合键，Esc 本身也能绑定；录制中点「取消」放弃。方向键固定用于挡板微调，F12 固定用于悬浮条。</p>
               </div>
             </GlassCard>
           )}
@@ -320,6 +320,24 @@ export function App() {
                   description="锁定后禁用挡板位置调整"
                   checked={settings.locked}
                   onChange={(checked) => actions.update({ locked: checked })}
+                />
+                <Switch
+                  label="关闭按钮隐藏到托盘"
+                  description="关闭后点主窗口关闭按钮只隐藏窗口，托盘图标与快捷键继续工作"
+                  checked={settings.closeBehavior === "tray"}
+                  onChange={(checked) => actions.update({ closeBehavior: checked ? "tray" : "quit" })}
+                />
+                <Switch
+                  label="启动时显示迷你悬浮条"
+                  description="开启后随程序启动一起显示悬浮条"
+                  checked={settings.miniToolbarAutoShowOnLaunch}
+                  onChange={(checked) => actions.update({ miniToolbarAutoShowOnLaunch: checked })}
+                />
+                <Switch
+                  label="最小化主窗口时显示迷你悬浮条"
+                  description="把主窗口最小化时自动调出悬浮条"
+                  checked={settings.miniToolbarAutoShowOnMinimize}
+                  onChange={(checked) => actions.update({ miniToolbarAutoShowOnMinimize: checked })}
                 />
                 <p className="shell-hint">设置保存在本机；窗口选择及挡板外观可分别在控制台和挡板外观中调整。</p>
               </GlassCard>

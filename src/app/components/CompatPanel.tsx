@@ -24,7 +24,7 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">兼容性自检</span>
+          <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">兼容性</span>
           {report && (
             <span
               className="rounded-full px-1.5 py-[1px] text-[9px] font-semibold"

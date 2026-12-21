@@ -16,6 +16,6 @@ export type CompatReport = {
 
 export const COMPAT_LEVEL_LABELS: Record<CompatLevel, string> = {
   ok: "一切正常",
-  warn: "有需要留意的地方",
+  warn: "需要留意",
   error: "存在问题",
 };

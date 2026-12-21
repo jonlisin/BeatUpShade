@@ -16,6 +16,9 @@ export type PresetSortMode = "usage" | "manual" | "width-ascending" | "width-des
 
 export type ShortcutAction = "toggleOverlay" | "minimizeWidth" | "addPreset" | "toggleLock";
 
+/** What the main window's close button does. */
+export type CloseBehavior = "quit" | "tray";
+
 /** One accelerator per user action, e.g. `F3`, `Esc`, `Ctrl+N`. */
 export type ShortcutBindings = Record<ShortcutAction, string>;
 
@@ -36,6 +39,12 @@ export type Settings = {
   shortcuts: ShortcutBindings;
   /** Set once the first-run guide has been completed or skipped. */
   onboardingDone: boolean;
+  /** Close button: quit the app, or hide the main window to the tray icon. */
+  closeBehavior: CloseBehavior;
+  /** Show the mini toolbar right after launch. */
+  miniToolbarAutoShowOnLaunch: boolean;
+  /** Show the mini toolbar when the main window is minimized. */
+  miniToolbarAutoShowOnMinimize: boolean;
 };
 
 export type TargetWindow = {
@@ -74,6 +83,9 @@ export const defaults: Settings = {
     toggleLock: "-",
   },
   onboardingDone: false,
+  closeBehavior: "quit",
+  miniToolbarAutoShowOnLaunch: false,
+  miniToolbarAutoShowOnMinimize: false,
 };
 
 /** Actions with a rebindable accelerator, in display order. */
@@ -202,6 +214,13 @@ export function normalizeSettings(value: unknown): Settings {
     showRuler: typeof parsed.showRuler === "boolean" ? parsed.showRuler : defaults.showRuler,
     shortcuts: normalizeShortcuts(parsed.shortcuts),
     onboardingDone: typeof parsed.onboardingDone === "boolean" ? parsed.onboardingDone : defaults.onboardingDone,
+    closeBehavior: parsed.closeBehavior === "tray" ? "tray" : defaults.closeBehavior,
+    miniToolbarAutoShowOnLaunch: typeof parsed.miniToolbarAutoShowOnLaunch === "boolean"
+      ? parsed.miniToolbarAutoShowOnLaunch
+      : defaults.miniToolbarAutoShowOnLaunch,
+    miniToolbarAutoShowOnMinimize: typeof parsed.miniToolbarAutoShowOnMinimize === "boolean"
+      ? parsed.miniToolbarAutoShowOnMinimize
+      : defaults.miniToolbarAutoShowOnMinimize,
   };
 }
 
