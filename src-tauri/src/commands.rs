@@ -115,7 +115,7 @@ pub fn set_selected_mask(
 pub fn toggle_mini_toolbar_impl(app: &tauri::AppHandle) -> Result<(), String> {
     let toolbar = app
         .get_webview_window("mini-toolbar")
-        .ok_or_else(|| "找不到迷你悬浮条窗口".to_string())?;
+        .ok_or_else(|| "找不到悬浮条窗口".to_string())?;
     if toolbar.is_visible().map_err(|error| error.to_string())? {
         toolbar.hide().map_err(|error| error.to_string())
     } else {
@@ -190,7 +190,7 @@ pub fn select_target_window(
             .iter()
             .any(|window| window.handle == handle)
         {
-            return Err("目标窗口已关闭或不可用，请刷新窗口列表".to_string());
+            return Err("游戏窗口已关闭或不可用，请刷新窗口列表".to_string());
         }
     }
 
@@ -215,7 +215,7 @@ pub fn set_overlay_visible(
     visible: bool,
 ) -> Result<(), String> {
     if visible && target_handle(&state).is_none() {
-        return Err("请先选择目标窗口".to_string());
+        return Err("请先选择游戏窗口".to_string());
     }
     if !visible {
         clear_selected_mask(&state);

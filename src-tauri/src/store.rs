@@ -82,7 +82,7 @@ pub fn save_mini_toolbar_position(
         serde_json::json!({})
     };
     let Some(settings) = settings.as_object_mut() else {
-        return Err("设置文件格式无效，无法保存迷你悬浮条位置".to_string());
+        return Err("设置文件格式无效，无法保存悬浮条位置".to_string());
     };
     settings.insert(
         "miniToolbarPosition".to_string(),
@@ -137,10 +137,10 @@ pub fn import_from(app: &AppHandle, path: &str) -> Result<Value, String> {
     let mut value: Value = serde_json::from_str(&contents)
         .map_err(|error| format!("配置文件不是有效的 JSON：{error}"))?;
     let Some(object) = value.as_object_mut() else {
-        return Err("配置文件格式不正确：顶层应该是一个 JSON 对象".to_string());
+        return Err("配置文件格式不正确：顶层应为 JSON 对象".to_string());
     };
     if !KNOWN_KEYS.iter().any(|key| object.contains_key(*key)) {
-        return Err("这不像是 BeatUpShade 的配置文件：缺少宽度、颜色等设置项".to_string());
+        return Err("该文件似乎不是 BeatUpShade 的配置文件：缺少宽度、颜色等设置项".to_string());
     }
     object.remove("miniToolbarPosition");
     let target = settings_file(app)?;
