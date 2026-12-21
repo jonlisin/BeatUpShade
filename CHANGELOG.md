@@ -4,6 +4,24 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.3] - 2026-12-22
+
+### Added
+
+- The width-preset window is a frameless card now: no native title bar, a `✕` in its corner, `Esc` to dismiss, and the header doubles as the drag handle.
+
+### Changed
+
+- The preset editor no longer loads the liquid-glass renderer. Its fields and buttons are plain styled controls, which brings that window's first-load assets from 541 KB down to 311 KB; the window rebuilds its form on every open, so the saving also shows up as a faster open.
+- The overlay window has its own stylesheet (`overlay.css`, 49 rules) and no longer pulls in the 1,146-line `styles.css`, which is gone: 33 KB → 5.8 KB of CSS for that window and 44% less to load before the shades can paint.
+- Status text sits in a tiny external store, so a status change repaints one text node instead of the whole app tree. The 关于 page and the preset dialog load in their own chunks on first use.
+- Dragging a shade's width coalesces its events into one animation frame, and cross-window broadcasts of transient (non-persisted) values are throttled to roughly eight per second.
+- WebView2 starts leaner: the global Tauri object is off, background throttling is on, and shared browser arguments disable UI, sync and networking features the app never uses.
+
+### Fixed
+
+- Closing the first-run guide no longer leaves its text and purple highlight ghosting over the cards for a few seconds. Glass surfaces gather the page behind them, but the engine only invalidated them on theme, zoom and scroll changes, so unmounted content stayed painted on the cards until something unrelated forced a repaint. It now watches content swaps too, coalescing a burst into one repaint; an idle window costs nothing measurable (~0.4 ms over three seconds).
+
 ## [1.3.2] - 2026-12-21
 
 ### Fixed
