@@ -10,6 +10,11 @@ Notable changes to BeatUpShade are recorded here.
 
 - The compatibility self-check no longer reports "running as a standard user" after the app has been relaunched elevated. The header button and the self-check now share one elevation definition (OS elevation token, falling back to the explicit relaunch marker when the token query cannot be read), so the two cannot disagree.
 - The process token handle opened for the elevation query is closed after use.
+- Upgrades and uninstalls no longer kill the old instance from the installer with `taskkill`. That spawned a console that flashed twice per shutdown, and a standard installer could not terminate an already elevated instance, failing with "access denied / insufficient privileges". The built-in Restart Manager now closes the running instance silently, with no console window and no forced-kill error.
+
+### Changed
+
+- The NSIS installer now uses `perMachine` mode: it requests administrator rights during install (one UAC prompt) and installs to `Program Files`, so it can close an instance that was also relaunched elevated. The installed app still elevates on demand (`asInvoker`); local settings remain under `%LOCALAPPDATA%`.
 
 ## [1.3.1] - 2026-12-21
 
