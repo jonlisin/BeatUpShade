@@ -106,7 +106,7 @@ export function App() {
           >
             <svg width="9" height="9" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 opacity-80 transition-opacity group-hover:opacity-100">
               <circle cx="8" cy="8" r="6.4" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M6.35 6.15a1.7 1.7 0 1 1 2.4 1.72c-.5.22-.75.62-.75 1.13v.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <path d="M6.35 6.15a1.7 1.7 0 1 1 2.4 1.72c-.5.22-.75.62-.75 1.13v0.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
               <circle cx="8" cy="11.5" r="0.85" fill="currentColor" />
             </svg>
             新手引导
@@ -141,7 +141,7 @@ export function App() {
                   label="游戏窗口"
                   options={windowOptions}
                   value={selectedWindow ? String(selectedWindow.handle) : ""}
-                  onValueChange={(next) => void actions.selectTargetWindow(next ? Number(next) : null)}
+                  onChange={(next) => void actions.selectTargetWindow(next ? Number(next) : null)}
                   placeholder="选择游戏窗口…"
                 />
                 <p className="shell-hint">自动优先识别 audition.exe，未找到时识别 BeatWorld.exe；也可直接点选运行中的窗口。</p>
@@ -333,7 +333,7 @@ export function App() {
                 </div>
                 <Switch
                   label="锁定位置"
-                  description="锁定后挡板无法拖动，也无法用方向键调整"
+                  description="启用后挡板位置被锁定，既无法拖动，也无法用方向键调整"
                   checked={settings.locked}
                   onChange={(checked) => actions.update({ locked: checked })}
                 />
