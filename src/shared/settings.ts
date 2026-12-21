@@ -14,6 +14,11 @@ export type WidthPreset = {
 
 export type PresetSortMode = "usage" | "manual" | "width-ascending" | "width-descending";
 
+export type ShortcutAction = "toggleOverlay" | "minimizeWidth" | "addPreset" | "toggleLock";
+
+/** One accelerator per user action, e.g. `F3`, `Esc`, `Ctrl+N`. */
+export type ShortcutBindings = Record<ShortcutAction, string>;
+
 export type Settings = {
   height: number;
   width: number;
@@ -28,6 +33,9 @@ export type Settings = {
   locked: boolean;
   shortcutsEnabled: boolean;
   showRuler: boolean;
+  shortcuts: ShortcutBindings;
+  /** Set once the first-run guide has been completed or skipped. */
+  onboardingDone: boolean;
 };
 
 export type TargetWindow = {
@@ -59,7 +67,54 @@ export const defaults: Settings = {
   locked: false,
   shortcutsEnabled: true,
   showRuler: false,
+  shortcuts: {
+    toggleOverlay: "F3",
+    minimizeWidth: "Esc",
+    addPreset: "Ctrl+N",
+    toggleLock: "-",
+  },
+  onboardingDone: false,
 };
+
+/** Actions with a rebindable accelerator, in display order. */
+export const SHORTCUT_ACTIONS: ShortcutAction[] = [
+  "toggleOverlay",
+  "minimizeWidth",
+  "addPreset",
+  "toggleLock",
+];
+
+export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
+  toggleOverlay: "显示 / 隐藏挡板",
+  minimizeWidth: "挡板缩至最短宽度",
+  addPreset: "添加或覆盖宽度预设",
+  toggleLock: "锁定 / 解锁挡板位置",
+};
+
+/** Actions registered system-wide by the Rust side. The lock toggle stays
+ *  window-scoped so it never steals a key from every other program. */
+export const GLOBAL_SHORTCUT_ACTIONS: ShortcutAction[] = [
+  "toggleOverlay",
+  "minimizeWidth",
+  "addPreset",
+];
+
+export const SHORTCUT_BACKEND_IDS: Record<string, ShortcutAction> = {
+  "toggle-overlay": "toggleOverlay",
+  "minimize-width": "minimizeWidth",
+  "add-preset": "addPreset",
+};
+
+/** Map UI bindings onto the action ids the backend registers. */
+export function shortcutsToBackend(bindings: ShortcutBindings): Record<string, string> {
+  return Object.fromEntries(
+    GLOBAL_SHORTCUT_ACTIONS.map((action) => {
+      const backendId = Object.keys(SHORTCUT_BACKEND_IDS)
+        .find((id) => SHORTCUT_BACKEND_IDS[id] === action) ?? action;
+      return [backendId, bindings[action]];
+    }),
+  );
+}
 
 export const STORAGE_KEY = "beat-up-shade-settings";
 export const LEGACY_STORAGE_KEY = "screen-shade-settings";
@@ -88,6 +143,24 @@ export function normalizePresets(value: unknown): WidthPreset[] {
       positionLocked: preset.positionLocked === true,
     }];
   });
+}
+
+const SHORTCUT_PATTERN = /^[A-Za-z0-9+\-\[\];',.\/\\`=]*$/;
+
+/** Keep only plausible accelerators; anything else falls back to the default. */
+export function normalizeShortcuts(value: unknown): ShortcutBindings {
+  const parsed = (value && typeof value === "object" ? value : {}) as Partial<ShortcutBindings>;
+  const next = { ...defaults.shortcuts };
+  for (const action of SHORTCUT_ACTIONS) {
+    const binding = parsed[action];
+    if (typeof binding === "string") {
+      const trimmed = binding.trim();
+      if (trimmed.length > 0 && trimmed.length <= 24 && SHORTCUT_PATTERN.test(trimmed)) {
+        next[action] = trimmed;
+      }
+    }
+  }
+  return next;
 }
 
 export function normalizeSettings(value: unknown): Settings {
@@ -127,6 +200,8 @@ export function normalizeSettings(value: unknown): Settings {
       ? parsed.image
       : null,
     showRuler: typeof parsed.showRuler === "boolean" ? parsed.showRuler : defaults.showRuler,
+    shortcuts: normalizeShortcuts(parsed.shortcuts),
+    onboardingDone: typeof parsed.onboardingDone === "boolean" ? parsed.onboardingDone : defaults.onboardingDone,
   };
 }
 
