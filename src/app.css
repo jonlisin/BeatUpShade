@@ -111,7 +111,7 @@ body {
 .side-column {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-height: 0;
   min-width: 0;
 }
@@ -163,7 +163,7 @@ body {
    the masks below are the actual `.shade-mask` / `.shade-track` rules, preview-scaled. */
 .pv-screen {
   position: relative;
-  height: 130px;
+  height: 120px;
   overflow: hidden;
   border-radius: 12px;
   background:

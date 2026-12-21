@@ -10,6 +10,8 @@ import { cachedUpdateResult, checkForUpdates, describeProgress, installPendingUp
 
 type AboutPanelProps = {
   version: string;
+  /** Latest version found by the launch check, if any — highlights the action button. */
+  notice?: string | null;
   onStatus: (message: string) => void;
 };
 
@@ -25,7 +27,7 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function AboutPanel({ version, onStatus }: AboutPanelProps) {
+export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
   const [phase, setPhase] = useState<"idle" | "checking" | "installing" | "settled">(() =>
     cachedUpdateResult() ? "settled" : "idle",
   );
@@ -166,7 +168,25 @@ export function AboutPanel({ version, onStatus }: AboutPanelProps) {
             <InfoRow label="版本类型">正式版</InfoRow>
             <InfoRow label="运行环境">Windows 10/11 x64</InfoRow>
           </div>
-          <GlassButton size="sm" className="mt-2 w-full" disabled={phase === "checking" || phase === "installing"} onClick={runCheck}>{actionLabel}</GlassButton>
+          {(() => {
+            // Highlighted whenever a newer release is known: solid accent instead of glass,
+            // plus a pulsing dot so it reads as "something to do here".
+            const highlight = result?.kind === "update" || (phase === "idle" && Boolean(notice));
+            return (
+              <GlassButton
+                size="sm"
+                material={highlight ? "tinted" : undefined}
+                className={`mt-2 w-full ${highlight ? "overflow-hidden bg-[#7867ff] text-white shadow-[0_4px_16px_rgba(120,103,255,0.45)] hover:brightness-110" : ""}`}
+                disabled={phase === "checking" || phase === "installing"}
+                onClick={runCheck}
+              >
+                <span className="flex items-center justify-center gap-1.5">
+                  {highlight && <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/90" />}
+                  {actionLabel}
+                </span>
+              </GlassButton>
+            );
+          })()}
           {phase === "installing" && (
             <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-white/10">
               <div
