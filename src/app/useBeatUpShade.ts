@@ -5,15 +5,22 @@ import {
   type Settings,
   type TargetWindow,
   type PresetSortMode,
+  type ShortcutAction,
   readSettings,
   normalizeSettings,
   applySettingsToRoot,
   sortPresets,
   clampPresetWidth,
   clampMaskWidth,
+  shortcutsToBackend,
+  SHORTCUT_BACKEND_IDS,
+  SHORTCUT_LABELS,
   MASK_WIDTH_MAX,
   STORAGE_KEY,
 } from "@/shared/settings";
+import { matchesBinding, isBindableConflict, captureState } from "@/shared/keys";
+import type { CompatReport } from "@/shared/compat";
+import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import {
   isTauri,
   invokeTauri,
@@ -37,6 +44,8 @@ export function useBeatUpShade() {
   const [presetsExpanded, setPresetsExpanded] = useState(false);
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
   const [runningAsAdmin, setRunningAsAdmin] = useState(false);
+  const [compat, setCompat] = useState<CompatReport | null>(null);
+  const [compatRunning, setCompatRunning] = useState(false);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -46,6 +55,9 @@ export function useBeatUpShade() {
   const transientSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const interactionAdjustFrame = useRef<number | null>(null);
   const pendingInteractionAdjusted = useRef<{ width: number; height: number } | null>(null);
+  // Accelerator signature already pushed to the backend, so rebinding only
+  // re-registers global shortcuts when the bindings actually changed.
+  const shortcutSignature = useRef<string>("");
 
   const syncSettingsState = useCallback((next: Settings) => {
     settingsRef.current = next;
@@ -61,6 +73,32 @@ export function useBeatUpShade() {
     emitTauri(events.settings, value).catch((error: unknown) => {
       console.error("同步设置失败：", error);
     });
+  }, []);
+
+  /**
+   * Push the accelerator bindings to the backend, which owns registration.
+   * Called on boot and whenever the settings are saved.
+   */
+  const syncShortcutsIfNeeded = useCallback((value: Settings) => {
+    if (!isTauri) return;
+    const signature = JSON.stringify([value.shortcuts, value.shortcutsEnabled]);
+    if (signature === shortcutSignature.current) return;
+    shortcutSignature.current = signature;
+    invokeTauri<string[]>(commands.syncShortcuts, {
+      bindings: shortcutsToBackend(value.shortcuts),
+      enabled: value.shortcutsEnabled,
+    })
+      .then((failed) => {
+        if (!failed.length) return;
+        const labels = failed
+          .map((id) => SHORTCUT_LABELS[SHORTCUT_BACKEND_IDS[id] as ShortcutAction] ?? id)
+          .join("、");
+        setStatus(`这些快捷键被其他程序占用，暂时无法生效：${labels}`);
+      })
+      .catch((error: unknown) => {
+        console.error("注册快捷键失败：", error);
+        shortcutSignature.current = "";
+      });
   }, []);
 
   const save = useCallback((value: Settings) => {
@@ -84,7 +122,8 @@ export function useBeatUpShade() {
       });
     }
     applyRoot(value);
-  }, [applyRoot]);
+    syncShortcutsIfNeeded(value);
+  }, [applyRoot, syncShortcutsIfNeeded]);
 
   const update = useCallback((next: Partial<Settings>, persist = true) => {
     const merged: Settings = { ...settingsRef.current, ...next };
@@ -314,6 +353,83 @@ export function useBeatUpShade() {
     }
   }, [update, setOverlayVisible, openPresetEditor]);
 
+  const setShortcut = useCallback((action: ShortcutAction, binding: string) => {
+    const current = settingsRef.current;
+    const conflict = isBindableConflict(current.shortcuts, action, binding);
+    if (conflict) {
+      const label = SHORTCUT_LABELS[conflict as ShortcutAction] ?? conflict;
+      setStatus(`「${binding}」已被「${label}」占用，请换一个组合`);
+      return false;
+    }
+    update({ shortcuts: { ...current.shortcuts, [action]: binding } });
+    setStatus(`快捷键已更新：${SHORTCUT_LABELS[action]} → ${binding}`);
+    return true;
+  }, [update]);
+
+  const applyPresetIndex = useCallback((index: number) => {
+    const current = settingsRef.current;
+    const preset = current.presets[index];
+    if (!preset) return;
+    update({ width: clampMaskWidth(preset.width) });
+    showRulerTemporarily();
+    recordPresetUse(index);
+    setStatus(`已应用宽度预设：${preset.width} px（${preset.name}）`);
+  }, [update, showRulerTemporarily, recordPresetUse]);
+
+  const runCompatCheck = useCallback(async () => {
+    if (!isTauri) return;
+    setCompatRunning(true);
+    try {
+      const report = await invokeTauri<CompatReport>(commands.runCompatCheck);
+      setCompat(report);
+    } catch (error: unknown) {
+      console.error("兼容性自检失败：", error);
+      setStatus("兼容性自检失败，请稍后重试");
+    } finally {
+      setCompatRunning(false);
+    }
+  }, []);
+
+  const exportSettings = useCallback(async () => {
+    if (!isTauri) return;
+    try {
+      const path = await saveDialog({
+        title: "导出 BeatUpShade 配置",
+        defaultPath: "BeatUpShade-settings.json",
+        filters: [{ name: "JSON 配置文件", extensions: ["json"] }],
+      });
+      if (!path) return;
+      await invokeTauri(commands.exportSettings, { path });
+      setStatus("配置已导出");
+    } catch (error: unknown) {
+      console.error("导出配置失败：", error);
+      setStatus(`导出失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }, []);
+
+  const importSettings = useCallback(async () => {
+    if (!isTauri) return;
+    try {
+      const selected = await openDialog({
+        title: "导入 BeatUpShade 配置",
+        multiple: false,
+        directory: false,
+        filters: [{ name: "JSON 配置文件", extensions: ["json"] }],
+      });
+      if (!selected || Array.isArray(selected)) return;
+      const raw = await invokeTauri<unknown>(commands.importSettings, { path: selected });
+      const next = normalizeSettings(raw);
+      syncSettingsState(next);
+      save(next);
+      broadcast(next);
+      setStatus("配置已导入，原设置已备份为 settings.backup.json");
+      void runCompatCheck();
+    } catch (error: unknown) {
+      console.error("导入配置失败：", error);
+      setStatus(`导入失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }, [broadcast, runCompatCheck, save, syncSettingsState]);
+
   // --- Boot: load persisted settings + register cross-window listeners ---------
   useEffect(() => {
     let cancelled = false;
@@ -324,6 +440,11 @@ export function useBeatUpShade() {
           const saved = await invokeTauri<Settings | null>(commands.loadSettings);
           if (saved) {
             const normalized = normalizeSettings(saved);
+            // People who already had settings before the guide existed should not
+            // be greeted by it after upgrading.
+            if (typeof (saved as { onboardingDone?: unknown }).onboardingDone !== "boolean") {
+              normalized.onboardingDone = true;
+            }
             if (normalized.presetSort === "width-ascending" || normalized.presetSort === "width-descending") {
               normalized.presets = sortPresets(normalized.presets, normalized.presetSort);
             }
@@ -340,6 +461,9 @@ export function useBeatUpShade() {
       save(settingsRef.current);
       broadcast(settingsRef.current);
       void loadTargetWindows();
+      // Let the overlay window report its scale factor first, so the DPI check
+      // compares against the scale the masks are actually drawn at.
+      setTimeout(() => void runCompatCheck(), 1200);
     }
     void boot();
 
@@ -348,6 +472,7 @@ export function useBeatUpShade() {
     async function registerListeners() {
       if (!isTauri) return;
       unlisten.push(await listenTauri<string>(events.shortcutAction, (payload) => {
+        if (captureState.active) return;
         if (settingsRef.current.shortcutsEnabled) applyAction(payload);
       }));
       unlisten.push(await listenTauri<string | null>(events.maskSelected, (payload) => {
@@ -401,6 +526,14 @@ export function useBeatUpShade() {
           setStatus(`设置目标窗口失败：${error instanceof Error ? error.message : String(error)}`);
         }
       }));
+      unlisten.push(await listenTauri<string>(events.trayAction, (payload) => {
+        if (payload === "export-settings") { void exportSettings(); return; }
+        if (payload === "import-settings") { void importSettings(); return; }
+        applyAction(payload);
+      }));
+      unlisten.push(await listenTauri<number>(events.trayPreset, (payload) => {
+        applyPresetIndex(payload);
+      }));
       unlisten.push(await listenTauri<Settings>(events.settings, (payload) => {
         syncSettingsState({ ...settingsRef.current, ...payload });
         save(settingsRef.current);
@@ -412,7 +545,7 @@ export function useBeatUpShade() {
       cancelled = true;
       unlisten.forEach((off) => off());
     };
-  }, [applyAction, broadcast, loadTargetWindows, recordPresetUse, save, schedulePersist, showRulerTemporarily, syncSettingsState, update, syncOverlayVisible]);
+  }, [applyAction, applyPresetIndex, broadcast, exportSettings, importSettings, loadTargetWindows, recordPresetUse, runCompatCheck, save, schedulePersist, showRulerTemporarily, syncSettingsState, update, syncOverlayVisible]);
 
   // --- Keyboard shortcuts -------------------------------------------------------
   useEffect(() => {
@@ -438,11 +571,19 @@ export function useBeatUpShade() {
       if (event.key === "ArrowDown") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("decrease-height"); }
       if (event.key === "ArrowLeft") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("decrease-width"); }
       if (event.key === "ArrowRight") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("increase-width"); }
-      if (event.key === "-") applyAction("toggle-lock");
+      if (matchesBinding(event, settingsRef.current.shortcuts.toggleLock)) applyAction("toggle-lock");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [applyAction]);
+
+  // Re-run the compatibility check whenever the shades become live, so picking a
+  // window or showing the overlay refreshes the DPI / fullscreen verdict.
+  useEffect(() => {
+    if (!overlayVisible) return;
+    const timer = setTimeout(() => void runCompatCheck(), 800);
+    return () => clearTimeout(timer);
+  }, [overlayVisible, runCompatCheck]);
 
   const pickWindow = useCallback(() => {
     if (!isTauri) return;
@@ -458,6 +599,8 @@ export function useBeatUpShade() {
     status,
     selectedMask,
     runningAsAdmin,
+    compat,
+    compatRunning,
     activePage,
     setActivePage,
     activeSub,
@@ -484,6 +627,11 @@ export function useBeatUpShade() {
       setPresetDialogOpen,
       openPresetEditor,
       relaunchAsAdmin,
+      setShortcut,
+      applyPresetIndex,
+      runCompatCheck,
+      exportSettings,
+      importSettings,
     },
   };
 }
