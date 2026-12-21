@@ -19,7 +19,7 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 - A three-step first-run guide explains what the tool does, why it needs administrator rights, and how to pick the target window; it can be reopened from Settings.
 - Settings export to JSON and import on another machine, carrying presets, appearance, and shortcuts. An import backs up the current settings to `settings.backup.json` first.
 - The shade preview reuses the overlay window's real DOM and styles, so the preview matches the live result.
-- Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window that adds a new preset or replaces an existing one.
+- Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window — a frameless card dismissed with `✕` or `Esc` — that adds a new preset or replaces an existing one.
 - The mini toolbar uses the glass style, shows at most 10 presets in one row, and folds the rest behind a `+N` button; expanding adapts the window height to the rows shown, and the bottom-right handle resizes it manually.
 - Customizes color, opacity, solid-color mode, and image backgrounds. Supported image formats are PNG, SVG, JPEG, WebP, GIF, and BMP; each image must be no larger than 1.5 MB.
 - A fixed 300 px width ruler with 10 segments, two tick levels, and labels 1–10 appears while a shade is selected, or for about 3 seconds after applying a preset or adjusting width.
@@ -33,6 +33,24 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 The left column holds the console controls and game-window picker; the right column holds the shade preview, quick width and opacity sliders, and the compatibility self-check. The top-right button relaunches the app as administrator.
 
 ## Changelog
+
+### v1.3.3 — Frameless preset window and cheaper runtime (2026-12-22)
+
+**Added**
+
+- The width-preset window is a frameless card: no native title bar, a `✕` in the corner, `Esc` to dismiss, and its header doubles as the drag handle.
+
+**Changed**
+
+- The preset editor no longer loads the liquid-glass renderer — plain styled fields and buttons instead — taking that window's first-load assets from 541 KB to 311 KB.
+- The overlay window uses its own stylesheet (`overlay.css`, 49 rules) instead of the 1,146-line `styles.css`, which is gone: 33 KB → 5.8 KB of CSS for that window and 44% less to load before the shades can paint.
+- Status text moved to a tiny external store (one text node repaints instead of the whole tree); the About page and the preset dialog load in their own chunks.
+- Shade-width dragging coalesces events into one animation frame; transient cross-window broadcasts are throttled to about eight per second.
+- WebView2 starts leaner: no global Tauri object, background throttling on, and shared browser arguments that disable unused UI, sync and networking features.
+
+**Fixed**
+
+- Closing the first-run guide no longer leaves its text and highlight ghosting over the cards: glass surfaces now re-gather the page when content is added or removed, not only when the theme, zoom or scroll position changes.
 
 ### v1.3.2 — Fix elevation misreport and installer shutdown (2026-12-21)
 
@@ -164,7 +182,7 @@ Full history is recorded in [CHANGELOG.md](CHANGELOG.md). The version moved from
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.3.2` is the current recommended download: grab `BeatUpShade_1.3.2_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.3.3` is the current recommended download: grab `BeatUpShade_1.3.3_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 
