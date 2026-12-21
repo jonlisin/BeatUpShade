@@ -4,13 +4,13 @@ BeatUpShade is a Windows desktop screen-shade utility built with Tauri 2, Rust, 
 
 The main settings window is built with React 19 and Tailwind CSS v4 on top of a liquid-glass component library; the shade overlay, mini toolbar, and preset editor remain lightweight native TypeScript pages.
 
-> **Run as administrator for seamless in-game shade interaction.** With administrator rights the shades sit above the game window and receive mouse input, so you can select and adjust them inside the game without clicking back to the desktop. Use the **Run as administrator** button at the top-right of the main window, or right-click the executable and choose **Run as administrator**. BeatUpShade starts unelevated on purpose, so a declined UAC prompt cannot trap the app in a relaunch loop.
+> **Run as administrator for seamless in-game shade interaction.** With administrator rights the shades sit above the game window and receive mouse input, so you can select and adjust them inside the game without clicking back to the desktop. Use the **Relaunch as administrator** button at the top-right of the main window, or right-click the executable and choose **Run as administrator**. BeatUpShade starts unelevated on purpose, so a declined UAC prompt cannot trap the app in a relaunch loop.
 
 ## Features
 
 - Finds `audition.exe` and `BeatWorld.exe` first; choose another target from the window list or use the window picker.
 - Follows the target window and supports showing, hiding, locking, and interactively adjusting the shades.
-- Opt-in elevation: a normal double-click starts unelevated, and the **Run as administrator** button in the header relaunches it elevated in one click when the shades need to sit above the game window.
+- Opt-in elevation: a normal double-click starts unelevated, and the **Relaunch as administrator** button in the header relaunches it elevated in one click when the shades need to sit above the game window.
 - Adjusts symmetric shade width, height, and vertical position; includes width presets, preset sorting, and a mini floating toolbar.
 - The main window is fixed at 552 × 552 and split into Console, Appearance, Shortcuts, Settings, and About pages; Appearance has Position & Size, Color & Image, and Width Presets sub-tabs.
 - A tray icon stays resident: its right-click menu shows or hides the shades, toggles the mini toolbar, locks the position, switches width presets, exports/imports config, and quits; left-clicking the icon brings the main window back.
@@ -30,9 +30,44 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 
 ![BeatUpShade main window](docs/images/beatupshade-main.png)
 
-The left column holds the console controls and target-window picker; the right column holds the shade preview plus quick width and opacity sliders.
+The left column holds the console controls and game-window picker; the right column holds the shade preview, quick width and opacity sliders, and the compatibility self-check. The top-right button relaunches the app as administrator.
 
 ## Changelog
+
+### v1.3.1 — Tighter icon and detail-list scroll fix (2026-12-21)
+
+**Changed**
+
+- Regenerated the whole Windows icon set from a tighter, larger transparent master: the subject fills about 95% of the canvas, the glass base is a more solid deep blue-violet so it does not wash out on light wallpapers, and arrow strokes and shade panels have higher contrast.
+
+**Fixed**
+
+- Expanded compatibility details no longer clip against the fixed-size window: the right-hand column scrolls as a whole and the detail list lays out at natural height. A slim translucent glass scrollbar with a transparent track is applied to the main columns, dropdowns, command list and preset editor; the thumb brightens on hover.
+
+### v1.3.0 — Tray menu, rebindable shortcuts, compatibility self-check, first-run guide (2026-12-21)
+
+**Added**
+
+- Tray icon with a right-click menu: show/hide shades and the mini toolbar, lock/unlock the shade position, a preset submenu that rebuilds itself as presets change, config import/export, open main window and quit; left-click brings the main window back.
+- Rebindable shortcuts: click a keycap on the Shortcuts page and press the new combination to record it. Show/hide shades, shrink to 20 px and add preset are registered system-wide; the lock toggle stays window-scoped. Duplicate or reserved combinations are rejected inline; registration failures show in the status bar.
+- Compatibility self-check on the Console page: elevation state, exclusive/borderless fullscreen target, and target-display DPI scaling; runs once on launch and can be re-run any time.
+- First-run guide: a three-step overlay covering what the tool does, why administrator rights are needed, and how to pick the target window; reopenable from Settings.
+- Config import/export through native file dialogs; the export omits the machine-specific toolbar position, and an import validates, backs up to `settings.backup.json`, then applies.
+
+**Changed**
+
+- Rust backend split by responsibility into `state` / `store` / `commands` / `platform` / `shortcuts` / `tray` / `compat` / `elevation`; the Win32 layer lives in `platform/windows.rs`, other targets build a stub.
+- Global shortcuts are registered from the settings document at startup; the plugin handler resolves the accelerator through the registry. Older settings count as guide-already-seen.
+
+### v1.2.2 — Fix garbled child-window icons on Windows 11 (2026-12-21)
+
+**Fixed**
+
+- Task Manager and title-bar icons for child windows (overlay, mini toolbar, preset editor) used to render as a scrambled grid: the old `icon.ico` hand-wrote BMP small frames Windows decoded incorrectly. The whole Windows icon set is regenerated with the official `tauri icon` generator, with 16 / 24 / 32 / 48 / 64 / 256 standard PNG DIB frames and 32bpp alpha.
+
+**Changed**
+
+- Dropped the macOS `icns` and mobile icon assets; Windows-only resources keep the installer and icons lean.
 
 ### v1.2.0 — opt-in elevation, unified wording, new icons (2026-12-20)
 
@@ -187,7 +222,7 @@ On Windows, settings are stored at:
 
 **Why is the target window list empty?** Make sure the target application is running, then refresh the list. The picker can select other visible windows.
 
-**Why can I not click or drag the shades inside the game?** The game window sits above normal-privilege windows, so an unelevated shade is covered and receives no mouse input. Elevate BeatUpShade: click **Run as administrator** at the top-right of the main window, or right-click the executable and choose **Run as administrator**. The shades then line up with the game window seamlessly and no click back to the desktop is needed.
+**Why can I not click or drag the shades inside the game?** The game window sits above normal-privilege windows, so an unelevated shade is covered and receives no mouse input. Elevate BeatUpShade: click **Relaunch as administrator** at the top-right of the main window, or right-click the executable and choose **Run as administrator**. The shades then line up with the game window seamlessly and no click back to the desktop is needed.
 
 **Why are shortcuts not working?** Check that “Enable shortcuts” is turned on. Arrow keys also require a selected, unlocked shade; `-` works only while the main window is active.
 
