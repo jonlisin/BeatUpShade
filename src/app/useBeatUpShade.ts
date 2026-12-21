@@ -36,7 +36,7 @@ export function useBeatUpShade() {
   const [settings, setSettings] = useState<Settings>(() => readSettings());
   const [targetWindows, setTargetWindows] = useState<TargetWindow[]>([]);
   const [overlayVisible, setOverlayVisibleState] = useState(false);
-  const [status, setStatus] = useState("准备就绪");
+  const [status, setStatus] = useState("就绪");
   const [selectedMask, setSelectedMask] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<ActivePage>("console");
   const [activeSub, setActiveSub] = useState<ActiveSub>("size");
@@ -92,7 +92,7 @@ export function useBeatUpShade() {
         const labels = failed
           .map((id) => SHORTCUT_LABELS[SHORTCUT_BACKEND_IDS[id] as ShortcutAction] ?? id)
           .join("、");
-        setStatus(`这些快捷键被其他程序占用，暂时无法生效：${labels}`);
+        setStatus(`以下快捷键被其他程序占用：${labels}`);
       })
       .catch((error: unknown) => {
         console.error("注册快捷键失败：", error);
@@ -180,7 +180,7 @@ export function useBeatUpShade() {
       if (selected) {
         setStatus(`正在跟随：${selected.title || selected.processName || "无标题窗口"}`);
       } else if (windows.length === 0) {
-        setStatus("未发现可用窗口；启动目标程序后刷新列表");
+        setStatus("未发现可用窗口，请先启动游戏并刷新列表");
       }
     } catch (error) {
       setStatus(`读取窗口列表失败：${error instanceof Error ? error.message : String(error)}`);
@@ -195,9 +195,9 @@ export function useBeatUpShade() {
       overlayVisibleRef.current = Boolean(handle);
       syncOverlayVisible(Boolean(handle));
       await loadTargetWindows();
-      if (!handle) setStatus("已取消目标窗口");
+      if (!handle) setStatus("已取消跟随");
     } catch (error) {
-      setStatus(`设置目标窗口失败：${error instanceof Error ? error.message : String(error)}`);
+      setStatus(`设置游戏窗口失败：${error instanceof Error ? error.message : String(error)}`);
       await loadTargetWindows();
     }
   }, [loadTargetWindows, syncOverlayVisible]);
@@ -288,7 +288,7 @@ export function useBeatUpShade() {
       const started = await invokeTauri<boolean>(commands.relaunchAsAdmin);
       // The backend closes the current instance itself after the elevated
       // hand-off. If UAC was cancelled it returns false and we stay open.
-      if (!started) setStatus("已取消提权，仍以普通身份运行");
+      if (!started) setStatus("已取消提权，程序以普通权限继续运行");
     } catch (error: unknown) {
       console.error("提权重启失败：", error);
       setStatus("提权重启失败");
@@ -341,7 +341,7 @@ export function useBeatUpShade() {
         break;
       case "toggle-mini-toolbar":
         if (isTauri) invokeTauri(commands.toggleMiniToolbar).catch((error: unknown) => {
-          console.error("切换迷你悬浮条失败：", error);
+          console.error("切换悬浮条失败：", error);
         });
         break;
       case "add-preset":
@@ -357,11 +357,11 @@ export function useBeatUpShade() {
     const conflict = isBindableConflict(current.shortcuts, action, binding);
     if (conflict) {
       const label = SHORTCUT_LABELS[conflict as ShortcutAction] ?? conflict;
-      setStatus(`「${binding}」已被「${label}」占用，请换一个组合`);
+      setStatus(`「${binding}」已被「${label}」占用，请更换其他组合`);
       return false;
     }
     update({ shortcuts: { ...current.shortcuts, [action]: binding } });
-    setStatus(`快捷键已更新：${SHORTCUT_LABELS[action]} → ${binding}`);
+    setStatus(`${SHORTCUT_LABELS[action]}，已改为 ${binding}`);
     return true;
   }, [update]);
 
@@ -372,7 +372,7 @@ export function useBeatUpShade() {
     update({ width: clampMaskWidth(preset.width) });
     showRulerTemporarily();
     recordPresetUse(index);
-    setStatus(`已应用宽度预设：${preset.width} px（${preset.name}）`);
+    setStatus(`已应用预设：${preset.width} px（${preset.name}）`);
   }, [update, showRulerTemporarily, recordPresetUse]);
 
   const runCompatCheck = useCallback(async () => {
@@ -383,7 +383,7 @@ export function useBeatUpShade() {
       setCompat(report);
     } catch (error: unknown) {
       console.error("兼容性检测失败：", error);
-      setStatus("兼容性检测失败，请稍后重试");
+      setStatus("兼容性检测未完成，请稍后重试");
     } finally {
       setCompatRunning(false);
     }
@@ -506,7 +506,7 @@ export function useBeatUpShade() {
         update({ width: payload.width });
         showRulerTemporarily();
         if (preset) recordPresetUse(payload.index);
-        setStatus(`已应用宽度预设：${payload.width} px${preset ? `（${preset.name}）` : ""}`);
+        setStatus(`已应用预设：${payload.width} px${preset ? `（${preset.name}）` : ""}`);
       }));
       unlisten.push(await listenTauri<number>(events.targetWindowPicked, async (payload) => {
         try {
@@ -515,7 +515,7 @@ export function useBeatUpShade() {
           syncOverlayVisible(true);
           await loadTargetWindows();
         } catch (error) {
-          setStatus(`设置目标窗口失败：${error instanceof Error ? error.message : String(error)}`);
+          setStatus(`设置游戏窗口失败：${error instanceof Error ? error.message : String(error)}`);
         }
       }));
       unlisten.push(await listenTauri<string>(events.trayAction, (payload) => {
