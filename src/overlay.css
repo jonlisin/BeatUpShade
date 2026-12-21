@@ -1,0 +1,247 @@
+/* Overlay window (the full-screen shade layer) — only what that window draws.
+   The main window uses Tailwind (app.css); nothing else loads this sheet. */
+
+:root {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #e8ecf7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --mask-height: 200px;
+  --mask-width: 200px;
+  --mask-opacity-percent: 100%;
+  --mask-position: 68.7%;
+  --mask-color: #000000;
+}
+
+* { box-sizing: border-box; }
+
+/* A desktop window: chrome text cannot be selected and nothing is a drag source. */
+html, body {
+  margin: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: transparent;
+  overflow: hidden;
+}
+input, textarea, select, [contenteditable]:not([contenteditable="false"]) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+img, svg, canvas { -webkit-user-drag: none; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+/* ---- The shade layer ------------------------------------------------------ */
+.screen-overlay { display: none; position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.overlay-mode { min-width: 0; background: transparent; }
+.overlay-mode, html.overlay-mode, body.overlay-mode { background: transparent; }
+.overlay-mode .app-shell { display: none; }
+.overlay-mode .screen-overlay { display: block; }
+
+.shade-mask {
+  position: absolute;
+  top: var(--mask-position);
+  width: min(var(--mask-width), 50%);
+  height: var(--mask-height);
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  isolation: isolate;
+  overflow: hidden;
+  transform: translateY(-50%);
+  background: #17191b;
+  background-image: var(--mask-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  box-shadow: 0 0 5px rgba(0, 0, 0, .9);
+}
+.shade-mask-left { left: 0; border-radius: 3px 10px 10px 3px; }
+.shade-mask-right { right: 0; border-radius: 10px 3px 3px 10px; }
+.shade-mask-left .shade-track { border-right: 5px solid #292b2e; border-radius: 2px 8px 8px 2px; }
+.shade-mask-right .shade-track { border-left: 5px solid #292b2e; border-radius: 8px 2px 2px 8px; }
+.shade-mask-left .shade-track { box-shadow: inset -1px 0 1px rgba(255, 255, 255, .56), inset 0 1px 1px rgba(255, 255, 255, .2), inset 0 -2px 3px rgba(0, 0, 0, .8); }
+.shade-mask-right .shade-track { box-shadow: inset 1px 0 1px rgba(255, 255, 255, .56), inset 0 1px 1px rgba(255, 255, 255, .2), inset 0 -2px 3px rgba(0, 0, 0, .8); }
+.overlay-mode .shade-mask { pointer-events: auto; }
+.overlay-mode .shade-mask .shade-track { pointer-events: none; }
+
+.shade-track {
+  position: relative;
+  z-index: 0;
+  display: block;
+  min-height: 0;
+  border: 1px solid rgba(150, 155, 160, .28);
+  background-color: color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 17%, transparent 76%, rgba(0, 0, 0, .82)),
+    linear-gradient(90deg, rgba(255, 255, 255, .07), transparent 10px, transparent calc(100% - 13px), rgba(0, 0, 0, .75) calc(100% - 7px));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .18), inset 0 -2px 3px rgba(0, 0, 0, .75);
+}
+.mask-has-image .shade-track { background-color: transparent; }
+
+.shade-mask::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 3px, transparent calc(100% - 3px), rgba(255, 255, 255, .12));
+  content: "";
+  pointer-events: none;
+}
+.shade-mask::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: url("/beat-up-watermark.svg") repeat;
+  background-size: 226.274px 226.274px;
+  background-position: left top;
+  opacity: .84;
+  content: "";
+  pointer-events: none;
+}
+.shade-mask-right::after { background-position: right top; }
+
+/* Solid shade: no watermark, no rim light, just the colour at the set opacity. */
+.mask-solid-color .shade-mask {
+  gap: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+.mask-solid-color .shade-track {
+  border: 0;
+  border-radius: 0;
+  background-color: color-mix(in srgb, var(--mask-color) var(--mask-opacity-percent), transparent);
+  background-image: none;
+  box-shadow: none;
+}
+.mask-solid-color .shade-mask::before,
+.mask-solid-color .shade-mask::after { display: none; }
+.mask-selected-left .shade-mask-left,
+.mask-selected-right .shade-mask-right { outline: 2px solid #a79cff; outline-offset: -2px; }
+
+/* ---- 300 px ruler shown while a mask is selected or its width is edited ---- */
+.shade-ruler {
+  position: absolute;
+  z-index: 3;
+  top: var(--mask-ruler-position);
+  display: none;
+  width: 300px;
+  height: 24px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  color: #f0edff;
+  background: rgba(18, 19, 26, .82);
+  border: 1px solid rgba(167, 156, 255, .7);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .32);
+  font: 10px/10px "Segoe UI", sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.shade-ruler-left { left: 0; }
+.shade-ruler-right { right: 0; direction: rtl; }
+.shade-ruler-segment {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 2px 1px;
+  direction: ltr;
+}
+.shade-ruler-segment::before {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  width: 2px;
+  height: 12px;
+  background: #e6e2ff;
+  content: "";
+}
+.shade-ruler-segment::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(20% - .5px),
+    rgba(230, 226, 255, .9) calc(20% - .5px) calc(20% + .5px),
+    transparent calc(20% + .5px) 20%
+  );
+  content: "";
+}
+.shade-ruler-right .shade-ruler-segment {
+  justify-content: flex-start;
+  text-align: left;
+}
+.shade-ruler-right .shade-ruler-segment::before {
+  right: auto;
+  left: -1px;
+}
+.mask-ruler-enabled.mask-selected-left .shade-ruler-left,
+.mask-ruler-enabled.mask-selected-right .shade-ruler-right,
+.mask-ruler-enabled.mask-ruler-temporary .shade-ruler { display: grid; }
+
+/* ---- Resize handle: only the selected mask shows one --------------------- */
+.shade-resize-handle {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  width: 18px;
+  height: 44px;
+  display: none;
+  transform: translateY(-50%);
+  border: 1px solid rgba(220, 213, 255, .88);
+  border-radius: 7px;
+  background: rgba(102, 88, 192, .9);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .42);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.shade-mask-left .shade-resize-handle { right: 0; }
+.shade-mask-right .shade-resize-handle { left: 0; }
+.mask-selected-left .shade-mask-left .shade-resize-handle,
+.mask-selected-right .shade-mask-right .shade-resize-handle { display: block; }
+.shade-locked .shade-mask .shade-resize-handle { display: none; }
+
+/* ---- Window picker mode -------------------------------------------------- */
+.window-picker-dimmer, .window-picker-highlight, .window-picker-hint { display: none; }
+.window-picker-active .shade-mask { display: none; }
+.window-picker-active .window-picker-dimmer {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  inset: 0;
+  background: rgba(4, 7, 15, .46);
+  pointer-events: none;
+}
+.window-picker-active.window-picker-has-highlight .window-picker-dimmer { display: none; }
+.window-picker-active .window-picker-highlight {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  border: 2px solid rgba(255, 255, 255, .95);
+  border-radius: 4px;
+  box-shadow: 0 0 0 100vmax rgba(4, 7, 15, .46), 0 0 0 4px rgba(145, 132, 255, .42), 0 0 20px rgba(255, 255, 255, .78);
+  pointer-events: none;
+}
+.window-picker-active .window-picker-highlight[hidden] { display: none; }
+.window-picker-active .window-picker-hint {
+  position: fixed;
+  z-index: 5;
+  top: 24px;
+  left: 50%;
+  display: block;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 10px;
+  color: #fff;
+  background: rgba(15, 19, 30, .75);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .28);
+  font-size: 13px;
+  font-weight: 650;
+  pointer-events: none;
+}
