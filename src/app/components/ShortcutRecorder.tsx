@@ -4,8 +4,8 @@ import { bindingFromEvent, captureState } from "@/shared/keys";
 type ShortcutRecorderProps = {
   label: string;
   binding: string;
-  /** Shown under the row; use it for "fixed" explanations. */
-  note?: string;
+  /** Short inline badge: "全局"（游戏内也可用）or "前台"（仅主窗口聚焦时生效）. */
+  scope?: string;
   disabled?: boolean;
   /** Return false when the captured accelerator has to be rejected. */
   onCapture: (binding: string) => boolean;
@@ -16,7 +16,7 @@ type ShortcutRecorderProps = {
  * are captured, so the binding always matches what the global shortcut parser
  * receives later.
  */
-export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: ShortcutRecorderProps) {
+export function ShortcutRecorder({ label, binding, scope, disabled, onCapture }: ShortcutRecorderProps) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,8 +50,16 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
 
   return (
     <div className="flex flex-col gap-0.5 border-b border-white/5 py-1.5">
-      <div className="flex min-h-6 items-center justify-between gap-2">
+      <div className="flex min-h-6 items-center justify-between gap-1.5">
         <span className="min-w-0 flex-1 truncate text-[11px] text-[#c1c7dc]">{label}</span>
+        {scope && (
+          <span
+            title={scope === "全局" ? "全局有效，游戏内同样可用" : "仅当主窗口处于前台时有效"}
+            className="shrink-0 rounded border border-white/10 px-1 py-[1px] text-[8px] leading-none text-[#8b93ad]"
+          >
+            {scope}
+          </span>
+        )}
         {listening && (
           <button
             type="button"
@@ -84,11 +92,7 @@ export function ShortcutRecorder({ label, binding, note, disabled, onCapture }: 
           {listening ? "请按下新的组合键…" : binding}
         </button>
       </div>
-      {(error ?? note) && (
-        <span className={`text-[9px] leading-tight ${error ? "text-[#ff9b9b]" : "text-[#8b93ad]"}`}>
-          {error ?? note}
-        </span>
-      )}
+      {error && <span className="text-[9px] leading-tight text-[#ff9b9b]">{error}</span>}
     </div>
   );
 }

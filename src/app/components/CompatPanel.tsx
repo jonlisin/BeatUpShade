@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { GlassButton } from "@/components/liquid-glass";
 import { COMPAT_LEVEL_LABELS, type CompatLevel, type CompatReport } from "@/shared/compat";
 
@@ -20,8 +22,12 @@ type CompatPanelProps = {
  */
 export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
   const level = report?.level ?? "ok";
+  const [open, setOpen] = useState(false);
+  const issues = report ? report.checks.filter((item) => item.level !== "ok") : [];
+  const issueCount = issues.length;
+  const firstIssue = issues[0]?.title ?? "";
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">兼容性</span>
@@ -33,6 +39,15 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
               {COMPAT_LEVEL_LABELS[level]}
             </span>
           )}
+          {report && (
+            <button
+              type="button"
+              onClick={() => setOpen((current) => !current)}
+              className="shrink-0 text-[9px] text-[#8b93ad] transition-colors hover:text-white"
+            >
+              {open ? "收起明细" : "明细"}
+            </button>
+          )}
         </div>
         <GlassButton size="sm" className="h-6 px-2 text-[10px]" onClick={onRun} disabled={running}>
           {running ? "检测中…" : "重新检测"}
@@ -41,7 +56,14 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
 
       {!report && <p className="shell-hint">正在检测运行环境…</p>}
 
-      {report && (
+      {report && issueCount > 0 && (
+        <p className="text-[10px] leading-tight text-[#b3bacd]">
+          {issueCount} 项待处理：{firstIssue}
+        </p>
+      )}
+
+
+      {report && open && (
         <div className="flex flex-col gap-1">
           {report.checks.map((item) => (
             <div key={item.id} className="flex gap-1.5">
