@@ -20,6 +20,7 @@ import {
 } from "@/shared/settings";
 import { matchesBinding, isBindableConflict, captureState } from "@/shared/keys";
 import type { CompatReport } from "@/shared/compat";
+import { statusStore } from "./status-store";
 import {
   isTauri,
   invokeTauri,
@@ -36,7 +37,8 @@ export function useBeatUpShade() {
   const [settings, setSettings] = useState<Settings>(() => readSettings());
   const [targetWindows, setTargetWindows] = useState<TargetWindow[]>([]);
   const [overlayVisible, setOverlayVisibleState] = useState(false);
-  const [status, setStatus] = useState("就绪");
+  // Status text lives in its own tiny store: changing it must not re-render the window.
+  const setStatus = statusStore.set;
   const [selectedMask, setSelectedMask] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<ActivePage>("console");
   const [activeSub, setActiveSub] = useState<ActiveSub>("size");
@@ -54,6 +56,13 @@ export function useBeatUpShade() {
   const transientSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const interactionAdjustFrame = useRef<number | null>(null);
   const pendingInteractionAdjusted = useRef<{ width: number; height: number } | null>(null);
+  // The overlay emits one width event per pointer frame; coalescing them into a
+  // single state write per frame keeps the 60 Hz drag from thrashing React.
+  const dragFrame = useRef<number | null>(null);
+  const pendingDragWidth = useRef<number | null>(null);
+  // Full-state broadcasts during a drag are throttled: every window applying the
+  // whole settings object 60 times a second is pure IPC and style work.
+  const lastBroadcastAt = useRef(0);
   // Accelerator signature already pushed to the backend, so rebinding only
   // re-registers global shortcuts when the bindings actually changed.
   const shortcutSignature = useRef<string>("");
@@ -132,6 +141,16 @@ export function useBeatUpShade() {
     } else {
       applyRoot(merged);
     }
+    // Transient changes (a drag, an arrow-key nudge) arrive per frame; the other
+    // windows only need a readable refresh rate, and the final write always goes out.
+    if (persist) {
+      lastBroadcastAt.current = performance.now();
+      broadcast(merged);
+      return;
+    }
+    const now = performance.now();
+    if (now - lastBroadcastAt.current < 120) return;
+    lastBroadcastAt.current = now;
     broadcast(merged);
   }, [syncSettingsState, save, applyRoot, broadcast]);
 
@@ -491,12 +510,28 @@ export function useBeatUpShade() {
       }));
       unlisten.push(await listenTauri<{ side: string; width: number }>(events.maskWidthDragged, (payload) => {
         if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) return;
-        selectedMaskRef.current = payload.side;
-        setSelectedMask(payload.side);
-        update({ width: clampMaskWidth(payload.width) }, false);
+        if (selectedMaskRef.current !== payload.side) {
+          selectedMaskRef.current = payload.side;
+          setSelectedMask(payload.side);
+        }
+        pendingDragWidth.current = clampMaskWidth(payload.width);
+        if (dragFrame.current === null) {
+          dragFrame.current = requestAnimationFrame(() => {
+            dragFrame.current = null;
+            const width = pendingDragWidth.current;
+            pendingDragWidth.current = null;
+            if (width === null) return;
+            update({ width }, false);
+          });
+        }
       }));
       unlisten.push(await listenTauri<{ side: string; width: number }>(events.maskWidthDragFinished, (payload) => {
         if ((payload.side !== "left" && payload.side !== "right") || !Number.isFinite(payload.width)) return;
+        if (dragFrame.current !== null) {
+          cancelAnimationFrame(dragFrame.current);
+          dragFrame.current = null;
+        }
+        pendingDragWidth.current = null;
         selectedMaskRef.current = payload.side;
         setSelectedMask(payload.side);
         update({ width: clampMaskWidth(payload.width) });
@@ -588,7 +623,6 @@ export function useBeatUpShade() {
     settings,
     targetWindows,
     overlayVisible,
-    status,
     selectedMask,
     runningAsAdmin,
     compat,
