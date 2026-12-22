@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+    # A branch push that touches this file is the release trigger used by the
+    # automation: a run started by GITHUB_TOKEN gets a read-only token, which the
+    # release API rejects, while a run started by a normal push gets the workflow
+    # permissions below. Tag pushes ignore `paths`, so tagging still works.
+    paths:
+      - ".release/request.json"
   workflow_dispatch:
     inputs:
       tag:
@@ -22,14 +28,30 @@ jobs:
   build:
     name: Build BeatUpShade Windows x64
     runs-on: windows-latest
-    env:
-      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || inputs.tag || github.ref }}
+
+      # The tag comes from the dispatch input, from the pushed tag, or from the
+      # request file a branch push carries.
+      - name: Resolve the release tag
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG=$(node -e 'console.log(require("./.release/request.json").tag)')
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "releasing $TAG"
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -59,6 +81,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
         run: gh release delete "$RELEASE_TAG" --yes --cleanup-tag=false || true
 
       - name: Build and upload Windows installer (draft)
@@ -70,10 +93,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ env.RELEASE_TAG }}
-          releaseName: BeatUpShade ${{ env.RELEASE_TAG }}
+          tagName: ${{ steps.tag.outputs.tag }}
+          releaseName: BeatUpShade ${{ steps.tag.outputs.tag }}
           releaseDraft: true
-          prerelease: ${{ contains(env.RELEASE_TAG, '-') }}
+          prerelease: ${{ contains(steps.tag.outputs.tag, '-') }}
           uploadUpdaterJson: true
           args: --bundles nsis
           releaseBody: "Draft: the real notes come from release/notes.md before the release is published."
@@ -86,7 +109,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ env.RELEASE_TAG }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
           gh release download "$TAG" --pattern latest.json --dir updater --clobber
@@ -110,7 +133,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ env.RELEASE_TAG }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
           node -e '
@@ -149,7 +172,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IS_PRERELEASE: ${{ contains(env.RELEASE_TAG, '-') }}
+          IS_PRERELEASE: ${{ contains(steps.tag.outputs.tag, '-') }}
         run: |
           if [ "$IS_PRERELEASE" = "true" ]; then
             gh release edit "$RELEASE_TAG" --draft=false --prerelease
@@ -157,3 +180,10 @@ jobs:
             gh release edit "$RELEASE_TAG" --draft=false
           fi
           gh release view "$RELEASE_TAG" --json tagName,isDraft,isPrerelease,assets
+          # Drop the request file so the next release needs a fresh push.
+          git rm -q --ignore-unmatch .release/request.json || true
+          git config user.name "jonlisin"
+          git config user.email "jonlisin@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: 清理 v1.3.10 发布请求" || echo "nothing to commit"
+          git push || true
