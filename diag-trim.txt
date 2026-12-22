@@ -1,0 +1,201 @@
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	﻿2026-12-22T14:56:00.2227869Z ##[group]Run tauri-apps/tauri-action@v1
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2228245Z with:
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2228442Z   tagName: v1.3.10
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2228673Z   releaseName: BeatUpShade v1.3.10
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2228939Z   releaseDraft: true
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2229149Z   prerelease: false
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2229360Z   uploadUpdaterJson: true
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2229619Z   args: --bundles nsis
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2230018Z   releaseBody: Draft: the real notes come from release/notes.md before the release is published.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2230474Z   projectPath: .
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2230683Z   updaterJsonPreferNsis: false
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2230940Z   uploadPlainBinary: false
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2231176Z   uploadWorkflowArtifacts: false
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2231436Z   uploadUpdaterSignatures: true
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2231682Z   generateReleaseNotes: false
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2231917Z env:
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2232091Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2232330Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2232637Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2232853Z   CARGO_TERM_COLOR: always
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2233069Z   CACHE_ON_FAILURE: false
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2235925Z   GITHUB_TOKEN: ***
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2238949Z   TAURI_SIGNING_PRIVATE_KEY: ***
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2239237Z   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2239513Z ##[endgroup]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:01.1821719Z running npm [ 'run', 'tauri', 'build', '--', '--bundles', 'nsis' ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:01.5557933Z 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:01.5558813Z > beat-up-shade@1.3.10 tauri
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:01.5559395Z > tauri build --bundles nsis
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:01.5559701Z 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:01.7392892Z         Info Looking up installed tauri packages to check mismatched versions...
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:02.5966170Z      Running beforeBuildCommand `npm run build`
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:02.9322179Z 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:02.9322874Z > beat-up-shade@1.3.10 build
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:02.9323502Z > tsc && vite build
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:02.9323798Z 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:10.8644514Z ^[[36mvite v8.4.2 ^[[32mbuilding client environment for production...^[[36m^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:10.8865443Z transforming...
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.2906159Z ✓ 245 modules transformed.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.3619904Z rendering chunks...
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4347864Z dist/preset-editor.html                       2.00 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4348847Z dist/index.html                               2.07 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4350290Z dist/mini-toolbar.html                        2.10 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4351348Z dist/overlay.html                             2.59 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4352200Z dist/assets/mini-toolbar-Cu-fo9wz.css         5.04 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4353787Z dist/assets/overlay-InhY7e3x.css              5.83 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4354867Z dist/assets/app-BYIVdnwY.css                 93.96 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4355809Z dist/assets/dist-js-CIfl0vK9.js               0.12 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4356835Z dist/assets/dist-js-B5CwThJ8.js               0.14 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4358567Z dist/assets/rolldown-runtime-BLXQ4ufn.js      0.77 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4359849Z dist/assets/announce-BvLYn98t.js              0.79 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4360940Z dist/assets/settings-store-BU3D1fGL.js        0.95 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4361969Z dist/assets/dist-js-SKs912iJ.js               1.12 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4364144Z dist/assets/PresetDialog-Dmp41CvW.js          2.83 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4365135Z dist/assets/overlay-KXb0y_Eq.js               3.35 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4366035Z dist/assets/preset-editor-BAHdfF8r.js         4.58 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4366954Z dist/assets/AboutPanel-CD3SVoLY.js            7.62 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4367980Z dist/assets/mini-toolbar-C2vZYwEi.js          8.92 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4368887Z dist/assets/runtime-CMBK0rcn.js              21.42 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4369812Z dist/assets/sheet-presentation-YXcD5HUq.js   37.95 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4370723Z dist/assets/desktop-shell-DCPA4REw.js        76.34 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4374382Z dist/assets/main-34QjfYO1.js                161.77 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4375332Z dist/assets/app-vqNf532s.js                 188.92 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4376247Z dist/assets/RangeSlider-CFvIhLAn.js         260.28 kB
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4377940Z 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4380314Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-select.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4383176Z    ╭─[ src/components/liquid-glass/glass-select.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4384080Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4386106Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4386561Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4387399Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4388520Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4389458Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4390284Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4390590Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4393073Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/controls/RangeSlider.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4394951Z    ╭─[ src/components/liquid-glass/controls/RangeSlider.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4395698Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4396108Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4396567Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4397616Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4398625Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4399547Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4400837Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4401234Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4403320Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/controls/Switch.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4405497Z    ╭─[ src/components/liquid-glass/controls/Switch.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4405994Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4406376Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4407169Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4407800Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4408653Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4409196Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4433544Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4434462Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4436581Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "node_modules/@ui-sdk/react/dist/select.js" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4438462Z    ╭─[ node_modules/@ui-sdk/react/dist/select.js:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4439057Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4439752Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4440339Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4442722Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4443527Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4444763Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4445753Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4446512Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4448902Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-layer.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4451010Z    ╭─[ src/components/liquid-glass/glass-layer.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4451682Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4452125Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4452583Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4453593Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4454326Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4455491Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4456515Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4457537Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4459725Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-slide-to-confirm.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4462541Z    ╭─[ src/components/liquid-glass/glass-slide-to-confirm.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4463203Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4463556Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4463988Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4464585Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4465157Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4465978Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4466828Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4467147Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4468354Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-button.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4470279Z    ╭─[ src/components/liquid-glass/glass-button.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4470931Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4471288Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4471679Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4472698Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4473318Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4474152Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4475020Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4475345Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4477013Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-action-button.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4478698Z    ╭─[ src/components/liquid-glass/glass-action-button.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4479301Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4480218Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4480759Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4481386Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4481966Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4482843Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4483664Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4483976Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4485554Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-tabs.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4487103Z    ╭─[ src/components/liquid-glass/glass-tabs.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4487651Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4487983Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4488375Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4488946Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4489514Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4490314Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4491132Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4491441Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4493021Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-popup.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4494602Z    ╭─[ src/components/liquid-glass/glass-popup.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4495153Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4495487Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4495860Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4496659Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4497611Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4498438Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4499249Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4499561Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4501138Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-badge.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4502710Z    ╭─[ src/components/liquid-glass/glass-badge.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4503251Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4503751Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4504128Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4504710Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4505277Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4506061Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4506896Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4507198Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4508758Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-card.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4510274Z    ╭─[ src/components/liquid-glass/glass-card.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4510813Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4512332Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4512893Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4513303Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4513692Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4514183Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4514882Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4515100Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4515978Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "src/components/liquid-glass/glass-lens.tsx" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4518084Z    ╭─[ src/components/liquid-glass/glass-lens.tsx:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4519268Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4519529Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4519777Z    │ ──────┬──────  
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4520147Z    │       ╰──────── module level directive may not be preserved
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4520484Z    │ 
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4520961Z    │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4521423Z ───╯
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4521613Z ^[[39m
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4522458Z ^[[33m[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use client" in "node_modules/@ui-sdk/react/dist/field.js" may not be preserved when bundling.
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4523304Z    ╭─[ node_modules/@ui-sdk/react/dist/field.js:1:1 ]
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4524484Z    │
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4524959Z  1 │ "use client";
+Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:11.4525643Z    │ ──────┬──────  
+Build BeatUpSha
