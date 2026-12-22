@@ -1,0 +1,73 @@
+name: Apply snapshot
+
+# Temporary helper: unpacks a tarball of the prepared tree over the checkout,
+# commits the application files, waits for the plain build to pass, then
+# dispatches the Windows release build. GitHub workflow files cannot be pushed
+# with GITHUB_TOKEN, so they are written through the API and excluded here.
+on:
+  push:
+    paths:
+      - ".snapshot/request.json"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Fetch the snapshot
+        run: |
+          set -x
+          URL=$(node -e "process.stdout.write(require('./.snapshot/request.json').url)")
+          echo "snapshot=$URL"
+          curl -fsSL --retry 3 --retry-all-errors --max-time 300 "$URL" -o /tmp/snapshot.tar.gz
+          ls -l /tmp/snapshot.tar.gz
+          tar -tzf /tmp/snapshot.tar.gz | wc -l
+
+      - name: Apply and push
+        run: |
+          set -ex
+          tar -xzf /tmp/snapshot.tar.gz -C .
+          rm -rf node_modules
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':(exclude).snapshot' ':(exclude).github'
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "fix(mini-toolbar): F12 不再依赖挡板状态，显示不抢焦点，位置越界兜底，去掉重复写入 (v1.3.7)"
+            git push origin HEAD:main
+          fi
+          git --no-pager log --oneline -2
+
+      - name: Compile check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sleep 8
+          gh workflow run build-Windows.yml --ref main
+          sleep 20
+          RUN_ID=$(gh run list --workflow=build-Windows.yml --limit 8 --json databaseId,event --jq '[.[] | select(.event=="workflow_dispatch")][0].databaseId')
+          echo "build run: $RUN_ID"
+          if ! gh run watch "$RUN_ID" --exit-status --interval 20; then
+            gh run view "$RUN_ID" --log-failed | tail -120
+            exit 1
+          fi
+
+      - name: Dispatch the Windows release build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -x
+          gh workflow run release-Windows.yml --ref main -f tag=v1.3.7 -f ref=main
+          sleep 8
+          gh run list --workflow=release-Windows.yml --limit 2
