@@ -150,6 +150,17 @@ if (isTauri) {
     applySettingsToRoot(settings);
   });
 
+  // Arrow-key nudges originate in the backend. Applying them here as well keeps
+  // the shades responsive even when the settings window is busy or hidden, so the
+  // adjustment no longer depends on that window relaying the change.
+  void listenTauri<{ width: number; height: number }>(events.interactionAdjusted, (payload) => {
+    Object.assign(settings, {
+      width: clampMaskWidth(payload.width),
+      height: payload.height,
+    });
+    applySettingsToRoot(settings);
+  });
+
   void listenTauri<string | null>(events.maskSelected, (payload) => {
     root.classList.toggle("mask-selected-left", payload === "left");
     root.classList.toggle("mask-selected-right", payload === "right");

@@ -4,6 +4,19 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.10] - 2026-12-22
+
+### Fixed
+
+- **Arrow-key nudging failed while the main window was open.** Every left click made the poller re-derive which shade was selected from the cursor position; a click on the settings window landed outside the shades, the selection was dropped, and the arrows then had nothing to adjust — which read as a dead shortcut. Clicks inside BeatUpShade's own windows (main window, mini toolbar, preset window) no longer touch the selection and now count as activity, so the idle timer does not expire while the user is configuring. The overlay also applies arrow adjustments straight from the backend instead of waiting for the main window to relay them, and pressing an arrow with no shade selected now says so in the status bar.
+- **Repeated launches piled up several instances.** The named-mutex arbitration could not see across integrity levels: a mutex created by an elevated process carries that token's DACL, so a standard instance failed to open it, assumed it was first and started a second copy. Arbitration now uses a file lock in the user's app data (`%LOCALAPPDATA%\BeatUpShade\instance.lock`), which is integrity-independent and released by the OS on exit; a duplicate launch asks the running instance to come to the front and exits.
+- **"Run as administrator" still reported standard rights.** The same cause made an elevated launch forward into the standard instance and quit. An elevated instance now asks the standard one to step aside and takes over, so the compatibility check and the header button match the real token.
+
+### Changed
+
+- The hint under **Pick window** is two statements instead of one long sentence — the process names cannot break, so the old copy wrapped into three ragged lines with a wide gap on the right. English and Traditional Chinese are split the same way, and the English "Restore defaults" button is shortened to `Reset` so it stops clipping at the card edge.
+- The unused `tauri-plugin-single-instance` dependency is gone, trimming the installer.
+
 ## [1.3.9] - 2026-12-22
 
 ### Changed

@@ -460,6 +460,26 @@ pub fn track_window(app: AppHandle, target: std::sync::Arc<crate::state::AppStat
                 }
             } else if left_clicked
                 && !picker_requested
+                && cursor_over_app_chrome(&app)
+                && target
+                    .overlay_visible
+                    .load(std::sync::atomic::Ordering::SeqCst)
+            {
+                // A click inside the app's own windows (settings, mini toolbar,
+                // preset editor) says nothing about the shades. Re-deriving the
+                // selection from a cursor that sits over the settings window used
+                // to drop it, which made the arrow-key nudge look dead whenever
+                // the main window was open. Keep the selection alive instead.
+                if target
+                    .selected_mask
+                    .lock()
+                    .expect("selected mask lock poisoned")
+                    .is_some()
+                {
+                    crate::state::touch_activity(target.as_ref());
+                }
+            } else if left_clicked
+                && !picker_requested
                 && target
                     .overlay_visible
                     .load(std::sync::atomic::Ordering::SeqCst)
@@ -672,6 +692,35 @@ pub fn track_window(app: AppHandle, target: std::sync::Arc<crate::state::AppStat
 fn cursor_position() -> Option<Point> {
     let mut point = Point { x: 0, y: 0 };
     (unsafe { GetCursorPos(&mut point) } != 0).then_some(point)
+}
+
+/// Whether the cursor sits over one of the app's own windows.
+///
+/// The overlay is excluded on purpose: it is the click surface for the shades and
+/// always covers the followed window, so a shade click must keep flowing through
+/// the normal selection path. Window rectangles and the cursor are both physical
+/// pixels, so a DPI-scaled display compares correctly.
+fn cursor_over_app_chrome(app: &AppHandle) -> bool {
+    let Some(point) = cursor_position() else {
+        return false;
+    };
+    for label in ["main", "mini-toolbar", "preset-editor"] {
+        let Some(window) = app.get_webview_window(label) else {
+            continue;
+        };
+        if !window.is_visible().unwrap_or(false) {
+            continue;
+        }
+        let (Ok(position), Ok(size)) = (window.outer_position(), window.outer_size()) else {
+            continue;
+        };
+        let right = position.x + size.width as i32;
+        let bottom = position.y + size.height as i32;
+        if point.x >= position.x && point.x < right && point.y >= position.y && point.y < bottom {
+            return true;
+        }
+    }
+    false
 }
 
 fn window_at_cursor() -> Option<isize> {

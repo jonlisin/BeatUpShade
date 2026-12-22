@@ -9,10 +9,12 @@
 //   tray       tray icon and its right-click menu
 //   compat     the compatibility self-check shown in the console page
 //   elevation  on-demand "run as administrator"
+//   instance   single-instance arbitration across integrity levels
 
 mod commands;
 mod compat;
 mod elevation;
+mod instance;
 mod platform;
 mod shortcuts;
 mod state;
@@ -52,28 +54,28 @@ pub fn run() {
     // The manifest is asInvoker: double-clicking starts with the standard user
     // token, and "Run as administrator" elevates on demand. We deliberately do
     // NOT ShellExecute `runas` here: when UAC is declined or the elevated
-    // relaunch cannot start, the single-instance plugin can otherwise pair a
-    // standard and an elevated instance into a launch/exit loop.
+    // relaunch cannot start, the single-instance arbitration can otherwise pair
+    // a standard and an elevated instance into a launch/exit loop.
 
-    // The relaunched elevated instance passes an explicit marker argument so it
-    // skips the single-instance mutex arbitration: the standard instance may
-    // still be alive (its process teardown is a background thread), and a
-    // plain relaunch would then be treated as a duplicate and exit immediately.
+    // The relaunched elevated instance passes an explicit marker argument so the
+    // arbitration knows it is replacing a copy that is still tearing down rather
+    // than competing with it.
     let launched_via_relaunch = std::env::args().any(|arg| arg == "--elevated-relaunch");
     ELEVATED_RELAUNCH.store(launched_via_relaunch, Ordering::Relaxed);
 
-    let mut builder = tauri::Builder::default();
-
-    // Only register the single-instance arbitration for normal double-click
-    // launches. The elevated relaunch hand-off must not compete for the mutex
-    // while the standard instance is still tearing down.
-    if !launched_via_relaunch {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            // A second launch must not become a second owner of the global hotkeys:
-            // focus the window that is already running instead.
-            tray::show_main_window(app);
-        }));
+    // Arbitrate before any window, tray icon or hotkey registration happens: a
+    // duplicate launch must cost nothing. The file lock replaces the named-mutex
+    // plugin, which could not arbitrate between a standard and an elevated copy.
+    match instance::claim(elevation::is_elevated(), launched_via_relaunch) {
+        instance::Instance::Primary(lock) => instance::keep_lock(lock),
+        instance::Instance::Duplicate => return,
+        instance::Instance::Blocked(message) => {
+            eprintln!("{message}");
+            return;
+        }
     }
+
+    let builder = tauri::Builder::default();
 
     builder
         .plugin(tauri_plugin_opener::init())
@@ -107,6 +109,7 @@ pub fn run() {
             }
 
             platform::track_window(app.handle().clone(), state);
+            instance::spawn_watchdog(app.handle().clone());
             commands::restore_shortcuts(app.handle());
 
             // A missing tray icon must not stop the app from working.

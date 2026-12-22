@@ -234,6 +234,15 @@ body {
   text-wrap: balance;
 }
 
+/* Two short statements instead of one long sentence: the process names cannot
+   break, so a single paragraph wrapped into three ragged lines with a wide gap on
+   the right. One clause per line stays flush and reads faster. */
+.app-shell .hint-pair {
+  display: grid;
+  gap: 2px;
+  line-height: 1.45;
+}
+
 /* Belt-and-suspenders readable light text on the dark surface, even where a kit
    class only ships a light-mode neutral. Kept in `base` so Tailwind hover/active
    utilities still win. */

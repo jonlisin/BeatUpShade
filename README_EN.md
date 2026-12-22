@@ -26,6 +26,7 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 - Customizes color, opacity, solid-color mode, and image backgrounds. Supported image formats are PNG, SVG, JPEG, WebP, GIF, and BMP; each image must be no larger than 1.5 MB.
 - A fixed 300 px width ruler with 10 segments, two tick levels, and labels 1–10 appears while a shade is selected, or for about 3 seconds after applying a preset or adjusting width.
 - Checks for updates itself: a silent check 2.5 s after launch that only speaks up when a newer release exists, plus a one-click download-install-relaunch flow on the About page, verified with minisign signatures.
+- One instance at a time: launching again brings the running window to the front, and an administrator launch takes over and lets the standard instance exit.
 - Saves settings locally and attempts to migrate settings from the previous browser `localStorage` on first launch.
 
 ## Screenshots
@@ -54,7 +55,7 @@ Each release's notes live on the [GitHub Releases](https://github.com/jonlisin/B
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.3.9` is the current recommended download: grab `BeatUpShade_1.3.9_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.3.10` is the current recommended download: grab `BeatUpShade_1.3.10_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 

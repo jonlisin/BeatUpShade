@@ -298,7 +298,10 @@ export function App() {
                   <GlassButton size="sm" className="h-8 flex-1 btn-label" onClick={actions.pickWindow}>{t("点选窗口")}</GlassButton>
                   <GlassButton size="sm" className="h-8 flex-1 btn-label" onClick={() => void actions.loadTargetWindows()}>{t("刷新")}</GlassButton>
                 </div>
-                <p className="shell-hint">{t("自动优先识别 audition.exe，其次 BeatWorld.exe；也可直接点选运行中的窗口。")}</p>
+                <p className="shell-hint hint-pair">
+                  <span>{t("优先识别 audition.exe 与 BeatWorld.exe")}</span>
+                  <span>{t("也可直接点选运行中的窗口")}</span>
+                </p>
               </GlassCard>
 
               <GlassCard className="p-3.5">

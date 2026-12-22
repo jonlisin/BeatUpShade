@@ -650,6 +650,12 @@ export function useBeatUpShade() {
       if (event.key === "ArrowDown") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("decrease-height"); }
       if (event.key === "ArrowLeft") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("decrease-width"); }
       if (event.key === "ArrowRight") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("increase-width"); }
+      // With no shade selected the arrows do nothing at all, which reads as a
+      // broken shortcut. Say what is missing instead of staying silent.
+      if (isTauri && !selectedMaskRef.current && overlayVisibleRef.current
+        && /^Arrow(Up|Down|Left|Right)$/.test(event.key)) {
+        setStatus(t("先点选挡板两侧边缘，再用方向键调节"));
+      }
       if (matchesBinding(event, settingsRef.current.shortcuts.toggleLock)) applyAction("toggle-lock");
     };
     window.addEventListener("keydown", onKeyDown);
