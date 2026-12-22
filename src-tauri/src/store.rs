@@ -96,7 +96,7 @@ pub fn save_mini_toolbar_position(app: &AppHandle, x: i32, y: i32) -> Result<(),
         serde_json::json!({ "x": x, "y": y }),
     );
     let contents = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
-    fs::write(path, contents)
+    fs::write(path, contents).map_err(|error| error.to_string())
 }
 
 /// `(name, width)` pairs of the saved presets, used to build the tray submenu.
