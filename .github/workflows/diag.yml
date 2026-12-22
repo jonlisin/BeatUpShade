@@ -22,13 +22,19 @@ jobs:
         run: |
           set -euo pipefail
           RUN=$(cat .diag/request.txt)
-          { gh run view "$RUN" --log-failed || gh run view "$RUN"; } > diag-full.txt 2>&1 || true
-          head -c 30000 diag-full.txt > diag-trim.txt
+          gh run view "$RUN" --log > diag-full.txt 2>&1 || true
+          { grep -n -i -B4 -A10 "not accessible\|403\|Resource not accessible\|permission" diag-full.txt | head -c 20000; } > diag-trim.txt || true
+          {
+            echo "--- repo permissions ---"
+            gh api "repos/jonlisin/BeatUpShade" --jq '{private,visibility,permissions}' || true
+            echo "--- actions permissions ---"
+            gh api "repos/jonlisin/BeatUpShade/actions/permissions" || true
+            gh api "repos/jonlisin/BeatUpShade/actions/permissions/workflow" || true
+          } >> diag-trim.txt 2>&1 || true
           rm -rf .diag
           git config user.name "jonlisin"
           git config user.email "jonlisin@users.noreply.github.com"
           git add -f diag-trim.txt
-          git rm -q -r --ignore-unmatch .diag || true
           git add -A
           git commit -m "chore: 发布失败诊断" || echo "nothing to commit"
           git push || true
