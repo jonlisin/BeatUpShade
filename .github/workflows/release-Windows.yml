@@ -38,30 +38,23 @@ jobs:
           cache: npm
 
       - name: Setup Rust
+
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Cache Rust
-        uses: swatinem/rust-cache@v2
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: npm ci
 
-      # Release immutability is enabled for this repository: a published release
-      # rejects asset uploads. So the release is built as a draft, assets are
-      # uploaded while it is still mutable, and it is published at the very end.
-      # Any release left over from an earlier attempt for the same tag is removed
-      # first, because a stale immutable release would reject the new upload.
-      - name: Remove stale release for this tag
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete "$RELEASE_TAG" --yes --cleanup-tag=false || true
+      - name: Build frontend
+        run: npm run build
 
-      - name: Build and upload Windows installer (draft)
+      - name: Build installer and publish draft release
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -89,36 +82,14 @@ jobs:
 
             安装包未做代码签名，首次运行可能触发 Windows SmartScreen 提示。请核对文件名与下方 SHA256 后再决定是否继续。
 
-            ### 更新内容（自 v1.2.2 以来）
+            ### 更新内容（自 v1.3.4 以来）
 
-            **v1.3.3**
+            **v1.3.5**
 
-            - **无边框预设窗口**：宽度预设窗口去掉系统标题栏，改为圆角卡片，右上角 `✕` 关闭、`Esc` 退出、按住标题区拖动；同时不再加载液态玻璃渲染，首屏资源由 541 KB 降至 311 KB。
-            - **残影修复**：关闭首次引导后不再残留引导文字与紫色高光。玻璃层现在会监听页面内容增删并重新取样背景（此前只在主题、缩放、滚动变化时重绘）。
-            - **运行开销**：挡板窗口改用独立样式表（CSS 33 KB → 5.8 KB，首屏资源 −44%）；状态文字独立 store，仅重绘一个文本节点；宽度拖动合并到单帧、瞬时广播节流至约每秒 8 次；WebView2 关闭全局 Tauri 对象与无用特性。
-
-            **v1.3.2**
-
-            - **提权状态误判修复**：已通过管理员身份重新启动后，兼容性自检不再误报"当前以普通权限运行"；右上角按钮与自检共用同一套提权判定（优先 OS 提权令牌，不可读时回退到显式重启标记），两处不再互相矛盾。
-            - **安装包收尾修复**：升级 / 卸载不再由安装包手写 `taskkill` 强杀旧进程，消除结束实例时闪烁两次的控制台黑框；改由安装程序内置的 Restart Manager 静默关闭运行实例，普通实例自动关闭，已提权实例提示手动关闭，不再弹"拒绝访问"强杀错误。安装包保持当前用户安装模式，不弹 UAC。
-
-            **v1.3.1**
-
-            - **贴边新图标**：整套 Windows 图标由更紧凑、放大的透明主图重新生成，主体约占画布 95%，玻璃底板为更实的深蓝紫，浅色墙纸上不发灰，箭头描边与挡板对比更强。
-            - **明细滚动修复**：兼容性自检明细展开后不再被固定窗口裁切，改由右列整体滚动；主列、下拉、命令列表与预设编辑器统一套用细条半透明玻璃滚动条，轨道透明、悬停提亮。
-
-            **v1.3.0**
-
-            - **托盘菜单**：右键显示/隐藏挡板与悬浮条、锁定位置、宽度预被子菜单随预设重建、配置导入导出、打开主窗口与退出；左键单击唤回主窗口。
-            - **可重绑快捷键**：点键帽后按新组合录制；显示/隐藏挡板、缩到 20 px、新增预设为系统级注册，锁定开关保持窗口级；重复或占用组合内联拒绝，注册失败写入状态栏。
-            - **兼容性自检**：提权状态、独占/无边框全屏、DPI 缩放匹配；启动跑一次，可随时重测。
-            - **首次启动引导**：三步浮层讲解用途、权限与选窗；可在设置页重开。
-            - **配置导入导出**：原生文件对话框；导出不含本机悬浮条位置，导入先备份再应用。
-
-            **v1.2.2**
-
-            - 修复 Win11 任务管理器与标题栏中子窗口（挡板、悬浮条、预设编辑器）图标显示为乱码网格：整套图标改用官方 `tauri icon` 生成器重出，16 / 24 / 32 / 48 / 64 / 256 标准 PNG DIB 帧、32bpp alpha。
-            - 移除 macOS `icns` 与移动端图标资源，仅保留 Windows 资源。
+            - **界面语言可跟随系统**：语言行新增「跟随系统」，读取系统语言自动选择简体、繁體或 English，选中时会小字提示实际解析到的语言；系统语言在运行中变化会自动切换，托盘菜单同步。
+            - **四语言排版与翻译清理**：补上英文与繁體下遗漏的翻译（快捷键四行动作名、预设下拉中的预设名），繁體术语统一为控制台 / 設定 / 偵測 / 權限等；压缩过长的英文文案、收紧卡片内距。四语言 × 五个页面，加上引导五步、悬浮条与预设窗口，全部一屏显示，无滚动条、无文字截断。
+            - **修复「关于」页只能跳转下载**：此前内置更新器失败会被静默吞掉并回落到公共 API，且该"不可安装"结果被缓存，按钮永远停在前往下载。现在会重试更新器两次、不再缓存不可安装的结果，能装时直接下载安装并自动重启；确实不可用时才改为下载安装包本体，失败原因写入按钮提示。
+            - **亮色主题视觉修正**：紫色主按钮（显示挡板、选中药丸、更新按钮）由黑字改白字，亮色下底色加深至 6.3:1 对比；滑块手柄在白色卡片上补了可见描边；标题左侧与关于页的 B 图标改为玻璃质感渐变贴片。
 
             > 升级：普通权限运行的 BeatUpShade 实例会由安装程序自动关闭；若旧实例是以管理员身份运行，安装程序会提示手动关闭，请在任务管理器确认无残留进程后重试。需要以管理员权限运行才能在游戏中直接操作挡板。
 
@@ -135,6 +106,8 @@ jobs:
             - 管理员权限按需提权：右上角一键以管理员身份重启，游戏中与挡板无缝交互、无需切回桌面
             - 对称挡板宽度、高度、垂直位置可调；支持宽度快速预设与预设排序
             - 迷你悬浮条，不占主窗口也能改宽度
+            - 界面语言：简体中文 / 繁體中文 / English，可跟随系统
+            - 主题：亮色 / 暗色 / 跟随系统
             - 外观自定义：颜色、不透明度、纯色显示、背景图片（单张 ≤ 1.5 MB）
             - 宽度刻度尺：选中挡板或应用预设后短暂显示
             - 内置自动更新：「关于」页一键更新，装好后无需再手动下载
@@ -165,6 +138,40 @@ jobs:
             ### 反馈
 
             问题请开 Issue，附上 Windows 版本、目标程序与复现步骤。
+          assetNamePattern: "[name]_[version]_[arch]-setup.[ext]"
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+
+      - name: Install NSIS 3 for the updater signature strip
+        shell: pwsh
+        run: |
+          choco install nsis --no-progress -y
+          echo "$env:ProgramFiles(x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Compute SHA256 of the installer
+        id: sha
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
+          $hash = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLower()
+          "value=$hash" >> $env:GITHUB_OUTPUT
+          "name=$($installer.Name)" >> $env:GITHUB_OUTPUT
+          "bytes=$($installer.Length)" >> $env:GITHUB_OUTPUT
+
+      - name: Append SHA256 to the release notes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ env.RELEASE_TAG }}
+          SHA: ${{ steps.sha.outputs.value }}
+          NAME: ${{ steps.sha.outputs.name }}
+          BYTES: ${{ steps.sha.outputs.bytes }}
+        run: |
+          $body = gh release view $env:TAG --json body -q .body
+          $footer = "`n`n---`n`n**$env:NAME**`n`n- 大小：$env:BYTES 字节`n- SHA256：``$env:SHA```n"
+          $updated = $body + $footer
+          $updated | Out-File -FilePath notes.md -Encoding utf8
+          gh release edit $env:TAG --notes-file notes.md
 
       # tauri-action writes latest.json while the release is still a draft, so it points every
       # platform at the asset API endpoint (api.github.com/.../assets/<id>). That endpoint answers
@@ -178,44 +185,22 @@ jobs:
           TAG: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
-          gh release download "$TAG" --pattern latest.json --dir updater --clobber
-          NAME=$(basename "$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)")
-          export NAME
-          node -e '
-            const fs = require("fs");
-            const path = "updater/latest.json";
-            const json = JSON.parse(fs.readFileSync(path, "utf8"));
-            const url = "https://github.com/jonlisin/BeatUpShade/releases/download/" + process.env.TAG + "/" + process.env.NAME;
-            for (const platform of Object.values(json.platforms)) platform.url = url;
-            fs.writeFileSync(path, JSON.stringify(json, null, 2) + "\n");
-            console.log(json.version, url);
-          '
-          gh release delete-asset "$TAG" latest.json --yes
-          gh release upload "$TAG" updater/latest.json --clobber
-
-      - name: Append SHA256 to draft notes
-        shell: bash
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          FILE=$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)
-          NAME=$(basename "$FILE")
-          HASH=$(sha256sum "$FILE" | awk '{print $1}')
-          gh release view "$RELEASE_TAG" --json body -q .body > notes.md
-          printf '\n### 文件校验\n\n```\n%s  %s\n```\n' "$HASH" "$NAME" >> notes.md
-          gh release edit "$RELEASE_TAG" --notes-file notes.md
+          gh release download "$TAG" -p latest.json -D ./latest --clobber
+          python - <<'PY'
+          import json, os
+          tag = os.environ["TAG"]
+          path = "./latest/latest.json"
+          data = json.load(open(path, encoding="utf-8"))
+          for entry in data.get("platforms", {}).values():
+              name = entry["url"].rsplit("/", 1)[-1]
+              entry["url"] = f"https://github.com/jonlisin/BeatUpShade/releases/download/{tag}/{name}"
+          json.dump(data, open(path, "w", encoding="utf-8"), indent=2)
+          PY
+          gh release upload "$TAG" ./latest/latest.json --clobber
 
       - name: Publish the release
-        shell: bash
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IS_PRERELEASE: ${{ contains(env.RELEASE_TAG, '-') }}
-        run: |
-          if [ "$IS_PRERELEASE" = "true" ]; then
-            gh release edit "$RELEASE_TAG" --draft=false --prerelease
-          else
-            gh release edit "$RELEASE_TAG" --draft=false
-          fi
-          gh release view "$RELEASE_TAG" --json tagName,isDraft,isPrerelease,assets
+          TAG: ${{ env.RELEASE_TAG }}
+        run: gh release edit $env:TAG --draft=false
