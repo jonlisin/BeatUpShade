@@ -1,0 +1,88 @@
+name: Apply snapshot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".snapshot/request.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read the request
+        id: req
+        run: |
+          node -e '
+            const fs = require("fs");
+            const raw = fs.existsSync(".snapshot/request.json")
+              ? JSON.parse(fs.readFileSync(".snapshot/request.json", "utf8"))
+              : {};
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, "url=" + (raw.url || "") + "\n");
+            fs.appendFileSync(out, "tag=" + (raw.tag || "") + "\n");
+            fs.appendFileSync(out, "mode=" + (raw.mode || "") + "\n");
+          '
+
+      - name: Apply the snapshot
+        if: steps.req.outputs.url != ''
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-all-errors --retry-delay 3 "${{ steps.req.outputs.url }}" -o /tmp/snapshot.tar.gz
+          tar -xzf /tmp/snapshot.tar.gz -C .
+          rm -rf .snapshot diag.txt
+          if [ "${{ steps.req.outputs.mode }}" != "release" ]; then rm -f .github/workflows/apply-snapshot.yml; fi
+
+      - name: Commit and push
+        if: steps.req.outputs.url != ''
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: 同步本地快照" || echo "nothing to commit"
+          git push origin HEAD:main
+
+      - name: Build gate
+        id: gate
+        if: steps.req.outputs.url != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run build-Windows.yml --ref main
+          sleep 10
+          RUN_ID=$(gh run list --workflow=build-Windows.yml --branch=main --limit=1 --json databaseId -q '.[0].databaseId')
+          echo "run=$RUN_ID" >> "$GITHUB_OUTPUT"
+          gh run watch "$RUN_ID" --exit-status --interval 20
+
+      - name: Publish the failure log
+        if: steps.gate.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          gh run view "${{ steps.gate.outputs.run }}" --log-failed > /tmp/failed.log || true
+          { grep -nE "error(\[E[0-9]+\])?:|error TS|cannot find|expected |mismatched|panicked" /tmp/failed.log | tail -60 || true; echo '--- tail ---'; tail -60 /tmp/failed.log || true; } > diag.txt
+          git add diag.txt
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore: 构建失败日志" || true
+          git push origin HEAD:main || true
+          exit 1
+
+      - name: Start the release
+        if: steps.req.outputs.mode == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run release-Windows.yml --ref main -f tag="${{ steps.req.outputs.tag }}" -f ref=main
