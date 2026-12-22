@@ -38,23 +38,30 @@ jobs:
           cache: npm
 
       - name: Setup Rust
-
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
 
-      - name: Install frontend dependencies
+      - name: Install dependencies
         run: npm ci
 
-      - name: Build frontend
-        run: npm run build
+      # Release immutability is enabled for this repository: a published release
+      # rejects asset uploads. So the release is built as a draft, assets are
+      # uploaded while it is still mutable, and it is published at the very end.
+      # Any release left over from an earlier attempt for the same tag is removed
+      # first, because a stale immutable release would reject the new upload.
+      - name: Remove stale release for this tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete "$RELEASE_TAG" --yes --cleanup-tag=false || true
 
-      - name: Build installer and publish draft release
+      - name: Build and upload Windows installer (draft)
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -138,40 +145,6 @@ jobs:
             ### 反馈
 
             问题请开 Issue，附上 Windows 版本、目标程序与复现步骤。
-          assetNamePattern: "[name]_[version]_[arch]-setup.[ext]"
-          includeUpdaterJson: true
-          updaterJsonPreferNsis: true
-
-      - name: Install NSIS 3 for the updater signature strip
-        shell: pwsh
-        run: |
-          choco install nsis --no-progress -y
-          echo "$env:ProgramFiles(x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Compute SHA256 of the installer
-        id: sha
-        shell: pwsh
-        run: |
-          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" | Select-Object -First 1
-          $hash = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLower()
-          "value=$hash" >> $env:GITHUB_OUTPUT
-          "name=$($installer.Name)" >> $env:GITHUB_OUTPUT
-          "bytes=$($installer.Length)" >> $env:GITHUB_OUTPUT
-
-      - name: Append SHA256 to the release notes
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ env.RELEASE_TAG }}
-          SHA: ${{ steps.sha.outputs.value }}
-          NAME: ${{ steps.sha.outputs.name }}
-          BYTES: ${{ steps.sha.outputs.bytes }}
-        run: |
-          $body = gh release view $env:TAG --json body -q .body
-          $footer = "`n`n---`n`n**$env:NAME**`n`n- 大小：$env:BYTES 字节`n- SHA256：``$env:SHA```n"
-          $updated = $body + $footer
-          $updated | Out-File -FilePath notes.md -Encoding utf8
-          gh release edit $env:TAG --notes-file notes.md
 
       # tauri-action writes latest.json while the release is still a draft, so it points every
       # platform at the asset API endpoint (api.github.com/.../assets/<id>). That endpoint answers
@@ -185,22 +158,44 @@ jobs:
           TAG: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
-          gh release download "$TAG" -p latest.json -D ./latest --clobber
-          python - <<'PY'
-          import json, os
-          tag = os.environ["TAG"]
-          path = "./latest/latest.json"
-          data = json.load(open(path, encoding="utf-8"))
-          for entry in data.get("platforms", {}).values():
-              name = entry["url"].rsplit("/", 1)[-1]
-              entry["url"] = f"https://github.com/jonlisin/BeatUpShade/releases/download/{tag}/{name}"
-          json.dump(data, open(path, "w", encoding="utf-8"), indent=2)
-          PY
-          gh release upload "$TAG" ./latest/latest.json --clobber
+          gh release download "$TAG" --pattern latest.json --dir updater --clobber
+          NAME=$(basename "$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)")
+          export NAME
+          node -e '
+            const fs = require("fs");
+            const path = "updater/latest.json";
+            const json = JSON.parse(fs.readFileSync(path, "utf8"));
+            const url = "https://github.com/jonlisin/BeatUpShade/releases/download/" + process.env.TAG + "/" + process.env.NAME;
+            for (const platform of Object.values(json.platforms)) platform.url = url;
+            fs.writeFileSync(path, JSON.stringify(json, null, 2) + "\n");
+            console.log(json.version, url);
+          '
+          gh release delete-asset "$TAG" latest.json --yes
+          gh release upload "$TAG" updater/latest.json --clobber
 
-      - name: Publish the release
-        shell: pwsh
+      - name: Append SHA256 to draft notes
+        shell: bash
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ env.RELEASE_TAG }}
-        run: gh release edit $env:TAG --draft=false
+        run: |
+          set -e
+          FILE=$(ls src-tauri/target/release/bundle/nsis/*.exe | head -1)
+          NAME=$(basename "$FILE")
+          HASH=$(sha256sum "$FILE" | awk '{print $1}')
+          gh release view "$RELEASE_TAG" --json body -q .body > notes.md
+          printf '\n### 文件校验\n\n```\n%s  %s\n```\n' "$HASH" "$NAME" >> notes.md
+          gh release edit "$RELEASE_TAG" --notes-file notes.md
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_PRERELEASE: ${{ contains(env.RELEASE_TAG, '-') }}
+        run: |
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease
+          else
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+          gh release view "$RELEASE_TAG" --json tagName,isDraft,isPrerelease,assets
