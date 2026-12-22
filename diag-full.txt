@@ -1,3 +1,431 @@
+Build BeatUpShade Windows x64	Set up job	﻿2026-12-22T14:55:07.6943917Z Current runner version: '2.338.2'
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7008530Z ##[group]Runner Image Provisioner
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7009853Z Hosted Compute Agent
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7010819Z Version: 20261207.648
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7011919Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7013184Z Build Date: 2026-12-07T12:11:09Z
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7014332Z Worker ID: {23fc0747-d624-425d-afd3-d76bb21ab34c}
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7015646Z Region: eastus
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7016551Z Cloud: Azure
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7017393Z ##[endgroup]
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7019654Z ##[group]Operating System
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7020769Z Microsoft Windows Server 2025
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7021837Z 10.0.26100
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7022694Z Datacenter
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7023558Z ##[endgroup]
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7024407Z ##[group]Runner Image
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7025842Z Image: windows-2025-vs2026
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7026848Z Version: 20261213.340.1
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7028902Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7032311Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7034094Z ##[endgroup]
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7035784Z ##[group]GITHUB_TOKEN Permissions
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7038312Z Contents: write
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7039210Z Metadata: read
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7040048Z ##[endgroup]
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7042906Z Secret source: Actions
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7044337Z Cache mode: write
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7045796Z Prepare workflow directory
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7582559Z Prepare all required actions
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:07.7665197Z Getting action download info
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:08.0656358Z Download action repository 'actions/checkout@v7' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:08.1981550Z Download action repository 'actions/setup-node@v7' (SHA:8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce)
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:08.4639379Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:e3de266d830a87de7ef0d2a8fd0427848d6e58f1)
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:08.5369637Z Download action repository 'swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:08.7029733Z Download action repository 'tauri-apps/tauri-action@v1' (SHA:2bdb93444bec41549fade7826d20ae1631b599eb)
+Build BeatUpShade Windows x64	Set up job	2026-12-22T14:55:09.0351708Z Complete job name: Build BeatUpShade Windows x64
+Build BeatUpShade Windows x64	Checkout source	﻿2026-12-22T14:55:09.1763718Z ##[group]Run actions/checkout@v7
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1764800Z with:
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1765204Z   ref: main
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1765628Z   repository: jonlisin/BeatUpShade
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1769769Z   token: ***
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1770197Z   ssh-strict: true
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1770612Z   ssh-user: git
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1771035Z   persist-credentials: true
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1771512Z   clean: true
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1771935Z   sparse-checkout-cone-mode: true
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1772440Z   fetch-depth: 1
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1772999Z   fetch-tags: false
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1773578Z   show-progress: true
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1774120Z   lfs: false
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1774610Z   submodules: false
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1775115Z   set-safe-directory: true
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1775700Z   allow-unsafe-pr-checkout: false
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1776515Z env:
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1776982Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.1777504Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.3337017Z Syncing repository: jonlisin/BeatUpShade
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.3338966Z ##[group]Getting Git version info
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.3339662Z Working directory is 'D:\a\BeatUpShade\BeatUpShade'
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.4266340Z [command]"C:\Program Files\Git\bin\git.exe" version
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.7258615Z git version 2.56.1.windows.2
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.7313156Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.7331966Z Temporarily overriding HOME='D:\a\_temp\8691adf0-654b-4232-9a17-eb0cde8e81ac' before making global git config changes
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.7335428Z Adding repository directory to the temporary git global config as a safe directory
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.7343716Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\BeatUpShade\BeatUpShade
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.8049575Z Deleting the contents of 'D:\a\BeatUpShade\BeatUpShade'
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:09.8055061Z ##[group]Determining repository object format
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.0417063Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.0418636Z ##[group]Initializing the repository
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.0433315Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\BeatUpShade\BeatUpShade
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.1466830Z Initialized empty Git repository in D:/a/BeatUpShade/BeatUpShade/.git/
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.1512667Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/jonlisin/BeatUpShade
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2204239Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2206303Z ##[group]Disabling automatic garbage collection
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2214525Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2577040Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2578519Z ##[group]Setting up auth
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2579513Z Removing SSH command configuration
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2588839Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:10.2960125Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:11.6502045Z Removing HTTP extra header
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:11.6512154Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:11.6873834Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.2497469Z Removing includeIf entries pointing to credentials config files
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.2507104Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.2860959Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.8269981Z [command]"C:\Program Files\Git\bin\git.exe" config --file D:\a\_temp\git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.8665463Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:D:/a/BeatUpShade/BeatUpShade/.git.path D:\a\_temp\git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.9035663Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:D:/a/BeatUpShade/BeatUpShade/.git/worktrees/*.path D:\a\_temp\git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.9443547Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:12.9821725Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:13.0183179Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:13.0183738Z ##[group]Fetching the repository
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:13.0196082Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main*:refs/remotes/origin/main* +refs/tags/main*:refs/tags/main*
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.0522889Z From https://github.com/jonlisin/BeatUpShade
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.0524014Z  * [new branch]      main        -> origin/main
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.0526350Z  * [new branch]      main-backup -> origin/main-backup
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.0563816Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.0564499Z ##[group]Determining the checkout info
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.0576814Z [command]"C:\Program Files\Git\bin\git.exe" branch --list --remote origin/main
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.1005900Z   origin/main
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.1046397Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.1055038Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.1583802Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.1958615Z ##[group]Checking out the ref
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.1967366Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B main refs/remotes/origin/main
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.3066117Z Switched to a new branch 'main'
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.3125747Z branch 'main' set up to track 'origin/main'.
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.3171473Z ##[endgroup]
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.3660346Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+Build BeatUpShade Windows x64	Checkout source	2026-12-22T14:55:14.4008171Z 822c71cac5369f78046a02555e8b466833f22151
+Build BeatUpShade Windows x64	Setup Node.js	﻿2026-12-22T14:55:14.4505646Z ##[group]Run actions/setup-node@v7
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4505994Z with:
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4506186Z   node-version: 20
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4506372Z   cache: npm
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4506549Z   check-latest: false
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4506772Z   allow-alpha: false
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4509547Z   token: ***
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4509751Z   package-manager-cache: true
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4509983Z env:
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4510150Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.4510353Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:14.6169686Z Attempting to download 20...
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:15.1669816Z Acquiring 20.20.2 - x64 from https://github.com/actions/node-versions/releases/download/20.20.2-23521894959/node-20.20.2-win32-x64.7z
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:15.5086346Z Extracting ...
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:17.8147607Z Adding to the cache ...
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:21.9383686Z ##[group]Environment details
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:23.1848298Z node: v20.20.2
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:23.1848738Z npm: 10.8.2
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:23.1849002Z yarn: 1.22.22
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:23.1849562Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:23.2582510Z [command]C:\Windows\system32\cmd.exe /D /S /C "C:\hostedtoolcache\windows\node\20.20.2\x64\npm.cmd config get cache"
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:23.5913452Z C:\npm\cache
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:23.8035292Z Cache hit for: node-cache-Windows-x64-npm-423d4b6233713333fdf16541443248828dfce28de7bac9a6ce3b7d191040a56e
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:24.1598341Z Received 35809195 of 35809195 (100.0%), 115.0 MBs/sec
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:24.1600331Z Cache Size: ~34 MB (35809195 B)
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:24.1663347Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/a83ad7b7-0620-4b1e-9750-d08426d2a4d4/cache.tzst -P -C D:/a/BeatUpShade/BeatUpShade --force-local --use-compress-program "zstd -d"
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:24.5722291Z Cache restored successfully
+Build BeatUpShade Windows x64	Setup Node.js	2026-12-22T14:55:24.5759420Z Cache restored from key: node-cache-Windows-x64-npm-423d4b6233713333fdf16541443248828dfce28de7bac9a6ce3b7d191040a56e
+Build BeatUpShade Windows x64	Setup Rust	﻿2026-12-22T14:55:24.6297109Z ##[group]Run dtolnay/rust-toolchain@stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6297601Z with:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6297802Z   targets: x86_64-pc-windows-msvc
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6298053Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6298243Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6298404Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6298602Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6363872Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6564225Z ##[group]Run if [[ -z $toolchain ]]; then
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6564618Z ^[[36;1mif [[ -z $toolchain ]]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6565165Z ^[[36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6565738Z ^[[36;1m  echo "'toolchain' is a required input" >&2^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6566028Z ^[[36;1m  exit 1^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6566356Z ^[[36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6567020Z ^[[36;1m  if [[ Windows == macOS ]]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6567624Z ^[[36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6568149Z ^[[36;1m  else^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6568542Z ^[[36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6568994Z ^[[36;1m  fi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6569279Z ^[[36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6569808Z ^[[36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6570267Z ^[[36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6570793Z ^[[36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6571289Z ^[[36;1melse^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6571475Z ^[[36;1m  delimiter=EOF^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6571773Z ^[[36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6572278Z ^[[36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6572687Z ^[[36;1mfi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6598114Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6598541Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6598725Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6598930Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.6599117Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8339499Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=197]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8344207Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8479301Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$USERPROFILE\.cargo"} >> $GITHUB_ENV
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8479868Z ^[[36;1mecho CARGO_HOME=${CARGO_HOME:-"$USERPROFILE\.cargo"} >> $GITHUB_ENV^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8496448Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8497034Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8497287Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8497500Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8929279Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=58]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8931668Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8941234Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=skipped;conclusion=skipped;duration_ms=0]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.8943580Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9078007Z ##[group]Run if ! command -v rustup &>/dev/null; then
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9078376Z ^[[36;1mif ! command -v rustup &>/dev/null; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9079190Z ^[[36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://win.rustup.rs/x86_64 --output 'D:\a\_temp\rustup-init.exe'^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9081885Z ^[[36;1m  'D:\a\_temp\rustup-init.exe' --default-toolchain none --no-modify-path -y^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9082339Z ^[[36;1m  echo "$CARGO_HOME\bin" >> $GITHUB_PATH^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9082609Z ^[[36;1mfi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9099116Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9099530Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9099707Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9099938Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9100196Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9632547Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=success;conclusion=success;duration_ms=68]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9646701Z ##[start-action display=rustup toolchain install stable;id=__dtolnay_rust-toolchain.__run_4]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9781837Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9782591Z ^[[36;1mset -f  # split targets and components on commas and whitespace, without glob expansion^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9783052Z ^[[36;1mflags=()^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9783326Z ^[[36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9783736Z ^[[36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9784240Z ^[[36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9784658Z ^[[36;1mlog=$(mktemp)^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9784875Z ^[[36;1mtrap 'rm -f "$log"' EXIT^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9785457Z ^[[36;1mfor attempt in 1 2 3 4 5; do^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9786287Z ^[[36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9786885Z ^[[36;1m    break^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9787065Z ^[[36;1m  else^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9787249Z ^[[36;1m    status=$?^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9787442Z ^[[36;1m  fi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9787709Z ^[[36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9788261Z ^[[36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9788722Z ^[[36;1m    exit "$status"^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9788929Z ^[[36;1m  fi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9789267Z ^[[36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9789684Z ^[[36;1m  sleep 30^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9789870Z ^[[36;1mdone^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9806876Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9807296Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9807470Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9807707Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9807979Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9808192Z   targets: x86_64-pc-windows-msvc
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9808440Z   components: 
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9808633Z   RUSTUP_PERMIT_COPY_RENAME: 1
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:24.9808851Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:28.5574093Z info: syncing channel updates for stable-x86_64-pc-windows-msvc
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.0157966Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.0495280Z info: component rust-std is up to date
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.0515257Z 
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.0786506Z   stable-x86_64-pc-windows-msvc unchanged - rustc 1.100.1 (20ddd0171 2026-11-25)
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.0787446Z 
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1101336Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=4145]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1108829Z ##[start-action display=rustup default stable;id=__dtolnay_rust-toolchain.__run_5]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1242980Z ##[group]Run rustup default "$toolchain" --force-non-host
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1243429Z ^[[36;1mrustup default "$toolchain" --force-non-host^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1260806Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1261293Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1261467Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1261709Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1261971Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.1262158Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2281581Z info: using existing install for stable-x86_64-pc-windows-msvc
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2345062Z info: default toolchain set to stable-x86_64-pc-windows-msvc
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2345571Z 
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2554507Z   stable-x86_64-pc-windows-msvc unchanged - rustc 1.100.1 (20ddd0171 2026-11-25)
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2626204Z 
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2633565Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=152]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2637027Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2767006Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2767898Z ^[[36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2768587Z ^[[36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2769099Z ^[[36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2784785Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2785200Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2785366Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2785605Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2785865Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:29.2786053Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0350612Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=771]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0354188Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0516263Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0516664Z ^[[36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0516993Z ^[[36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0517287Z ^[[36;1mfi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0533292Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0533712Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0533885Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0534127Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0534389Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0957294Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=60]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.0959654Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1098070Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1098498Z ^[[36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1098848Z ^[[36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1099140Z ^[[36;1mfi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1115509Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1115937Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1116121Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1116374Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1116651Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1116859Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1543186Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=58]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1547644Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1693513Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1694182Z ^[[36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1694839Z ^[[36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol ]; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1695554Z ^[[36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1696094Z ^[[36;1m    touch "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol || true^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1696574Z ^[[36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1697086Z ^[[36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1697695Z ^[[36;1m    touch "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol || true^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1698158Z ^[[36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1698652Z ^[[36;1m  fi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1698840Z ^[[36;1mfi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1715435Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1715841Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1716015Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1716256Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1716519Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1716720Z   CARGO_TERM_COLOR: always
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1716927Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.1717105Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3841839Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=229]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3846431Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3980681Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3981547Z ^[[36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3982201Z ^[[36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3982691Z ^[[36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3982992Z ^[[36;1mfi^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.3999650Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.4000066Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.4000246Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.4000481Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.4000746Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.4000962Z   CARGO_TERM_COLOR: always
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.4001178Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.4001362Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5108757Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=126]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5113058Z ##[start-action display=rustc +stable --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5266642Z ##[group]Run rustc +"$toolchain" --version --verbose
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5267105Z ^[[36;1mrustc +"$toolchain" --version --verbose^[[0m
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5284533Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5284943Z env:
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5285116Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5285359Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5285629Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5285832Z   CARGO_TERM_COLOR: always
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5286050Z   toolchain: stable
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.5286236Z ##[endgroup]
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6382661Z rustc 1.100.1 (20ddd0171 2026-11-25)
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6383246Z binary: rustc
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6383764Z commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6384335Z commit-date: 2026-11-25
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6384924Z host: x86_64-pc-windows-msvc
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6385353Z release: 1.100.1
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6385703Z LLVM version: 23.1.5
+Build BeatUpShade Windows x64	Setup Rust	2026-12-22T14:55:30.6517287Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=140]
+Build BeatUpShade Windows x64	Cache Rust	﻿2026-12-22T14:55:30.6737010Z ##[group]Run swatinem/rust-cache@v2
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6737356Z with:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6737558Z   workspaces: src-tauri -> target
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6737812Z   prefix-key: v0-rust
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6738035Z   add-job-id-key: true
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6738262Z   add-rust-environment-hash-key: true
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6738519Z   cache-targets: true
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6738726Z   cache-all-crates: false
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6738942Z   cache-workspace-crates: false
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6739169Z   save-if: true
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6739355Z   cache-provider: github
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6739558Z   cache-bin: true
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6739734Z   lookup-only: false
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6739952Z   cmd-format: {0}
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6740124Z env:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6740705Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6741025Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6741301Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6741507Z   CARGO_TERM_COLOR: always
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:30.6741752Z ##[endgroup]
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6649896Z ##[group]Cache Configuration
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6651331Z Cache Provider:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6652034Z     github
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6652594Z Workspaces:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6653230Z     D:\a\BeatUpShade\BeatUpShade\src-tauri
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6653945Z Cache Paths:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6657060Z     C:\Users\runneradmin\.cargo\bin
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6664904Z     C:\Users\runneradmin\.cargo\.crates.toml
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6665733Z     C:\Users\runneradmin\.cargo\.crates2.json
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6666500Z     C:\Users\runneradmin\.cargo\registry
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6667238Z     C:\Users\runneradmin\.cargo\git
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6667959Z     D:\a\BeatUpShade\BeatUpShade\src-tauri\target
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6668723Z Restore Key:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6669310Z     v0-rust-build-Windows_NT-x64-40524fec
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6670292Z Cache Key:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6671243Z     v0-rust-build-Windows_NT-x64-40524fec-e40e0639
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6672075Z .. Prefix:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6672551Z   - v0-rust-build-Windows_NT-x64
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6673058Z .. Environment considered:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6673464Z   - Rust Versions:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6674106Z     - 1.100.1 x86_64-pc-windows-msvc 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6675610Z   - CARGO_HOME
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6675966Z   - CARGO_INCREMENTAL
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6676348Z   - CARGO_TERM_COLOR
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6676744Z .. Lockfiles considered:
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6677721Z   - D:\a\BeatUpShade\BeatUpShade\src-tauri\Cargo.lock
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6678595Z   - D:\a\BeatUpShade\BeatUpShade\src-tauri\Cargo.toml
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6679477Z ##[endgroup]
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6679700Z 
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.6679890Z ... Restoring cache ...
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:32.8320297Z Cache hit for: v0-rust-build-Windows_NT-x64-40524fec-e40e0639
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:33.8743467Z Received 171966464 of 839301779 (20.5%), 163.8 MBs/sec
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:34.8772454Z Received 373293056 of 839301779 (44.5%), 177.1 MBs/sec
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:35.8851846Z Received 545259520 of 839301779 (65.0%), 172.3 MBs/sec
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:36.8861244Z Received 713031680 of 839301779 (85.0%), 169.2 MBs/sec
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:37.5712952Z Received 839301779 of 839301779 (100.0%), 170.2 MBs/sec
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:37.5716278Z Cache Size: ~800 MB (839301779 B)
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:37.5783749Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/6ee86ee4-3d0e-49b8-aeae-7e18c920c9b6/cache.tzst -P -C D:/a/BeatUpShade/BeatUpShade --force-local --use-compress-program "zstd -d"
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:52.9270326Z Cache restored successfully
+Build BeatUpShade Windows x64	Cache Rust	2026-12-22T14:55:52.9745823Z Restored from cache key "v0-rust-build-Windows_NT-x64-40524fec-e40e0639" full match: true.
+Build BeatUpShade Windows x64	Install dependencies	﻿2026-12-22T14:55:53.0053786Z ##[group]Run npm ci
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0054117Z ^[[36;1mnpm ci^[[0m
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0599680Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0600242Z env:
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0600554Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0600905Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0601291Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0601604Z   CARGO_TERM_COLOR: always
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0601918Z   CACHE_ON_FAILURE: false
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:53.0602218Z ##[endgroup]
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:56.4441972Z 
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:56.4442757Z added 49 packages, and audited 56 packages in 3s
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:56.4443577Z 
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:56.4443864Z 12 packages are looking for funding
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:56.4444415Z   run `npm fund` for details
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:56.4457309Z 
+Build BeatUpShade Windows x64	Install dependencies	2026-12-22T14:55:56.4457583Z found 0 vulnerabilities
+Build BeatUpShade Windows x64	Remove stale release for this tag	﻿2026-12-22T14:55:56.6225859Z ##[group]Run gh release delete "$RELEASE_TAG" --yes --cleanup-tag=false || true
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6226793Z ^[[36;1mgh release delete "$RELEASE_TAG" --yes --cleanup-tag=false || true^[[0m
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6242992Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6243423Z env:
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6243609Z   RELEASE_TAG: v1.3.10
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6243857Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6244142Z   CARGO_INCREMENTAL: 0
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6244347Z   CARGO_TERM_COLOR: always
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6244575Z   CACHE_ON_FAILURE: false
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6247571Z   GH_TOKEN: ***
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:55:56.6247782Z ##[endgroup]
+Build BeatUpShade Windows x64	Remove stale release for this tag	2026-12-22T14:56:00.1912928Z release not found
 Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	﻿2026-12-22T14:56:00.2227869Z ##[group]Run tauri-apps/tauri-action@v1
 Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2228245Z with:
 Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:56:00.2228442Z   tagName: v1.3.10
@@ -443,3 +871,37 @@ Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12
 Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:59:59.4150726Z Looking for a draft release with tag v1.3.10...
 Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T14:59:59.7879304Z Couldn't find release with tag v1.3.10. Creating one.
 Build BeatUpShade Windows x64	Build and upload Windows installer (draft)	2026-12-22T15:00:00.1118200Z ##[error]Resource not accessible by integration - https://docs.github.com/rest/releases/releases#create-a-release
+Build BeatUpShade Windows x64	Post Checkout source	﻿2026-12-22T15:00:00.1565053Z Post job cleanup.
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.3775506Z [command]"C:\Program Files\Git\bin\git.exe" version
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.4136461Z git version 2.56.1.windows.2
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.4206620Z Temporarily overriding HOME='D:\a\_temp\a900ebd9-a142-47c4-a1bf-6dc629786a60' before making global git config changes
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.4208461Z Adding repository directory to the temporary git global config as a safe directory
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.4217953Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\BeatUpShade\BeatUpShade
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.4596948Z Removing SSH command configuration
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.4608602Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:00.4998469Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.0957688Z Removing HTTP extra header
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.0968435Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.1345951Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.6996995Z Removing includeIf entries pointing to credentials config files
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7008307Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7352539Z includeif.gitdir:D:/a/BeatUpShade/BeatUpShade/.git.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7354218Z includeif.gitdir:D:/a/BeatUpShade/BeatUpShade/.git/worktrees/*.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7355222Z includeif.gitdir:/github/workspace/.git.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7356114Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7396211Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:D:/a/BeatUpShade/BeatUpShade/.git.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7734335Z D:\a\_temp\git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.7787994Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:D:/a/BeatUpShade/BeatUpShade/.git.path D\:\\a\\_temp\\git\-credentials\-388d5cb6\-98de\-4cbc\-93dc\-c5aabd3d711c\.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.8178744Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:D:/a/BeatUpShade/BeatUpShade/.git/worktrees/*.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.8516843Z D:\a\_temp\git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.8559567Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:D:/a/BeatUpShade/BeatUpShade/.git/worktrees/*.path D\:\\a\\_temp\\git\-credentials\-388d5cb6\-98de\-4cbc\-93dc\-c5aabd3d711c\.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.9005541Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:/github/workspace/.git.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.9331809Z /github/runner_temp/git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.9375679Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-388d5cb6\-98de\-4cbc\-93dc\-c5aabd3d711c\.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:01.9753911Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:02.0077674Z /github/runner_temp/git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:02.0120012Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-388d5cb6\-98de\-4cbc\-93dc\-c5aabd3d711c\.config
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:02.0503653Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+Build BeatUpShade Windows x64	Post Checkout source	2026-12-22T15:00:02.6409113Z Removing credentials config 'D:\a\_temp\git-credentials-388d5cb6-98de-4cbc-93dc-c5aabd3d711c.config'
+Build BeatUpShade Windows x64	Complete job	﻿2026-12-22T15:00:02.6617295Z Cleaning up orphan processes
+Build BeatUpShade Windows x64	Complete job	2026-12-22T15:00:02.6887808Z Terminate orphan process: pid (7620) (vctip)
