@@ -119,6 +119,17 @@ jobs:
             fs.writeFileSync("release-notes.md", text.replaceAll("{{TAG}}", process.env.TAG));
           '
           gh release edit "$TAG" --notes-file release-notes.md
+          # latest.json carries the same copy for the in-app updater, so it is filled
+          # in here too instead of keeping the placeholder the action uploaded.
+          node -e '
+            const fs = require("fs");
+            const path = "updater/latest.json";
+            const json = JSON.parse(fs.readFileSync(path, "utf8"));
+            json.notes = fs.readFileSync("release-notes.md", "utf8");
+            fs.writeFileSync(path, JSON.stringify(json, null, 2) + "\n");
+          '
+          gh release delete-asset "$TAG" latest.json --yes
+          gh release upload "$TAG" updater/latest.json --clobber
 
       - name: Append SHA256 to draft notes
         shell: bash
