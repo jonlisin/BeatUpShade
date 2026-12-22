@@ -2,12 +2,14 @@ name: Release BeatUpShade Windows Installer
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
-    # A branch push that touches this file is the release trigger used by the
-    # automation: a run started by GITHUB_TOKEN gets a read-only token, which the
-    # release API rejects, while a run started by a normal push gets the workflow
-    # permissions below. Tag pushes ignore `paths`, so tagging still works.
+    # A branch push that touches the request file is the release trigger used by
+    # the automation: a run started by GITHUB_TOKEN gets a read-only token, which
+    # the release API rejects, while a run started by a normal push gets the
+    # workflow permissions below.
     paths:
       - ".release/request.json"
   workflow_dispatch:
@@ -185,5 +187,5 @@ jobs:
           git config user.name "jonlisin"
           git config user.email "jonlisin@users.noreply.github.com"
           git add -A
-          git commit -m "chore: 清理 v1.3.10 发布请求" || echo "nothing to commit"
+          git commit -m "chore: 清理发布请求" || echo "nothing to commit"
           git push || true
