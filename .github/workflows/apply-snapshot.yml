@@ -1,0 +1,70 @@
+name: Apply snapshot
+
+on:
+  push:
+    paths:
+      - ".snapshot/request.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    name: Apply snapshot
+    runs-on: ubuntu-latest
+    env:
+      TAG: v1.3.8
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Unpack the snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL=$(node -p 'require("./.snapshot/request.json").url')
+          curl -fsSL "$URL" -o /tmp/snapshot.tar.gz
+          ls -l /tmp/snapshot.tar.gz
+          tar -xzf /tmp/snapshot.tar.gz -C .
+          rm -rf .snapshot
+          grep '"version"' package.json | head -1
+
+      - name: Commit as the bot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':(exclude).github'
+          git status --short
+          git commit -m "chore: apply snapshot"
+          git push origin HEAD:main
+
+      # Compile first: a release is only dispatched once the Windows build of this
+      # exact tree succeeds, so a broken change never reaches the download page.
+      - name: Compile check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run build-Windows.yml --ref main
+          sleep 20
+          RUN_ID=$(gh run list --workflow=build-Windows.yml --event=workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "compile run: $RUN_ID"
+          gh run watch "$RUN_ID" --exit-status --interval 20 || {
+            gh run view "$RUN_ID" --log-failed | tail -100
+            exit 1
+          }
+
+      - name: Dispatch the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run release-Windows.yml --ref main -f tag="$TAG" -f ref=main
