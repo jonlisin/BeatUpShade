@@ -65,7 +65,13 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     if let Some(language) = store::read_value(app)
         .ok()
         .flatten()
-        .and_then(|value| value.get("language").and_then(|item| item.as_str()).map(str::to_owned))
+        .and_then(|value| {
+            value
+                .get("languageResolved")
+                .or_else(|| value.get("language"))
+                .and_then(|item| item.as_str())
+                .map(str::to_owned)
+        })
     {
         set_language(&language);
     }

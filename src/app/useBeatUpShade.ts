@@ -6,9 +6,12 @@ import {
   type TargetWindow,
   type PresetSortMode,
   type ShortcutAction,
+  type LanguageMode,
   readSettings,
   normalizeSettings,
   applySettingsToRoot,
+  resolveLanguage,
+  detectSystemLanguage,
   sortPresets,
   clampPresetWidth,
   clampMaskWidth,
@@ -29,7 +32,7 @@ import {
   commands,
   events,
 } from "@/shared/tauri";
-import { setLocale, t, type Locale } from "../shared/i18n";
+import { getLocale, setLocale, t } from "../shared/i18n";
 
 type ActivePage = "console" | "appearance" | "shortcuts" | "settings" | "about";
 type ActiveSub = "size" | "style" | "presets";
@@ -43,7 +46,7 @@ export function useBeatUpShade() {
     // The main window keeps its own settings state, so the initial language has to
     // be applied here — before the first render resolves any label.
     const initial = readSettings();
-    setLocale(initial.language);
+    setLocale(resolveLanguage(initial.language));
     return initial;
   });
   const [targetWindows, setTargetWindows] = useState<TargetWindow[]>([]);
@@ -127,7 +130,11 @@ export function useBeatUpShade() {
       console.error(t("设置保存失败："), error);
     }
     if (isTauri) {
-      invokeTauri(commands.saveSettings, { settings: value }).catch((error: unknown) => {
+      // `languageResolved` lets the Rust side localise the tray menu even when the
+      // user follows the system language and the stored value is just "system".
+      invokeTauri(commands.saveSettings, {
+        settings: { ...value, languageResolved: resolveLanguage(value.language) },
+      }).catch((error: unknown) => {
         console.error(t("保存配置文件失败："), error);
       });
       invokeTauri(commands.setInteractionSettings, {
@@ -145,7 +152,7 @@ export function useBeatUpShade() {
   }, [applyRoot, syncShortcutsIfNeeded]);
 
   const update = useCallback((next: Partial<Settings>, persist = true) => {
-    if (next.language) setLocale(next.language);
+    if (next.language) setLocale(resolveLanguage(next.language));
     const merged: Settings = { ...settingsRef.current, ...next };
     syncSettingsState(merged);
     if (persist) {
@@ -266,12 +273,26 @@ export function useBeatUpShade() {
     setPresetsExpanded(presets.length > 10);
   }, [syncSettingsState, save, broadcast]);
 
-  const setLanguage = useCallback((language: Locale) => {
+  // Language set to "follow the system": when Windows reports a new UI language the
+  // window reloads, exactly as it does after picking a language by hand.
+  useEffect(() => {
+    if (settings.language !== "system") return;
+    const onLanguageChange = () => {
+      const next = detectSystemLanguage();
+      if (next === getLocale()) return;
+      setLocale(next);
+      window.location.reload();
+    };
+    window.addEventListener("languagechange", onLanguageChange);
+    return () => window.removeEventListener("languagechange", onLanguageChange);
+  }, [settings.language]);
+
+  const setLanguage = useCallback((language: LanguageMode) => {
     const merged: Settings = { ...settingsRef.current, language };
     syncSettingsState(merged);
     save(merged);
     broadcast(merged);
-    setLocale(language);
+    setLocale(resolveLanguage(language));
     // Every label is baked into the rendered tree, so the window reloads instead
     // of re-rendering the whole shell just to swap words.
     window.location.reload();

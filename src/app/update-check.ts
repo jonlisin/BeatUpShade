@@ -38,6 +38,8 @@ const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in 
 let pending: PendingUpdate | null = null;
 /** Last answer, so switching tabs away and back does not lose it. */
 let cached: UpdateCheck | null = null;
+/** Why the in-app updater could not be used, kept for the About page tooltip. */
+let updaterError: string | null = null;
 
 export function cachedUpdateResult(): UpdateCheck | null {
   return cached;
@@ -45,6 +47,17 @@ export function cachedUpdateResult(): UpdateCheck | null {
 
 export function hasPendingInstall(): boolean {
   return pending !== null;
+}
+
+/** The reason the last in-app check fell back to the public API, if it did. */
+export function lastUpdaterError(): string | null {
+  return updaterError;
+}
+
+/** Direct link to the installer for a version, used when the app cannot install it itself. */
+export function installerUrl(version: string): string {
+  const tag = `v${version.replace(/^v/i, "")}`;
+  return `https://github.com/${REPO}/releases/download/${tag}/BeatUpShade_${version}_x64-setup.exe`;
 }
 
 function parse(version: string): [number, number, number] {
@@ -96,6 +109,7 @@ async function checkViaUpdater(current: string): Promise<UpdateCheck | null> {
   try {
     const { check } = await import("@tauri-apps/plugin-updater");
     const update = await check();
+    updaterError = null;
     if (!update) {
       pending = null;
       return { kind: "latest", current, latest: current };
@@ -109,10 +123,13 @@ async function checkViaUpdater(current: string): Promise<UpdateCheck | null> {
       version: latest,
       downloadAndInstall: (callback) => update.downloadAndInstall(callback),
     };
-    return { kind: "update", current, latest, url: RELEASE_PAGE, canInstall: true };
-  } catch {
-    // No `latest.json` in the current release, bad signature, offline — fall through.
+    return { kind: "update", current, latest, url: installerUrl(latest), canInstall: true };
+  } catch (error) {
+    // No `latest.json` in the current release, bad signature, blocked network — the
+    // reason is remembered so the About page can explain the fallback, and the caller
+    // gets one more try before giving up on in-app installation.
     pending = null;
+    updaterError = error instanceof Error ? error.message : String(error);
     return null;
   }
 }
@@ -143,9 +160,18 @@ async function checkViaApi(current: string): Promise<UpdateCheck> {
 }
 
 export async function checkForUpdates(current: string): Promise<UpdateCheck> {
-  const installed = await checkViaUpdater(current);
+  // Two attempts: the plugin talks to GitHub from Rust, which can lose the first
+  // request right after launch (network not up, proxy handshake, TLS warm-up).
+  let installed = await checkViaUpdater(current);
+  if (!installed) {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    installed = await checkViaUpdater(current);
+  }
   const result = installed ?? (await checkViaApi(current));
-  cached = result;
+  // A version found through the public API cannot be installed in place, so it is
+  // never cached: the next check asks the updater plugin again instead of showing a
+  // download-page button forever.
+  cached = result.kind === "update" && !result.canInstall ? null : result;
   return result;
 }
 

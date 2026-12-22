@@ -16,7 +16,13 @@ pub fn load_settings(app: tauri::AppHandle) -> Result<Option<serde_json::Value>,
 
 #[tauri::command]
 pub fn save_settings(app: tauri::AppHandle, settings: serde_json::Value) -> Result<(), String> {
-    if let Some(code) = settings.get("language").and_then(|value| value.as_str()) {
+    // "system" is resolved by the window (it knows the OS language); the resolved
+    // code rides along so the tray menu matches what the window is showing.
+    let language = settings
+        .get("languageResolved")
+        .and_then(|value| value.as_str())
+        .or_else(|| settings.get("language").and_then(|value| value.as_str()));
+    if let Some(code) = language {
         tray::set_language(code);
     }
     store::write_value(&app, settings)?;

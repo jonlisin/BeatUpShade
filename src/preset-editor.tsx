@@ -96,7 +96,7 @@ function PresetEditorApp() {
   const options = presets.length < 30 ? [<option key="new" value="new">{t("新增预设")}</option>] : [];
   presets.forEach((preset, index) => {
     options.push(
-      <option key={index} value={String(index)}>{t("覆盖：{name}（{width} px）", { name: preset.name || t("未命名"), width: preset.width })}</option>,
+      <option key={index} value={String(index)}>{t("覆盖：{name}（{width} px）", { name: t(preset.name || "未命名"), width: preset.width })}</option>,
     );
   });
 

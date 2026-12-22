@@ -6,6 +6,7 @@ import {
   applySettingsToRoot,
   normalizeSettings,
   readSettings,
+  resolveLanguage,
   sortPresets,
   STORAGE_KEY,
 } from "./settings";
@@ -22,21 +23,23 @@ export type SettingsStore = {
 
 export function createSettingsStore(): SettingsStore {
   const settings = readSettings();
-  setLocale(settings.language);
+  setLocale(resolveLanguage(settings.language));
 
   function applyRoot(): void {
     applySettingsToRoot(settings);
   }
 
   function save(): void {
-    setLocale(settings.language);
+    setLocale(resolveLanguage(settings.language));
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     } catch (error) {
       console.error(t("设置保存失败："), error);
     }
     if (isTauri) {
-      invokeTauri(commands.saveSettings, { settings }).catch((error: unknown) => {
+      invokeTauri(commands.saveSettings, {
+        settings: { ...settings, languageResolved: resolveLanguage(settings.language) },
+      }).catch((error: unknown) => {
         console.error(t("保存配置文件失败："), error);
       });
     }

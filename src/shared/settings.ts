@@ -1,6 +1,9 @@
 // Shared settings types, normalization and preset helpers for BeatUpShade.
 
-import type { Locale } from "./i18n";
+import { isLocale, type Locale } from "./i18n";
+
+/** A chosen language, or "system" to follow the operating system. */
+export type LanguageMode = "system" | Locale;
 
 export type MiniToolbarPosition = {
   x: number;
@@ -50,8 +53,8 @@ export type Settings = {
   miniToolbarAutoShowOnLaunch: boolean;
   /** Show the mini toolbar when the main window is minimized. */
   miniToolbarAutoShowOnMinimize: boolean;
-  /** Interface language: Simplified Chinese, Traditional Chinese or English. */
-  language: Locale;
+  /** Interface language: follow the system, Simplified Chinese, Traditional Chinese or English. */
+  language: LanguageMode;
   /** Light, dark or follow the system; applies to the main window and the mini toolbar. */
   theme: ThemeMode;
 };
@@ -95,7 +98,7 @@ export const defaults: Settings = {
   closeBehavior: "quit",
   miniToolbarAutoShowOnLaunch: false,
   miniToolbarAutoShowOnMinimize: false,
-  language: "zh-CN",
+  language: "system",
   theme: "system",
 };
 
@@ -232,7 +235,7 @@ export function normalizeSettings(value: unknown): Settings {
     miniToolbarAutoShowOnMinimize: typeof parsed.miniToolbarAutoShowOnMinimize === "boolean"
       ? parsed.miniToolbarAutoShowOnMinimize
       : defaults.miniToolbarAutoShowOnMinimize,
-    language: parsed.language === "zh-TW" || parsed.language === "en" ? parsed.language : defaults.language,
+    language: isLanguageMode(parsed.language) ? parsed.language : defaults.language,
     theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : defaults.theme,
   };
 }
@@ -245,6 +248,37 @@ export function readSettings(): Settings {
   } catch {
     return normalizeSettings(null);
   }
+}
+
+/** True for a stored language value: "system" or one of the three shipped locales. */
+export function isLanguageMode(value: unknown): value is LanguageMode {
+  return value === "system" || isLocale(value);
+}
+
+/** Maps one BCP 47 tag onto a shipped locale; Traditional Chinese wins for TW / HK / MO. */
+function localeFromTag(tag: string): Locale | null {
+  const lower = tag.toLowerCase();
+  if (lower.startsWith("zh")) {
+    return /-(tw|hk|mo)\b/.test(lower) || lower.includes("hant") ? "zh-TW" : "zh-CN";
+  }
+  if (lower.startsWith("en")) return "en";
+  return null;
+}
+
+/** The locale the operating system asks for; falls back to English. */
+export function detectSystemLanguage(): Locale {
+  if (typeof navigator === "undefined") return "en";
+  const tags = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const tag of tags) {
+    const match = localeFromTag(tag ?? "");
+    if (match) return match;
+  }
+  return "en";
+}
+
+/** The locale actually painted: "system" resolves through the operating system. */
+export function resolveLanguage(mode: LanguageMode): Locale {
+  return mode === "system" ? detectSystemLanguage() : mode;
 }
 
 /** Apply settings as CSS custom properties / classes on the document root. */

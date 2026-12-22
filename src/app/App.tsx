@@ -17,6 +17,8 @@ import { useStatusText } from "./status-store";
 import {
   defaults,
   MASK_WIDTH_MAX,
+  resolveLanguage,
+  type LanguageMode,
   SHORTCUT_ACTIONS,
   SHORTCUT_LABELS,
   GLOBAL_SHORTCUT_ACTIONS,
@@ -38,6 +40,13 @@ const MAIN_TABS = [
   { value: "settings", label: "设置" },
   { value: "about", label: "关于" },
 ] as const;
+
+/** Full names shown in the "following the system" hint. */
+const LOCALE_LABELS: Record<Locale, string> = {
+  "zh-CN": "简体中文",
+  "zh-TW": "繁體中文",
+  en: "English",
+};
 
 const APPEARANCE_TABS = [
   { value: "size", label: "位置与大小" },
@@ -127,7 +136,7 @@ export function App() {
   return (
     <main className="app-shell">
       <header className="flex items-center gap-3 pb-0">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#7867ff] text-base font-bold text-[color:var(--tx-hi)]">B</div>
+        <div className="logo-tile grid h-9 w-9 place-items-center text-base font-bold"><span>B</span></div>
         <div>
           <h1 className="text-[15px] font-extrabold tracking-tight">{t("激舞挡板 BeatUpShade")}</h1>
           <p className="mt-0.5 text-[11px] text-[color:var(--tx-3)]">{t("精准遮挡 · 专注视野 · 实时跟随")}</p>
@@ -188,8 +197,8 @@ export function App() {
                   />
                 </div>
                 <div className="mt-3 flex gap-2">
-                  <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={actions.pickWindow}>{t("点选窗口")}</GlassButton>
-                  <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={() => void actions.loadTargetWindows()}>{t("刷新")}</GlassButton>
+                  <GlassButton size="sm" className="h-8 flex-1 btn-label" onClick={actions.pickWindow}>{t("点选窗口")}</GlassButton>
+                  <GlassButton size="sm" className="h-8 flex-1 btn-label" onClick={() => void actions.loadTargetWindows()}>{t("刷新")}</GlassButton>
                 </div>
                 <p className="shell-hint">{t("自动优先识别 audition.exe，其次 BeatWorld.exe；也可直接点选运行中的窗口。")}</p>
               </GlassCard>
@@ -197,10 +206,10 @@ export function App() {
               <GlassCard className="p-3.5">
                 <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("常用操作")}</span>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <GlassButton material="tinted" size="sm" className="h-8 overflow-hidden bg-[#7867ff] text-[11px] text-[color:var(--tx-hi)]" onClick={() => void actions.setOverlayVisible(true)}>{t("显示挡板")}</GlassButton>
-                  <GlassButton size="sm" className="h-8 text-[11px]" onClick={() => void actions.setOverlayVisible(false)}>{t("隐藏挡板")}</GlassButton>
-                  <GlassButton size="sm" className="h-8 text-[11px]" onClick={() => actions.applyAction("toggle-mini-toolbar")}>{t("悬浮条(F12)")}</GlassButton>
-                  <GlassButton size="sm" className="h-8 text-[11px]" onClick={resetDefaults}>{t("恢复默认")}</GlassButton>
+                  <GlassButton material="tinted" size="sm" className="accent-fill h-8 overflow-hidden btn-label" onClick={() => void actions.setOverlayVisible(true)}>{t("显示挡板")}</GlassButton>
+                  <GlassButton size="sm" className="h-8 btn-label" onClick={() => void actions.setOverlayVisible(false)}>{t("隐藏挡板")}</GlassButton>
+                  <GlassButton size="sm" className="h-8 btn-label" onClick={() => actions.applyAction("toggle-mini-toolbar")}>{t("悬浮条(F12)")}</GlassButton>
+                  <GlassButton size="sm" className="h-8 btn-label" onClick={resetDefaults}>{t("恢复默认")}</GlassButton>
                 </div>
                 <p className="shell-hint">{t("恢复默认只重置宽度、高度与垂直位置。")}</p>
               </GlassCard>
@@ -339,7 +348,7 @@ export function App() {
                 {SHORTCUT_ACTIONS.map((action) => (
                   <ShortcutRecorder
                     key={action}
-                    label={SHORTCUT_LABELS[action]}
+                    label={t(SHORTCUT_LABELS[action])}
                     binding={settings.shortcuts[action]}
                     scope={GLOBAL_SHORTCUT_ACTIONS.includes(action) ? t("全局") : t("前台")}
                     onCapture={(binding) => actions.setShortcut(action, binding)}
@@ -369,10 +378,14 @@ export function App() {
                 <h2 className="shrink-0 text-[12px] font-bold">{t("设置")}</h2>
               </div>
               <div className="mt-2 flex flex-col gap-1.5">
-                <Segmented<Locale>
+                <Segmented<LanguageMode>
                   label={t("语言")}
+                  hint={settings.language === "system" ? t("跟随系统（{lang}）", { lang: t(LOCALE_LABELS[resolveLanguage("system")]) }) : undefined}
                   value={settings.language}
-                  options={LOCALES.map((entry) => ({ value: entry.id, label: entry.label }))}
+                  options={[
+                    { value: "system" as const, label: t("跟随系统") },
+                    ...LOCALES.map((entry) => ({ value: entry.id, label: entry.short })),
+                  ]}
                   onChange={(value) => actions.setLanguage(value)}
                 />
                 <Segmented
@@ -418,8 +431,8 @@ export function App() {
                 <h2 className="shrink-0 text-[12px] font-bold">{t("导入 / 导出")}</h2>
               </div>
               <div className="mt-2 flex gap-2">
-                <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={() => void actions.exportSettings()}>{t("导出配置")}</GlassButton>
-                <GlassButton size="sm" className="h-8 flex-1 text-[11px]" onClick={() => void actions.importSettings()}>{t("导入配置")}</GlassButton>
+                <GlassButton size="sm" className="h-8 flex-1 btn-label" onClick={() => void actions.exportSettings()}>{t("导出配置")}</GlassButton>
+                <GlassButton size="sm" className="h-8 flex-1 btn-label" onClick={() => void actions.importSettings()}>{t("导入配置")}</GlassButton>
               </div>
               <p className="shell-hint">{t("导出 JSON 可换机迁移；导入会覆盖并自动备份。")}</p>
             </GlassCard>
@@ -545,7 +558,7 @@ function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             className={`whitespace-nowrap rounded-full px-[5px] py-[1px] text-[9px] font-medium transition-colors ${
               option.value === value
-                ? "bg-[#7867ff] text-[color:var(--tx-hi)] shadow-[0_1px_6px_rgba(120,103,255,0.45)]"
+                ? "accent-fill shadow-[0_1px_6px_rgba(120,103,255,0.45)]"
                 : "text-[color:var(--tx-2)] hover:text-[color:var(--tx-1)]"
             }`}
           >

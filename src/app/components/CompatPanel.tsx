@@ -50,7 +50,7 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
             </button>
           )}
         </div>
-        <GlassButton size="sm" className="h-6 px-2 text-[10px]" onClick={onRun} disabled={running}>
+        <GlassButton size="sm" className="h-6 px-2 text-[10px] btn-label-sm" onClick={onRun} disabled={running}>
           {running ? t("检测中…") : t("重新检测")}
         </GlassButton>
       </div>

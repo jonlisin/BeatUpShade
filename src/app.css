@@ -380,3 +380,76 @@ html[data-theme="light"] .editor-card {
   --fill-2: rgba(255, 255, 255, 0.1);
   --line-1: rgba(255, 255, 255, 0.1);
 }
+
+/* ---- Button label sizes ----------------------------------------------------
+   The glass kit's own size classes (`.text-[13px]` for `sm`) are baked into the
+   button, and a Tailwind utility passed by the caller loses the cascade race
+   against them. These two classes have a higher specificity, so a compact label
+   really is compact — which is what keeps "显示挡板" / "Show shades" on one line
+   inside the 96 px grid cell. */
+.app-shell .btn-label {
+  padding-inline: 10px;
+  font-size: 11px;
+}
+
+.app-shell .btn-label-sm {
+  padding-inline: 8px;
+  font-size: 10px;
+}
+
+.app-shell .btn-label,
+.app-shell .btn-label-sm {
+  white-space: nowrap;
+}
+
+/* ---- Accent fill ------------------------------------------------------------
+   The purple primary (shade buttons, the selected pill, the update button).
+   White ink on both themes; the light theme deepens the fill because #7867FF
+   with white text only reaches 4.0:1, while #5B45E0 reaches 6.3:1 and still
+   reads as the same violet next to the light cards. */
+.accent-fill {
+  background-color: #7867ff;
+  color: #fff;
+}
+
+[data-theme="light"] .accent-fill {
+  background-color: #5b45e0;
+}
+
+/* ---- The app mark ----------------------------------------------------------
+   A small pane of glass rather than a flat swatch: violet to azure, lit from the
+   top-left, a bright hairline round the rim, a soft cast shadow, and a sweep of
+   sheen across the upper half. Pure CSS — no canvas, so it costs nothing. */
+.logo-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 11px;
+  background:
+    radial-gradient(96% 74% at 24% -4%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 54%),
+    linear-gradient(154deg, #8266ff 0%, #6047ee 48%, #3f63f4 100%);
+  color: #fff;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 1.5px rgba(33, 22, 82, 0.5);
+  box-shadow:
+    0 5px 14px rgba(112, 90, 255, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(38, 26, 92, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+}
+
+.logo-tile::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -30% -26% auto -26%;
+  height: 118%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 38%, rgba(255, 255, 255, 0) 66%);
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.logo-tile > span {
+  position: relative;
+  z-index: 1;
+}

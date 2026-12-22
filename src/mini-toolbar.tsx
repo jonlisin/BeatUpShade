@@ -404,7 +404,7 @@ function MiniToolbar() {
                   material={active ? "tinted" : "clear"}
                   tint={active ? undefined : 0.4}
                   pull={false}
-                  className={`mini-chip-face${active ? " bg-[#7867ff] text-[color:var(--tx-hi)]" : ""}`}
+                  className={`mini-chip-face${active ? " accent-fill" : ""}`}
                   aria-pressed={active}
                   aria-label={t("{name}，{width} 像素", { name: t(preset.name || "预设"), width: preset.width })}
                   title={t("{name} · {width} px", { name: t(preset.name || "预设"), width: preset.width })}

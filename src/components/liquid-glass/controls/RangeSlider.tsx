@@ -16,6 +16,11 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { Icon, type IconName } from './Icon'
 import { useElementSize, useSyncedState, type Theme } from './shared'
 
+/** The app paints `data-theme` on <html>; the kit's own tokens are theme-neutral. */
+function lightTheme() {
+  return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
+}
+
 export type RangeSliderProps = {
   value?: number
   onChange?: (value: number) => void
@@ -148,9 +153,11 @@ export function RangeSlider({
         stretchX: 1 + Math.abs(s.stretch),
         stretchY: 1 - Math.abs(s.stretch) * 0.45,
         shiftX: s.stretch * -60,
-        // The resting thumb is a white pill in both themes; it turns to glass only while held.
+        // The resting thumb is a white pill; it turns to glass only while held. On the
+        // light theme's white card a pure white pill has no edge, so the outer band of
+        // the pill is shaded instead — the same pill, with a rim you can see.
         frostCenter: '#ffffff',
-        frostEdge: '#e9ebef',
+        frostEdge: lightTheme() ? '#7b87a8' : '#e9ebef',
       }
     },
   })

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
-import { cachedUpdateResult, checkForUpdates, describeProgress, installPendingUpdate, openReleasePage, type InstallProgress, type UpdateCheck } from "../update-check";
+import { cachedUpdateResult, checkForUpdates, describeProgress, hasPendingInstall, installPendingUpdate, installerUrl, lastUpdaterError, openReleasePage, type InstallProgress, type UpdateCheck } from "../update-check";
 import { t } from "../../shared/i18n";
 
 type AboutPanelProps = {
@@ -20,8 +20,8 @@ type AboutPanelProps = {
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] py-[2px] last:border-0">
-      <span className="shrink-0 text-[10px] text-[color:var(--tx-3)]">{label}</span>
-      <span className="min-w-0 truncate text-right text-[11px] font-semibold text-[color:var(--tx-hi)]" title={typeof children === "string" ? children : undefined}>
+      <span className="shrink-0 text-[9.5px] text-[color:var(--tx-3)]">{label}</span>
+      <span className="min-w-0 truncate text-right text-[10.5px] font-semibold text-[color:var(--tx-hi)]" title={typeof children === "string" ? children : undefined}>
         {children}
       </span>
     </div>
@@ -65,29 +65,42 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
 
   const runCheck = async () => {
     if (phase === "checking" || phase === "installing") return;
-    if (result?.kind === "update") {
-      if (result.canInstall) {
-        await runInstall(result);
+
+    // A version the updater plugin already handed us: install it, nothing else to do.
+    if (hasPendingInstall()) {
+      const known = result ?? cachedUpdateResult();
+      if (known?.kind === "update" && known.canInstall) {
+        await runInstall(known);
         return;
       }
-      const opened = await openReleasePage(result.url);
-      onStatus(opened ? t("已在浏览器中打开 V{ver} 的发布页", { ver: result.latest }) : t("请手动访问 {url}", { url: result.url }));
-      return;
     }
+
+    // Otherwise ask again. The check retries the in-app updater first, so a version
+    // that only the public API knew about still gets a chance to install in place.
     setPhase("checking");
     setInstallError(null);
     onStatus(t("正在检查更新…"));
     const next = await checkForUpdates(version);
     if (!alive.current) return;
     setResult(next);
+
+    if (next.kind === "update" && next.canInstall) {
+      await runInstall(next);
+      return;
+    }
+
     setPhase("settled");
-    onStatus(
-      next.kind === "update"
-        ? t("发现新版本 V{ver}", { ver: next.latest })
-        : next.kind === "latest"
-          ? t("检查完成")
-          : next.message,
-    );
+    if (next.kind === "update") {
+      // Still not installable: hand over the installer itself rather than a page to
+      // click through, and say why in the tooltip.
+      const target = installerUrl(next.latest);
+      const opened = await openReleasePage(target);
+      onStatus(opened
+        ? t("已在浏览器中打开 V{ver} 的安装包下载", { ver: next.latest })
+        : t("请手动访问 {url}", { url: target }));
+      return;
+    }
+    onStatus(next.kind === "latest" ? t("检查完成") : next.message);
   };
 
   const badge =
@@ -113,7 +126,7 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
         : result?.kind === "update"
           ? result.canInstall
             ? t("更新到 V{ver}", { ver: result.latest })
-            : t("前往下载 V{ver}", { ver: result.latest })
+            : t("下载 V{ver}", { ver: result.latest })
           : result?.kind === "latest"
             ? t("再次检查")
             : result?.kind === "error"
@@ -130,7 +143,7 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
         : result?.kind === "update"
           ? result.canInstall
             ? t("一键下载并安装，完成后自动重启")
-            : t("该版本未附带自动更新包，将打开下载页")
+            : t("自动更新不可用，将改为下载安装包")
           : result?.kind === "latest"
             ? t("当前已是最新版本（V{ver}）", { ver: version })
             : result?.kind === "error"
@@ -138,11 +151,11 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
               : t("版本信息来自 GitHub Releases");
 
   return (
-    <div className="grid grid-cols-[minmax(0,206px)_minmax(0,1fr)] items-start gap-2">
-      <div className="flex min-w-0 flex-col gap-2">
-        <GlassCard className="p-2.5">
+    <div className="grid grid-cols-[minmax(0,206px)_minmax(0,1fr)] items-start gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <GlassCard className="p-2">
           <div className="flex items-center gap-2">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#7867ff] text-sm font-bold text-[color:var(--tx-hi)]">B</div>
+            <div className="logo-tile grid h-8 w-8 shrink-0 place-items-center text-sm font-bold"><span>B</span></div>
             <div className="min-w-0">
               <p className="truncate text-[12px] font-extrabold tracking-tight">
                 {t("激舞挡板 BeatUpShade")}
@@ -154,12 +167,12 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
             <InfoRow label={t("程序名称")}>{t("激舞挡板（BeatUpShade）")}</InfoRow>
             <InfoRow label={t("作者")}>Jonlisin（煙嵐）</InfoRow>
             <InfoRow label={t("协作")}>Ella（妙妙）</InfoRow>
-            <InfoRow label={t("仓库")}>https://github.com/jonlisin/BeatUpShade</InfoRow>
+            <InfoRow label={t("仓库")}>jonlisin/BeatUpShade</InfoRow>
             <InfoRow label={t("开源许可")}>MIT License</InfoRow>
           </div>
         </GlassCard>
 
-        <GlassCard className="p-2.5">
+        <GlassCard className="p-2">
           <div className="flex items-center justify-between">
             <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("版本信息")}</span>
             {badge && <span className={`text-[9.5px] font-semibold ${badge.tone}`}>{badge.text}</span>}
@@ -177,8 +190,9 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
               <GlassButton
                 size="sm"
                 material={highlight ? "tinted" : undefined}
-                className={`mt-2 w-full ${highlight ? "overflow-hidden bg-[#7867ff] text-[color:var(--tx-hi)] shadow-[0_4px_16px_rgba(120,103,255,0.45)] hover:brightness-110" : ""}`}
+                className={`mt-2 w-full ${highlight ? "accent-fill overflow-hidden shadow-[0_4px_16px_rgba(120,103,255,0.45)] hover:brightness-110" : ""}`}
                 disabled={phase === "checking" || phase === "installing"}
+                title={result?.kind === "update" && !result.canInstall ? lastUpdaterError() ?? undefined : undefined}
                 onClick={runCheck}
               >
                 <span className="flex items-center justify-center gap-1.5">
@@ -201,21 +215,21 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
         </GlassCard>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2">
-        <GlassCard className="p-2.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <GlassCard className="p-2">
           <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("特别鸣谢")}</span>
-          <p className="mt-1 text-[10.5px] leading-[1.7] text-[color:var(--tx-2)]">
+          <p className="mt-1 text-[10.5px] leading-[1.6] text-[color:var(--tx-2)]">
             {t("liquid-glass 玻璃组件库（MIT）、Tauri 2 与 WebView2、React 19、Tailwind CSS v4 的开发者与维护者，以及一路试用、反馈问题并提出建议的每一位玩家。")}
           </p>
         </GlassCard>
 
-        <GlassCard className="p-2.5">
+        <GlassCard className="p-2">
           <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("项目说明与作者声明")}</span>
-          <p className="mt-1 text-[10.5px] leading-[1.7] text-[color:var(--tx-2)]">
+          <p className="mt-1 text-[10.5px] leading-[1.6] text-[color:var(--tx-2)]">
             <b className="text-[color:var(--tx-hi)]">{t("项目说明：")}</b>
             {t("跟随所选窗口，在左右两侧显示对称挡板，缩短可视键位范围、减少视觉干扰。程序完全本地运行，不读取游戏数据，除检查更新外不产生网络请求。")}
           </p>
-          <p className="mt-1.5 text-[10.5px] leading-[1.7] text-[color:var(--tx-2)]">
+          <p className="mt-1.5 text-[10.5px] leading-[1.6] text-[color:var(--tx-2)]">
             <b className="text-[color:var(--tx-hi)]">{t("作者声明：")}</b>
             {t("本程序仅做视野遮挡，不修改游戏文件、不注入游戏进程、不提供任何自动操作或作弊功能，与 Audition 及其发行方无关。软件按「现状」提供，使用风险自负；请勿用于商业倒卖，转载或再分发时请保留原作者与许可信息。")}
           </p>
