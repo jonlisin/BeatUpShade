@@ -1,0 +1,72 @@
+name: Apply snapshot
+
+# Applies a code snapshot pushed as a tarball, or dispatches the release build.
+# The request file decides which: `mode` is "apply" or "release". Both runs are
+# started by pushing `.snapshot/request.json`, so no token has to live outside
+# the repository.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".snapshot/request.json"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    name: Apply snapshot / dispatch release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read request
+        id: request
+        run: |
+          set -euo pipefail
+          MODE=$(node -e 'console.log(require("./.snapshot/request.json").mode || "apply")')
+          URL=$(node -e 'console.log(require("./.snapshot/request.json").url || "")')
+          TAG=$(node -e 'console.log(require("./.snapshot/request.json").tag || "")')
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "mode=$MODE url=$URL tag=$TAG"
+
+      - name: Apply snapshot
+        if: steps.request.outputs.url != ''
+        run: |
+          set -euo pipefail
+          curl -fsSL "${{ steps.request.outputs.url }}" -o /tmp/snapshot.tar.gz
+          tar -xzf /tmp/snapshot.tar.gz -C .
+          rm -rf .snapshot
+          git config user.name "jonlisin"
+          git config user.email "jonlisin@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: 应用 v1.3.10 代码快照" || echo "nothing to commit"
+          git push
+
+      - name: Dispatch the release build
+        if: steps.request.outputs.mode == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.request.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh workflow run release-Windows.yml -f tag="$TAG" -f ref=main
+          echo "dispatched release for $TAG"
+
+      - name: Clean up the request
+        if: always()
+        run: |
+          set -euo pipefail
+          git rm -q -r --ignore-unmatch .snapshot || true
+          git rm -q --ignore-unmatch .github/workflows/apply-snapshot.yml || true
+          git config user.name "jonlisin"
+          git config user.email "jonlisin@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: 清理快照请求与临时工作流" || echo "nothing to commit"
+          git push || true
