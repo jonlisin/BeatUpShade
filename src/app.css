@@ -7,6 +7,51 @@
 :root {
   color-scheme: dark;
   font-family: "Segoe UI", Arial, sans-serif;
+
+  /* Theme tokens. The glass kit samples whatever sits behind a surface, so a
+     light theme only has to swap these values, not the components. */
+  --tx-hi: #e8ecf7;
+  --card-top: #232a3f;
+  --card-bottom: #10141f;
+  --tx-1: #c9cfe2;
+  --tx-2: #aeb3d2;
+  --tx-3: #8b93ad;
+  --accent: #a89dff;
+  --accent-soft: #c3b6ff;
+  --ok: #79d4a9;
+  --danger: #e6a3a3;
+  --fill-1: rgba(255, 255, 255, 0.05);
+  --fill-2: rgba(255, 255, 255, 0.1);
+  --fill-3: rgba(255, 255, 255, 0.16);
+  --line-1: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.25);
+  --line-3: rgba(255, 255, 255, 0.32);
+  --page-grad: radial-gradient(ellipse at 82% 0%, rgba(93, 82, 214, 0.18), transparent 40%), #0c101b;
+  --scroll-thumb: rgba(255, 255, 255, 0.14);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.26);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --tx-hi: #161c2b;
+  --card-top: #ffffff;
+  --card-bottom: #f2f4fb;
+  --tx-1: #2c3450;
+  --tx-2: #4a5372;
+  --tx-3: #6d7791;
+  --accent: #5b49d6;
+  --accent-soft: #7565e6;
+  --ok: #1c8a5f;
+  --danger: #c1443f;
+  --fill-1: rgba(20, 28, 50, 0.05);
+  --fill-2: rgba(20, 28, 50, 0.09);
+  --fill-3: rgba(20, 28, 50, 0.14);
+  --line-1: rgba(20, 28, 50, 0.13);
+  --line-2: rgba(20, 28, 50, 0.22);
+  --line-3: rgba(20, 28, 50, 0.3);
+  --page-grad: radial-gradient(ellipse at 82% 0%, rgba(120, 103, 255, 0.18), transparent 42%), #eef1f8;
+  --scroll-thumb: rgba(20, 28, 50, 0.18);
+  --scroll-thumb-hover: rgba(20, 28, 50, 0.32);
 }
 
 html,
@@ -55,10 +100,8 @@ body,
 
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse at 82% 0%, rgba(93, 82, 214, 0.18), transparent 40%),
-    #0c101b;
-  color: #e8ecf7;
+  background: var(--page-grad);
+  color: var(--tx-hi);
   font-size: 11px;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -69,7 +112,7 @@ body {
 /* ---- Slim translucent glass scrollbar, shared by every scrollable surface ---- */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -83,12 +126,12 @@ body {
 
 ::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--scroll-thumb);
   backdrop-filter: blur(4px);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: var(--scroll-thumb-hover);
 }
 
 ::-webkit-scrollbar-corner {
@@ -168,7 +211,7 @@ body {
 .app-shell .shell-hint {
   margin-top: 5px;
   font-size: 9px;
-  color: #9da5c2;
+  color: var(--tx-3);
 }
 
 /* Belt-and-suspenders readable light text on the dark surface, even where a kit
@@ -180,7 +223,7 @@ body {
     color: #e6e9f5;
   }
   .app-shell label > span:last-child {
-    color: #9da5c2;
+    color: var(--tx-3);
   }
   /* Tab labels stay light on hover so they never sink into the dark surface. */
   .app-shell [role="radiobutton"]:hover,
@@ -291,11 +334,19 @@ body.preset-editor-mode {
   flex-direction: column;
   padding: 20px 22px;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--line-2);
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.06), transparent 38%),
-    linear-gradient(160deg, #232a3f, #10141f 78%);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    linear-gradient(160deg, var(--card-top), var(--card-bottom) 78%);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Light room for the preset window: the same card, frosted white. */
+html[data-theme="light"] .editor-card {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.9), transparent 42%),
+    linear-gradient(160deg, #ffffff, #f2f4fb 80%);
+  box-shadow: 0 16px 38px rgba(18, 24, 44, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .editor-head {
@@ -310,9 +361,22 @@ body.preset-editor-mode {
 }
 
 .editor-head h1 {
-  color: #e8ecf7;
+  color: var(--tx-hi);
 }
 
 .editor-head p {
-  color: #9da5c2;
+  color: var(--tx-3);
+}
+
+/* The shade preview mimics the live overlay over a game window, so it keeps the
+   dark palette in both themes. */
+.pv-screen,
+.pv-screen * {
+  --tx-hi: #e8ecf7;
+  --tx-1: #c9cfe2;
+  --tx-2: #aeb3d2;
+  --tx-3: #8b93ad;
+  --fill-1: rgba(255, 255, 255, 0.05);
+  --fill-2: rgba(255, 255, 255, 0.1);
+  --line-1: rgba(255, 255, 255, 0.1);
 }

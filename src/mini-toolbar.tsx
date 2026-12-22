@@ -15,6 +15,7 @@ import { installDesktopShell } from "@/shared/desktop-shell";
 import { emitTauri, events, isTauri, listenTauri } from "@/shared/tauri";
 import "./app.css";
 import "./mini-toolbar.css";
+import { t } from "./shared/i18n";
 
 // A desktop window: no text selection, no context menu, no browser hotkeys.
 installDesktopShell();
@@ -101,7 +102,7 @@ function MiniToolbar() {
       adjustedTimer.current = setTimeout(() => {
         adjustedTimer.current = null;
         emitTauri(events.widthControlAdjusted, settings.width).catch((error: unknown) => {
-          console.error("同步滑块挡板宽度失败：", error);
+          console.error(t("同步滑块挡板宽度失败："), error);
         });
       }, 200);
     }
@@ -111,7 +112,7 @@ function MiniToolbar() {
   const applyPreset = (index: number, width: number) => {
     if (isTauri) {
       emitTauri(events.presetSelected, { index, width }).catch((error: unknown) => {
-        console.error("应用宽度预设失败：", error);
+        console.error(t("应用宽度预设失败："), error);
       });
       return;
     }
@@ -216,7 +217,7 @@ function MiniToolbar() {
       if (Math.abs(current - height) <= 1) return;
       await win.setSize(new LogicalSize(size.width / factor, height));
     } catch (error) {
-      console.error("自适应悬浮条高度失败：", error);
+      console.error(t("自适应悬浮条高度失败："), error);
     }
   }, []);
 
@@ -349,7 +350,7 @@ function MiniToolbar() {
         // keeps its place and the slab never leaves empty glass behind.
         void win
           .setSize(new LogicalSize(Math.max(566, start.width + moveEvent.clientX - start.x), windowHeightFor(presetRows)))
-          .catch((error: unknown) => console.error("调整悬浮条大小失败：", error));
+          .catch((error: unknown) => console.error(t("调整悬浮条大小失败："), error));
       };
       const stop = (upEvent: PointerEvent) => {
         if (upEvent.pointerId !== pointerId) return;
@@ -363,7 +364,7 @@ function MiniToolbar() {
       window.addEventListener("pointerup", stop);
       window.addEventListener("pointercancel", stop);
     } catch (error) {
-      console.error("开始调整悬浮条大小失败：", error);
+      console.error(t("开始调整悬浮条大小失败："), error);
     }
   };
 
@@ -372,7 +373,7 @@ function MiniToolbar() {
   return (
     <div className="mini-bar" ref={barRef} data-expanded={expanded ? "true" : "false"}>
       <div className="mini-row mini-row-main" ref={mainRowRef}>
-        <div className="mini-brand" data-tauri-drag-region aria-label="拖动悬浮条" title="宽度预设 · 拖动可移动悬浮条">
+        <div className="mini-brand" data-tauri-drag-region aria-label={t("拖动悬浮条")} title={t("宽度预设 · 拖动可移动悬浮条")}>
           <span className="mini-grip" aria-hidden="true">
             <i /><i /><i /><i /><i /><i />
           </span>
@@ -403,10 +404,10 @@ function MiniToolbar() {
                   material={active ? "tinted" : "clear"}
                   tint={active ? undefined : 0.4}
                   pull={false}
-                  className={`mini-chip-face${active ? " bg-[#7867ff] text-white" : ""}`}
+                  className={`mini-chip-face${active ? " bg-[#7867ff] text-[color:var(--tx-hi)]" : ""}`}
                   aria-pressed={active}
-                  aria-label={`${preset.name || "预设"}，${preset.width} 像素`}
-                  title={`${preset.name || "预设"} · ${preset.width} px`}
+                  aria-label={t("{name}，{width} 像素", { name: t(preset.name || "预设"), width: preset.width })}
+                  title={t("{name} · {width} px", { name: t(preset.name || "预设"), width: preset.width })}
                   onClick={() => {
                     if (suppressClick.current) {
                       suppressClick.current = false;
@@ -416,7 +417,7 @@ function MiniToolbar() {
                   }}
                 >
                   <span className="mini-chip-text">
-                    <span className="mini-chip-name">{preset.name || "预设"}</span>
+                    <span className="mini-chip-name">{t(preset.name || "预设")}</span>
                     <span className="mini-chip-px">{preset.width}px</span>
                   </span>
                 </GlassButton>
@@ -425,8 +426,12 @@ function MiniToolbar() {
                   type="button"
                   className="mini-lock"
                   data-locked={preset.positionLocked ? "true" : "false"}
-                  title={preset.positionLocked ? "解锁此预设位置" : "锁定此预设位置"}
-                  aria-label={preset.positionLocked ? `解锁 ${preset.name || "预设"} 的位置` : `锁定 ${preset.name || "预设"} 的位置`}
+                  title={preset.positionLocked ? t("解锁此预设位置") : t("锁定此预设位置")}
+                  aria-label={
+        preset.positionLocked
+          ? t("解锁 {name} 的位置", { name: t(preset.name || "预设") })
+          : t("锁定 {name} 的位置", { name: t(preset.name || "预设") })
+      }
                   aria-pressed={preset.positionLocked}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -444,31 +449,31 @@ function MiniToolbar() {
           <GlassButton
             size="sm"
             material="tinted"
-            className="mini-pill bg-white/15 text-white"
-            title={ascending ? "当前按宽度升序，点击改为降序" : "当前按宽度降序，点击改为升序"}
-            aria-label={ascending ? "排序为升序，点击改为降序" : "排序为降序，点击改为升序"}
+            className="mini-pill bg-[color:var(--fill-2)] text-[color:var(--tx-hi)]"
+            title={ascending ? t("当前按宽度升序，点击改为降序") : t("当前按宽度降序，点击改为升序")}
+            aria-label={ascending ? t("排序为升序，点击改为降序") : t("排序为降序，点击改为升序")}
             onClick={toggleSort}
           >
-            {ascending ? "升序" : "降序"}
+            {ascending ? t("升序") : t("降序")}
           </GlassButton>
           {overflow && (
             <GlassButton
               size="sm"
               material="tinted"
-              className="mini-pill mini-pill-count bg-white/15 text-white"
-              title={expanded ? "收起隐藏其余预设" : "展开显示全部预设"}
-              aria-label={expanded ? "收起隐藏其余预设" : "展开显示全部预设"}
+              className="mini-pill mini-pill-count bg-[color:var(--fill-2)] text-[color:var(--tx-hi)]"
+              title={expanded ? t("收起隐藏其余预设") : t("展开显示全部预设")}
+              aria-label={expanded ? t("收起隐藏其余预设") : t("展开显示全部预设")}
               aria-expanded={expanded}
               onClick={() => void toggleExpanded()}
             >
-              {expanded ? "收起" : `+${total - fit}`}
+              {expanded ? t("收起") : `+${total - fit}`}
             </GlassButton>
           )}
         </div>
       </div>
 
       <div className="mini-row mini-row-slider" ref={sliderRowRef}>
-        <span className="mini-label">挡板宽度</span>
+        <span className="mini-label">{t("挡板宽度")}</span>
         <div className="mini-slider">
           <RangeSlider
             size="sm"
@@ -490,8 +495,8 @@ function MiniToolbar() {
       <div
         className="mini-resize"
         role="presentation"
-        aria-label="拖动调整悬浮条宽度"
-        title="拖动调整悬浮条宽度"
+        aria-label={t("拖动调整悬浮条宽度")}
+        title={t("拖动调整悬浮条宽度")}
         onPointerDown={(event) => void beginResize(event)}
       />
     </div>

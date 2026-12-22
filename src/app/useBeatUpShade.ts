@@ -29,12 +29,23 @@ import {
   commands,
   events,
 } from "@/shared/tauri";
+import { setLocale, t, type Locale } from "../shared/i18n";
 
 type ActivePage = "console" | "appearance" | "shortcuts" | "settings" | "about";
 type ActiveSub = "size" | "style" | "presets";
 
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function useBeatUpShade() {
-  const [settings, setSettings] = useState<Settings>(() => readSettings());
+  const [settings, setSettings] = useState<Settings>(() => {
+    // The main window keeps its own settings state, so the initial language has to
+    // be applied here — before the first render resolves any label.
+    const initial = readSettings();
+    setLocale(initial.language);
+    return initial;
+  });
   const [targetWindows, setTargetWindows] = useState<TargetWindow[]>([]);
   const [overlayVisible, setOverlayVisibleState] = useState(false);
   // Status text lives in its own tiny store: changing it must not re-render the window.
@@ -79,7 +90,7 @@ export function useBeatUpShade() {
   const broadcast = useCallback((value: Settings) => {
     if (!isTauri) return;
     emitTauri(events.settings, value).catch((error: unknown) => {
-      console.error("同步设置失败：", error);
+      console.error(t("同步设置失败："), error);
     });
   }, []);
 
@@ -101,10 +112,10 @@ export function useBeatUpShade() {
         const labels = failed
           .map((id) => SHORTCUT_LABELS[SHORTCUT_BACKEND_IDS[id] as ShortcutAction] ?? id)
           .join("、");
-        setStatus(`以下快捷键被其他程序占用：${labels}`);
+        setStatus(t("以下快捷键被其他程序占用：{labels}", { labels }));
       })
       .catch((error: unknown) => {
-        console.error("注册快捷键失败：", error);
+        console.error(t("注册快捷键失败："), error);
         shortcutSignature.current = "";
       });
   }, []);
@@ -113,11 +124,11 @@ export function useBeatUpShade() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
     } catch (error) {
-      console.error("设置保存失败：", error);
+      console.error(t("设置保存失败："), error);
     }
     if (isTauri) {
       invokeTauri(commands.saveSettings, { settings: value }).catch((error: unknown) => {
-        console.error("保存配置文件失败：", error);
+        console.error(t("保存配置文件失败："), error);
       });
       invokeTauri(commands.setInteractionSettings, {
         width: value.width,
@@ -126,7 +137,7 @@ export function useBeatUpShade() {
         locked: value.locked,
         shortcutsEnabled: value.shortcutsEnabled,
       }).catch((error: unknown) => {
-        console.error("同步交互设置失败：", error);
+        console.error(t("同步交互设置失败："), error);
       });
     }
     applyRoot(value);
@@ -134,6 +145,7 @@ export function useBeatUpShade() {
   }, [applyRoot, syncShortcutsIfNeeded]);
 
   const update = useCallback((next: Partial<Settings>, persist = true) => {
+    if (next.language) setLocale(next.language);
     const merged: Settings = { ...settingsRef.current, ...next };
     syncSettingsState(merged);
     if (persist) {
@@ -179,9 +191,9 @@ export function useBeatUpShade() {
         await invokeTauri(commands.setOverlayVisible, { visible });
       }
       syncOverlayVisible(visible);
-      setStatus(visible ? "挡板已显示" : "挡板已隐藏");
+      setStatus(visible ? t("挡板已显示") : t("挡板已隐藏"));
     } catch (error) {
-      setStatus(`挡板操作失败：${error instanceof Error ? error.message : String(error)}`);
+      setStatus(t("挡板操作失败：{msg}", { msg: describeError(error) }));
     }
   }, [syncOverlayVisible]);
 
@@ -197,12 +209,12 @@ export function useBeatUpShade() {
       }
       setTargetWindows(windows);
       if (selected) {
-        setStatus(`正在跟随：${selected.title || selected.processName || "无标题窗口"}`);
+        setStatus(t("正在跟随：{name}", { name: selected.title || selected.processName || t("无标题窗口") }));
       } else if (windows.length === 0) {
-        setStatus("未发现可用窗口，请先启动游戏并刷新列表");
+        setStatus(t("未发现可用窗口，请先启动游戏并刷新列表"));
       }
     } catch (error) {
-      setStatus(`读取窗口列表失败：${error instanceof Error ? error.message : String(error)}`);
+      setStatus(t("读取窗口列表失败：{msg}", { msg: describeError(error) }));
     }
   }, [syncOverlayVisible]);
 
@@ -214,9 +226,9 @@ export function useBeatUpShade() {
       overlayVisibleRef.current = Boolean(handle);
       syncOverlayVisible(Boolean(handle));
       await loadTargetWindows();
-      if (!handle) setStatus("已取消跟随");
+      if (!handle) setStatus(t("已取消跟随"));
     } catch (error) {
-      setStatus(`设置游戏窗口失败：${error instanceof Error ? error.message : String(error)}`);
+      setStatus(t("设置游戏窗口失败：{msg}", { msg: describeError(error) }));
       await loadTargetWindows();
     }
   }, [loadTargetWindows, syncOverlayVisible]);
@@ -252,6 +264,17 @@ export function useBeatUpShade() {
     save({ ...current, presets });
     broadcast({ ...current, presets });
     setPresetsExpanded(presets.length > 10);
+  }, [syncSettingsState, save, broadcast]);
+
+  const setLanguage = useCallback((language: Locale) => {
+    const merged: Settings = { ...settingsRef.current, language };
+    syncSettingsState(merged);
+    save(merged);
+    broadcast(merged);
+    setLocale(language);
+    // Every label is baked into the rendered tree, so the window reloads instead
+    // of re-rendering the whole shell just to swap words.
+    window.location.reload();
   }, [syncSettingsState, save, broadcast]);
 
   const updatePresetName = useCallback((index: number, name: string) => {
@@ -307,18 +330,18 @@ export function useBeatUpShade() {
       const started = await invokeTauri<boolean>(commands.relaunchAsAdmin);
       // The backend closes the current instance itself after the elevated
       // hand-off. If UAC was cancelled it returns false and we stay open.
-      if (!started) setStatus("已取消提权，程序以普通权限继续运行");
+      if (!started) setStatus(t("已取消提权，程序以普通权限继续运行"));
     } catch (error: unknown) {
-      console.error("提权重启失败：", error);
-      setStatus("提权重启失败");
+      console.error(t("提权重启失败："), error);
+      setStatus(t("提权重启失败"));
     }
   }, [setStatus]);
 
   const openPresetEditor = useCallback(() => {
     if (isTauri) {
       invokeTauri(commands.openPresetEditor).catch((error: unknown) => {
-        console.error("打开预设编辑器失败：", error);
-        setStatus("打开预设编辑器失败");
+        console.error(t("打开预设编辑器失败："), error);
+        setStatus(t("打开预设编辑器失败"));
       });
     } else {
       setPresetDialogOpen(true);
@@ -333,7 +356,7 @@ export function useBeatUpShade() {
         break;
       case "minimize-width":
         update({ width: 20 });
-        setStatus("挡板宽度已缩至最短：20 px");
+        setStatus(t("挡板宽度已缩至最短：20 px"));
         break;
       case "increase-height":
         if (selectedMaskRef.current && !current.locked) {
@@ -360,7 +383,7 @@ export function useBeatUpShade() {
         break;
       case "toggle-mini-toolbar":
         if (isTauri) invokeTauri(commands.toggleMiniToolbar).catch((error: unknown) => {
-          console.error("切换悬浮条失败：", error);
+          console.error(t("切换悬浮条失败："), error);
         });
         break;
       case "add-preset":
@@ -376,11 +399,11 @@ export function useBeatUpShade() {
     const conflict = isBindableConflict(current.shortcuts, action, binding);
     if (conflict) {
       const label = SHORTCUT_LABELS[conflict as ShortcutAction] ?? conflict;
-      setStatus(`「${binding}」已被「${label}」占用，请更换其他组合`);
+      setStatus(t("「{binding}」已被「{label}」占用，请更换其他组合", { binding, label: t(label) }));
       return false;
     }
     update({ shortcuts: { ...current.shortcuts, [action]: binding } });
-    setStatus(`${SHORTCUT_LABELS[action]}，已改为 ${binding}`);
+    setStatus(t("{label}，已改为 {binding}", { label: t(SHORTCUT_LABELS[action]), binding }));
     return true;
   }, [update]);
 
@@ -391,7 +414,7 @@ export function useBeatUpShade() {
     update({ width: clampMaskWidth(preset.width) });
     showRulerTemporarily();
     recordPresetUse(index);
-    setStatus(`已应用预设：${preset.width} px（${preset.name}）`);
+    setStatus(t("已应用预设：{width} px（{name}）", { width: preset.width, name: preset.name }));
   }, [update, showRulerTemporarily, recordPresetUse]);
 
   const runCompatCheck = useCallback(async () => {
@@ -401,8 +424,8 @@ export function useBeatUpShade() {
       const report = await invokeTauri<CompatReport>(commands.runCompatCheck);
       setCompat(report);
     } catch (error: unknown) {
-      console.error("兼容性检测失败：", error);
-      setStatus("兼容性检测未完成，请稍后重试");
+      console.error(t("兼容性检测失败："), error);
+      setStatus(t("兼容性检测未完成，请稍后重试"));
     } finally {
       setCompatRunning(false);
     }
@@ -414,10 +437,10 @@ export function useBeatUpShade() {
       const path = await invokeTauri<string | null>(commands.pickSettingsPath, { mode: "save" });
       if (!path) return;
       await invokeTauri(commands.exportSettings, { path });
-      setStatus("配置已导出");
+      setStatus(t("配置已导出"));
     } catch (error: unknown) {
-      console.error("导出配置失败：", error);
-      setStatus(`导出失败：${error instanceof Error ? error.message : String(error)}`);
+      console.error(t("导出配置失败："), error);
+      setStatus(t("导出失败：{msg}", { msg: describeError(error) }));
     }
   }, []);
 
@@ -433,11 +456,11 @@ export function useBeatUpShade() {
       syncSettingsState(next);
       save(next);
       broadcast(next);
-      setStatus("配置已导入，原设置已备份为 settings.backup.json");
+      setStatus(t("配置已导入，原设置已备份为 settings.backup.json"));
       void runCompatCheck();
     } catch (error: unknown) {
-      console.error("导入配置失败：", error);
-      setStatus(`导入失败：${error instanceof Error ? error.message : String(error)}`);
+      console.error(t("导入配置失败："), error);
+      setStatus(t("导入失败：{msg}", { msg: describeError(error) }));
     }
   }, [broadcast, runCompatCheck, save, syncSettingsState]);
 
@@ -465,7 +488,7 @@ export function useBeatUpShade() {
           const admin = await invokeTauri<boolean>(commands.isRunningAsAdmin);
           if (!cancelled) setRunningAsAdmin(admin);
         } catch (error) {
-          console.error("读取提权状态失败：", error);
+          console.error(t("读取提权状态失败："), error);
         }
       }
       if (cancelled) return;
@@ -489,7 +512,11 @@ export function useBeatUpShade() {
       unlisten.push(await listenTauri<string | null>(events.maskSelected, (payload) => {
         selectedMaskRef.current = payload;
         setSelectedMask(payload);
-        setStatus(payload ? `已选中${payload === "left" ? "左" : "右"}侧挡板，可用方向键微调` : "挡板未选中");
+        setStatus(
+        payload
+          ? t("已选中{side}侧挡板，可用方向键微调", { side: payload === "left" ? t("左") : t("右") })
+          : t("挡板未选中"),
+      );
       }));
       unlisten.push(await listenTauri<{ width: number; height: number }>(events.interactionAdjusted, (payload) => {
         pendingInteractionAdjusted.current = payload;
@@ -541,7 +568,7 @@ export function useBeatUpShade() {
         update({ width: payload.width });
         showRulerTemporarily();
         if (preset) recordPresetUse(payload.index);
-        setStatus(`已应用预设：${payload.width} px${preset ? `（${preset.name}）` : ""}`);
+        setStatus(t("已应用预设：{width} px", { width: payload.width }) + (preset ? `（${preset.name}）` : ""));
       }));
       unlisten.push(await listenTauri<number>(events.targetWindowPicked, async (payload) => {
         try {
@@ -550,7 +577,7 @@ export function useBeatUpShade() {
           syncOverlayVisible(true);
           await loadTargetWindows();
         } catch (error) {
-          setStatus(`设置游戏窗口失败：${error instanceof Error ? error.message : String(error)}`);
+          setStatus(t("设置游戏窗口失败：{msg}", { msg: describeError(error) }));
         }
       }));
       unlisten.push(await listenTauri<string>(events.trayAction, (payload) => {
@@ -615,7 +642,7 @@ export function useBeatUpShade() {
   const pickWindow = useCallback(() => {
     if (!isTauri) return;
     invokeTauri(commands.startWindowPicker).catch((error: unknown) => {
-      setStatus(`启动窗口点选失败：${error instanceof Error ? error.message : String(error)}`);
+      setStatus(t("启动窗口点选失败：{msg}", { msg: describeError(error) }));
     });
   }, []);
 
@@ -636,6 +663,7 @@ export function useBeatUpShade() {
     presetDialogOpen,
     actions: {
       update,
+    setLanguage,
       schedulePersist,
       setOverlayVisible,
       loadTargetWindows,

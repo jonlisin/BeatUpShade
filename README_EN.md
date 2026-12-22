@@ -34,6 +34,20 @@ The left column holds the console controls and game-window picker; the right col
 
 ## Changelog
 
+### v1.3.4 — Simplified, Traditional Chinese and English, plus a light theme (2026-12-22)
+
+**Added**
+
+- The interface language can be switched on the Settings page between Simplified Chinese, Traditional Chinese and English. The main window, the mini toolbar, the preset window and the tray menu all follow; the window reloads on switching and the tray menu is rebuilt.
+- Theme supports light, dark and follow the system across the main window, the mini toolbar and the width-preset window. Follow the system keeps watching the OS and repaints as soon as it changes.
+
+**Changed**
+
+- Tab labels, the status line and the About title are translated at render time; these used to be module-level constants frozen at the language the app started in.
+- Light theme is built from CSS variables on the document root plus a light skin for each self-contained surface, leaving the glass renderer untouched.
+- The shade preview and the shades themselves stay dark in light theme: they stand in for a game screen.
+- The Settings page stays within one screen in all three languages: the "settings stay on this machine" hint moved into the footer and the export hint is a single line.
+
 ### v1.3.3 — Frameless preset window and cheaper runtime (2026-12-22)
 
 **Added**
@@ -182,7 +196,7 @@ Full history is recorded in [CHANGELOG.md](CHANGELOG.md). The version moved from
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.3.3` is the current recommended download: grab `BeatUpShade_1.3.3_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.3.4` is the current recommended download: grab `BeatUpShade_1.3.4_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 

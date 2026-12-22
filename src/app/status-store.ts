@@ -8,6 +8,8 @@ import { useSyncExternalStore } from "react";
 
 type Listener = () => void;
 
+// Kept as the source string: the label is translated where it is rendered, so the
+// language picked in Settings shows through even though this module loads first.
 let current = "就绪";
 const listeners = new Set<Listener>();
 

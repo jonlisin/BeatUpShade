@@ -51,8 +51,8 @@ export function PlainPill({
   disabled?: boolean;
 }) {
   const skin = variant === "primary"
-    ? "border-[#8d7dff]/60 bg-[linear-gradient(180deg,#8b78ff,#6a55f5)] text-white shadow-[0_4px_16px_rgba(120,103,255,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110"
-    : "border-white/15 bg-white/[0.06] text-[#e2e6f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-white/[0.12]";
+    ? "border-[#8d7dff]/60 bg-[linear-gradient(180deg,#8b78ff,#6a55f5)] text-[color:var(--tx-hi)] shadow-[0_4px_16px_rgba(120,103,255,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110"
+    : "border-[color:var(--line-2)] bg-[color:var(--fill-1)] text-[#e2e6f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[color:var(--fill-1)]";
   return (
     <button
       type="button"

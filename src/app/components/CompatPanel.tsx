@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { GlassButton } from "@/components/liquid-glass";
 import { COMPAT_LEVEL_LABELS, type CompatLevel, type CompatReport } from "@/shared/compat";
+import { t } from "../../shared/i18n";
 
 const LEVEL_COLORS: Record<CompatLevel, string> = {
   ok: "#79d4a9",
@@ -30,7 +31,7 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[#a89dff]">兼容性</span>
+          <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("兼容性")}</span>
           {report && (
             <span
               className="rounded-full px-1.5 py-[1px] text-[9px] font-semibold"
@@ -43,22 +44,22 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
             <button
               type="button"
               onClick={() => setOpen((current) => !current)}
-              className="shrink-0 text-[9px] text-[#8b93ad] transition-colors hover:text-white"
+              className="shrink-0 text-[9px] text-[color:var(--tx-3)] transition-colors hover:text-[color:var(--tx-hi)]"
             >
-              {open ? "收起明细" : "明细"}
+              {open ? t("收起明细") : t("明细")}
             </button>
           )}
         </div>
         <GlassButton size="sm" className="h-6 px-2 text-[10px]" onClick={onRun} disabled={running}>
-          {running ? "检测中…" : "重新检测"}
+          {running ? t("检测中…") : t("重新检测")}
         </GlassButton>
       </div>
 
-      {!report && <p className="shell-hint">正在检测运行环境…</p>}
+      {!report && <p className="shell-hint">{t("正在检测运行环境…")}</p>}
 
       {report && issueCount > 0 && (
-        <p className="text-[10px] leading-tight text-[#b3bacd]">
-          {issueCount} 项待处理：{firstIssue}
+        <p className="text-[10px] leading-tight text-[color:var(--tx-2)]">
+          {t("{n} 项待处理：{issue}", { n: issueCount, issue: firstIssue })}
         </p>
       )}
 
@@ -73,9 +74,9 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
                 style={{ background: LEVEL_COLORS[item.level] }}
               />
               <div className="min-w-0">
-                <p className="text-[10px] leading-tight text-[#d5daea]">{item.title}</p>
+                <p className="text-[10px] leading-tight text-[color:var(--tx-1)]">{item.title}</p>
                 {item.level !== "ok" && (
-                  <p className="text-[9px] leading-snug text-[#8b93ad]">{item.detail}</p>
+                  <p className="text-[9px] leading-snug text-[color:var(--tx-3)]">{item.detail}</p>
                 )}
               </div>
             </div>

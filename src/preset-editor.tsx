@@ -6,6 +6,7 @@ import { installDesktopShell } from "@/shared/desktop-shell";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invokeTauri, commands, isTauri } from "@/shared/tauri";
 import "./app.css";
+import { t } from "./shared/i18n";
 
 // Preset editor: no text selection on its chrome, no native context menu.
 installDesktopShell();
@@ -25,7 +26,7 @@ function PresetEditorApp() {
     void store.load().then(() => {
       const presets = store.settings.presets;
       setTarget(presets.length < 30 ? "new" : "0");
-      setName(presets.length < 30 ? `预设${presets.length + 1}` : "");
+      setName(presets.length < 30 ? t("预设{seq}", { seq: presets.length + 1 }) : "");
       setWidthText(String(store.settings.width));
       setDraftWidth(store.settings.width);
       setReady(true);
@@ -35,7 +36,7 @@ function PresetEditorApp() {
   const syncNameFromTarget = (nextTarget: string) => {
     const presets = store.settings.presets;
     if (nextTarget === "new") {
-      setName(`预设${presets.length + 1}`);
+      setName(t("预设{seq}", { seq: presets.length + 1 }));
     } else {
       setName(presets[Number(nextTarget)]?.name ?? "");
     }
@@ -64,7 +65,7 @@ function PresetEditorApp() {
       try {
         await invokeTauri(commands.hidePresetEditor);
       } catch (error) {
-        console.error("隐藏预设编辑器失败：", error);
+        console.error(t("隐藏预设编辑器失败："), error);
       }
     }
   };
@@ -92,10 +93,10 @@ function PresetEditorApp() {
   if (!ready) return <div className="editor-root" />;
 
   const presets: WidthPreset[] = store.settings.presets;
-  const options = presets.length < 30 ? [<option key="new" value="new">新增预设</option>] : [];
+  const options = presets.length < 30 ? [<option key="new" value="new">{t("新增预设")}</option>] : [];
   presets.forEach((preset, index) => {
     options.push(
-      <option key={index} value={String(index)}>覆盖：{preset.name || "未命名"}（{preset.width} px）</option>,
+      <option key={index} value={String(index)}>{t("覆盖：{name}（{width} px）", { name: preset.name || t("未命名"), width: preset.width })}</option>,
     );
   });
 
@@ -104,15 +105,15 @@ function PresetEditorApp() {
       <div className="editor-card">
         <div className="editor-head" onPointerDown={startDrag}>
           <div className="min-w-0">
-            <h1 className="text-[17px] font-semibold">添加或覆盖宽度预设</h1>
-            <p className="mt-1 text-[13px] opacity-70">保存常用挡板宽度，便于在控制台或悬浮条中调用。</p>
+            <h1 className="text-[17px] font-semibold">{t("添加或覆盖宽度预设")}</h1>
+            <p className="mt-1 text-[13px] opacity-70">{t("保存常用挡板宽度，便于在控制台或悬浮条中调用。")}</p>
           </div>
           <button
             type="button"
-            aria-label="关闭"
-            title="关闭（Esc）"
+            aria-label={t("关闭")}
+            title={t("关闭（Esc）")}
             onClick={() => void closeWindow()}
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-[11px] leading-none text-[#a9b1c9] transition-colors hover:border-white/25 hover:bg-white/12 hover:text-white"
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[color:var(--line-1)] bg-[color:var(--fill-1)] text-[11px] leading-none text-[color:var(--tx-3)] transition-colors hover:border-[color:var(--line-3)] hover:bg-[color:var(--fill-3)] hover:text-[color:var(--tx-hi)]"
           >
             ✕
           </button>
@@ -120,29 +121,29 @@ function PresetEditorApp() {
 
         <div className="flex flex-col gap-4 py-2">
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-neutral-300">操作</span>
+            <span className="text-sm text-[color:var(--tx-2)]">{t("操作")}</span>
             <select
               value={target}
               onChange={(e) => { setTarget(e.target.value); syncNameFromTarget(e.target.value); }}
-              className="h-11 rounded-full bg-white/10 px-4 text-sm text-neutral-100 outline-none"
+              className="h-11 rounded-full bg-[color:var(--fill-2)] px-4 text-sm text-[color:var(--tx-1)] outline-none"
             >
               {options}
             </select>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-neutral-300">名称</span>
+            <span className="text-sm text-[color:var(--tx-2)]">{t("名称")}</span>
             <input
-              aria-label="预设名称"
+              aria-label={t("预设名称")}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={24}
-              placeholder="预设名称"
-              className="h-11 rounded-full bg-white/10 px-4 text-sm text-neutral-100 outline-none placeholder:text-neutral-500 focus:bg-white/[0.14]"
+              placeholder={t("预设名称")}
+              className="h-11 rounded-full bg-[color:var(--fill-2)] px-4 text-sm text-[color:var(--tx-1)] outline-none placeholder:text-[color:var(--tx-3)] focus:bg-[color:var(--fill-3)]"
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-neutral-300">宽度（px）</span>
+            <span className="text-sm text-[color:var(--tx-2)]">{t("宽度（px）")}</span>
             <input
               type="number"
               min={20}
@@ -155,7 +156,7 @@ function PresetEditorApp() {
                 if (Number.isFinite(parsed)) setDraftWidth(parsed);
               }}
               onBlur={() => setWidthText(String(draftWidth))}
-              className="h-11 rounded-full bg-white/10 px-4 text-sm text-neutral-100 outline-none"
+              className="h-11 rounded-full bg-[color:var(--fill-2)] px-4 text-sm text-[color:var(--tx-1)] outline-none"
             />
           </label>
         </div>
@@ -164,16 +165,16 @@ function PresetEditorApp() {
           <button
             type="button"
             onClick={() => void closeWindow()}
-            className="h-10 flex-1 rounded-full border border-white/15 bg-white/[0.06] text-[13px] font-semibold text-[#c9c2ff] transition-colors hover:border-white/30 hover:bg-white/12 hover:text-white"
+            className="h-10 flex-1 rounded-full border border-[color:var(--line-2)] bg-[color:var(--fill-1)] text-[13px] font-semibold text-[color:var(--accent)] transition-colors hover:border-[color:var(--line-3)] hover:bg-[color:var(--fill-3)] hover:text-[color:var(--tx-hi)]"
           >
-            取消
+            {t("取消")}
           </button>
           <button
             type="button"
             onClick={handleSubmit}
             className="h-10 flex-1 rounded-full bg-[#7867ff] text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(120,103,255,0.4)] transition-[filter] hover:brightness-110"
           >
-            保存
+            {t("保存")}
           </button>
         </div>
       </div>

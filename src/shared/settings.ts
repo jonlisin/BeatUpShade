@@ -1,5 +1,7 @@
 // Shared settings types, normalization and preset helpers for BeatUpShade.
 
+import type { Locale } from "./i18n";
+
 export type MiniToolbarPosition = {
   x: number;
   y: number;
@@ -15,6 +17,9 @@ export type WidthPreset = {
 export type PresetSortMode = "usage" | "manual" | "width-ascending" | "width-descending";
 
 export type ShortcutAction = "toggleOverlay" | "minimizeWidth" | "addPreset" | "toggleLock";
+
+/** Light, dark, or follow the operating system. */
+export type ThemeMode = "system" | "light" | "dark";
 
 /** What the main window's close button does. */
 export type CloseBehavior = "quit" | "tray";
@@ -45,6 +50,10 @@ export type Settings = {
   miniToolbarAutoShowOnLaunch: boolean;
   /** Show the mini toolbar when the main window is minimized. */
   miniToolbarAutoShowOnMinimize: boolean;
+  /** Interface language: Simplified Chinese, Traditional Chinese or English. */
+  language: Locale;
+  /** Light, dark or follow the system; applies to the main window and the mini toolbar. */
+  theme: ThemeMode;
 };
 
 export type TargetWindow = {
@@ -86,6 +95,8 @@ export const defaults: Settings = {
   closeBehavior: "quit",
   miniToolbarAutoShowOnLaunch: false,
   miniToolbarAutoShowOnMinimize: false,
+  language: "zh-CN",
+  theme: "system",
 };
 
 /** Actions with a rebindable accelerator, in display order. */
@@ -221,6 +232,8 @@ export function normalizeSettings(value: unknown): Settings {
     miniToolbarAutoShowOnMinimize: typeof parsed.miniToolbarAutoShowOnMinimize === "boolean"
       ? parsed.miniToolbarAutoShowOnMinimize
       : defaults.miniToolbarAutoShowOnMinimize,
+    language: parsed.language === "zh-TW" || parsed.language === "en" ? parsed.language : defaults.language,
+    theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : defaults.theme,
   };
 }
 
@@ -252,6 +265,26 @@ export function applySettingsToRoot(settings: Settings): void {
   root.classList.toggle("mask-solid-color", settings.solidColor);
   root.classList.toggle("shade-locked", settings.locked);
   root.classList.toggle("mask-ruler-enabled", settings.showRuler);
+  applyTheme(settings.theme);
+}
+
+/** The theme actually painted right now: "system" resolves through the OS. */
+export function resolveTheme(mode: ThemeMode): "light" | "dark" {
+  if (mode === "light" || mode === "dark") return mode;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "dark";
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
+/** Paints the theme onto the document root; the glass kit picks it up from there. */
+export function applyTheme(mode: ThemeMode): void {
+  if (typeof document === "undefined") return;
+  const resolved = resolveTheme(mode);
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+  // The glass kit reads data-theme first, then falls back to a Tailwind-style
+  // .dark on <html>, so both are kept in sync: index.html ships with .dark.
+  root.classList.toggle("dark", resolved === "dark");
+  root.style.colorScheme = resolved;
 }
 
 /** Pure sort: non-locked presets reordered by mode; locked ones keep their slots. */

@@ -4,6 +4,20 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.4] - 2026-12-22
+
+### Added
+
+- Three interface languages — Simplified Chinese, Traditional Chinese and English — picked on the Settings page. Every window follows it, and so does the tray menu: switching the language rebuilds the menu labels with the same set of entries.
+- A theme setting — light, dark or follow the system — applied to the main window, the mini toolbar and the width-preset window. "Follow the system" keeps listening to the OS and repaints the moment it changes.
+
+### Changed
+
+- Tab labels, the status line and the About title are translated when they render instead of when their module loads, so a language picked in Settings shows through everywhere rather than staying frozen at whatever the app started in.
+- Light theme is drawn from CSS variables on the document root plus a light skin for each self-contained surface (the mini toolbar and the preset window carry their own glass), so the glass renderer itself is untouched.
+- The shade preview and the shades stay dark in light theme: they stand in for a game screen.
+- The Settings page was tightened to keep every card on one screen in all three languages — the "settings stay on this machine" hint moved into the footer, and the export hint is a single line.
+
 ## [1.3.3] - 2026-12-22
 
 ### Added

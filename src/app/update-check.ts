@@ -1,4 +1,5 @@
 // Update checking for BeatUpShade.
+import { t } from "../shared/i18n";
 //
 // Two tiers, because the two answers need different things:
 //   1. inside Tauri, the updater plugin asks the release feed for `latest.json`. When it finds a
@@ -78,9 +79,15 @@ function formatBytes(bytes: number): string {
 export function describeProgress(progress: InstallProgress): string {
   const percent = progress.ratio === null ? null : Math.round(progress.ratio * 100);
   if (progress.total === null) {
-    return percent === null ? `正在下载 ${formatBytes(progress.downloaded)}` : `正在下载 ${percent}%`;
+    return percent === null
+    ? t("正在下载 {bytes}", { bytes: formatBytes(progress.downloaded) })
+    : t("正在下载 {percent}%", { percent });
   }
-  return `正在下载 ${percent ?? 0}%（${formatBytes(progress.downloaded)} / ${formatBytes(progress.total)}）`;
+  return t("正在下载 {percent}%（{bytes} / {total}）", {
+      percent: percent ?? 0,
+      bytes: formatBytes(progress.downloaded),
+      total: formatBytes(progress.total),
+    });
 }
 
 /** Tier 1: the updater plugin, which can also install. Resolves null when it is unusable. */
@@ -120,16 +127,16 @@ async function checkViaApi(current: string): Promise<UpdateCheck> {
       cache: "no-store",
       signal: controller.signal,
     });
-    if (response.status === 404) return { kind: "error", message: "仓库尚未发布正式版本" };
-    if (!response.ok) return { kind: "error", message: `更新服务返回异常（${response.status}）` };
+    if (response.status === 404) return { kind: "error", message: t("仓库尚未发布正式版本") };
+    if (!response.ok) return { kind: "error", message: t("更新服务返回异常（{status}）", { status: response.status }) };
     const payload = (await response.json()) as { tag_name?: string; html_url?: string };
     const latest = (payload.tag_name ?? "").trim().replace(/^v/i, "");
-    if (!latest) return { kind: "error", message: "更新信息格式异常" };
+    if (!latest) return { kind: "error", message: t("更新信息格式异常") };
     return compareVersions(latest, current) > 0
       ? { kind: "update", current, latest, url: payload.html_url || RELEASE_PAGE, canInstall: false }
       : { kind: "latest", current, latest };
   } catch {
-    return { kind: "error", message: "无法连接更新服务，请检查网络后重试" };
+    return { kind: "error", message: t("无法连接更新服务，请检查网络后重试") };
   } finally {
     clearTimeout(timer);
   }
@@ -144,7 +151,7 @@ export async function checkForUpdates(current: string): Promise<UpdateCheck> {
 
 /** Downloads, installs and relaunches. Only valid after an update with `canInstall`. */
 export async function installPendingUpdate(onProgress: (progress: InstallProgress) => void): Promise<void> {
-  if (!pending) throw new Error("没有可安装的更新");
+  if (!pending) throw new Error(t("没有可安装的更新"));
   let total: number | null = null;
   let downloaded = 0;
   await pending.downloadAndInstall((event) => {

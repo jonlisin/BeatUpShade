@@ -10,6 +10,7 @@ import {
   STORAGE_KEY,
 } from "./settings";
 import { isTauri, invokeTauri, commands, emitTauri, events } from "./tauri";
+import { setLocale, t } from "./i18n";
 
 export type SettingsStore = {
   settings: Settings;
@@ -21,20 +22,22 @@ export type SettingsStore = {
 
 export function createSettingsStore(): SettingsStore {
   const settings = readSettings();
+  setLocale(settings.language);
 
   function applyRoot(): void {
     applySettingsToRoot(settings);
   }
 
   function save(): void {
+    setLocale(settings.language);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     } catch (error) {
-      console.error("设置保存失败：", error);
+      console.error(t("设置保存失败："), error);
     }
     if (isTauri) {
       invokeTauri(commands.saveSettings, { settings }).catch((error: unknown) => {
-        console.error("保存配置文件失败：", error);
+        console.error(t("保存配置文件失败："), error);
       });
     }
     applyRoot();
@@ -43,7 +46,7 @@ export function createSettingsStore(): SettingsStore {
   function broadcast(): void {
     if (!isTauri) return;
     emitTauri(events.settings, settings).catch((error: unknown) => {
-      console.error("同步设置失败：", error);
+      console.error(t("同步设置失败："), error);
     });
   }
 
@@ -63,7 +66,7 @@ export function createSettingsStore(): SettingsStore {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
         }
       } catch (error) {
-        console.error("读取配置文件失败：", error);
+        console.error(t("读取配置文件失败："), error);
       }
     }
     save();
