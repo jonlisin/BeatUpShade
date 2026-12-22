@@ -76,76 +76,7 @@ jobs:
           prerelease: ${{ contains(env.RELEASE_TAG, '-') }}
           uploadUpdaterJson: true
           args: --bundles nsis
-          releaseBody: |
-            ## BeatUpShade 激舞挡板 ${{ env.RELEASE_TAG }}
-
-            跟随游戏窗口、在左右两侧显示对称挡板，压缩键位可视范围，减少余光干扰。基于 Tauri 2 + Rust + TypeScript。
-
-            > **建议以管理员身份运行**：以管理员身份运行可解决游戏中与挡板交互的问题，挡板与游戏窗口无缝衔接，无需再点击桌面。可从主窗口右上角「以管理员身份重新启动」按钮一键提权重启，或右键程序选择「以管理员身份运行」。
-
-            ### 下载
-
-            Windows 10 / 11 64 位安装程序（NSIS），见本页 Assets。
-
-            安装包未做代码签名，首次运行可能触发 Windows SmartScreen 提示。请核对文件名与下方 SHA256 后再决定是否继续。
-
-            ### 更新内容（自 v1.3.6 以来）
-
-            **v1.3.7**
-
-            - **修复隐藏挡板后 F12 失效**：F12 原先由跟随挡板的轮询线程读取，而该线程在「没有挡板在跟随」时会挂起等待，于是隐藏挡板之后、或尚未选择游戏窗口时按 F12 毫无反应（此时托盘菜单与控制台按钮却仍然可用）。现在 F12 交由既有的底层键盘钩子处理，由独立线程开关悬浮条，不再依赖挡板状态。
-            - **修复 F12 抢焦点**：显示悬浮条时无条件抢占焦点，比赛中会把焦点从游戏夺走，独占全屏下还可能让游戏最小化。快捷键与两条自动显示路径改为显示但不抢焦点，仅从界面或托盘点开时才获取焦点。
-            - **修复悬浮条可能显示到屏幕外**：保存的位置是物理坐标，拔掉副屏或改小分辨率后会落在所有工作区之外。现在若可见面积不足三分之一，就忽略旧坐标，改为在主显示器底部居中显示。
-            - **拖动悬浮条不再反复写配置文件**：悬浮条前端已做防抖持久化，去掉重复的写入方后，拖动时不再逐次重写 settings.json，也不会与界面自身的保存互相覆盖。
-
-            > 升级：普通权限运行的 BeatUpShade 实例会由安装程序自动关闭；若旧实例是以管理员身份运行，安装程序会提示手动关闭，请在任务管理器确认无残留进程后重试。需要以管理员权限运行才能在游戏中直接操作挡板。
-
-            ### 系统要求
-
-            - Windows 10 / 11，64 位
-            - Microsoft Edge WebView2 Runtime（多数受支持的 Windows 已预装）
-            - 仅支持 Windows：窗口枚举、窗口跟随与挡板交互依赖 Win32 API
-
-            ### 功能一览
-
-            - 自动优先匹配 `audition.exe` / `BeatWorld.exe`，也可从窗口列表选择或直接点选窗口
-            - 挡板随目标窗口移动，支持显示、隐藏、锁定与交互调整
-            - 管理员权限按需提权：右上角一键以管理员身份重启，游戏中与挡板无缝交互、无需切回桌面
-            - 对称挡板宽度、高度、垂直位置可调；支持宽度快速预设与预设排序
-            - 迷你悬浮条，不占主窗口也能改宽度
-            - 界面语言：简体中文 / 繁體中文 / English，可跟随系统
-            - 主题：亮色 / 暗色 / 跟随系统
-            - 外观自定义：颜色、不透明度、纯色显示、背景图片（单张 ≤ 1.5 MB）
-            - 宽度刻度尺：选中挡板或应用预设后短暂显示
-            - 内置自动更新：「关于」页一键更新，装好后无需再手动下载
-            - 设置仅保存在本机
-
-            ### 快捷键
-
-            | 快捷键 | 操作 |
-            | --- | --- |
-            | `F3` | 显示 / 隐藏挡板 |
-            | `Esc` | 将挡板宽度缩至 20 px |
-            | `F12` | 显示 / 隐藏迷你悬浮条 |
-            | `Ctrl + N` | 添加或覆盖宽度预设 |
-            | `←` / `→` | 选中挡板后微调宽度 |
-            | `↑` / `↓` | 选中挡板后微调高度 |
-            | `-` | 主窗口激活时锁定 / 解锁 |
-
-            方向键在选中挡板后全局生效，无需主窗口处于前台。
-
-            ### 已知限制
-
-            - 安装包未签名，可能触发 SmartScreen
-            - 1.1.0 及更早版本不含自动更新，升级需手动下载；此后版本可在主窗口「关于」页一键更新
-            - 仅支持 Windows，暂无跨平台计划
-
-            设置文件位置：`%LOCALAPPDATA%\com.jonlisin.beatupshade\BeatUpShade\settings.json`
-
-            ### 反馈
-
-            问题请开 Issue，附上 Windows 版本、目标程序与复现步骤。
-
+          releaseBody: "Draft: the real notes come from release/notes.md before the release is published."
       # tauri-action writes latest.json while the release is still a draft, so it points every
       # platform at the asset API endpoint (api.github.com/.../assets/<id>). That endpoint answers
       # unauthenticated GETs with JSON metadata instead of the installer, which would break the
@@ -172,6 +103,22 @@ jobs:
           '
           gh release delete-asset "$TAG" latest.json --yes
           gh release upload "$TAG" updater/latest.json --clobber
+
+      # The release copy lives in release/notes.md so it can be edited as an ordinary
+      # file, in the same change as the code. `{{TAG}}` is filled in here.
+      - name: Fill in the release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ env.RELEASE_TAG }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const text = fs.readFileSync("release/notes.md", "utf8");
+            fs.writeFileSync("release-notes.md", text.replaceAll("{{TAG}}", process.env.TAG));
+          '
+          gh release edit "$TAG" --notes-file release-notes.md
 
       - name: Append SHA256 to draft notes
         shell: bash
