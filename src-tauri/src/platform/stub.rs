@@ -18,3 +18,8 @@ pub fn track_window(_app: AppHandle, _state: Arc<AppState>) {}
 pub fn window_bounds(_handle: isize) -> Option<(i32, i32, i32, i32)> {
     None
 }
+
+/// The stub has no keyboard hook, so no press was ever taken over.
+pub fn f12_handled_recently(_window: u64) -> bool {
+    false
+}

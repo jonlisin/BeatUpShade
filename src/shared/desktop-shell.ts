@@ -5,6 +5,7 @@
 // selectable, but they get no browser menu either.
 
 import { installGlassRepaint } from "./glass-repaint";
+import { commands, invokeTauri, isOverlayWindow, isTauri } from "./tauri";
 
 /** Inputs, selects and editable regions stay ordinary editable controls. */
 const EDITABLE_SELECTOR =
@@ -90,5 +91,21 @@ export function installDesktopShell(): void {
       if (event.ctrlKey) event.preventDefault();
     },
     { capture: true, passive: false },
+  );
+
+  // F12 toggles the mini toolbar from whichever of the app's windows has the
+  // keyboard. The Rust layer forwards the same key when another program (the game)
+  // is in front; a press both of them see is settled there, so it still toggles
+  // exactly once.
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "F12" || event.repeat) return;
+      if (!isTauri || isOverlayWindow) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void invokeTauri(commands.toggleMiniToolbarFromKey).catch(() => {});
+    },
+    { capture: true },
   );
 }

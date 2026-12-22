@@ -42,6 +42,7 @@ export const commands = {
   setSelectedMask: "set_selected_mask",
   startWindowPicker: "start_window_picker",
   toggleMiniToolbar: "toggle_mini_toolbar",
+  toggleMiniToolbarFromKey: "toggle_mini_toolbar_from_key",
   openPresetEditor: "open_preset_editor",
   hidePresetEditor: "hide_preset_editor",
   loadSettings: "load_settings",

@@ -199,6 +199,7 @@ pub fn run() {
             commands::set_selected_mask,
             commands::start_window_picker,
             commands::toggle_mini_toolbar,
+            commands::toggle_mini_toolbar_from_key,
             commands::open_preset_editor,
             commands::hide_preset_editor,
             commands::load_settings,

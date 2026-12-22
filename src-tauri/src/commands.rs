@@ -210,6 +210,19 @@ pub fn toggle_mini_toolbar(app: tauri::AppHandle) -> Result<(), String> {
     toggle_mini_toolbar_impl(&app, true)
 }
 
+/// F12 pressed while one of the app's own windows holds the keyboard. The keyboard
+/// hook only reaches keys aimed at other programs reliably when the app is idle, so
+/// this path exists for the focused case: if the hook already forwarded this press
+/// the request is dropped, otherwise the toolbar is toggled here, on the main
+/// thread, without taking focus away from the window.
+#[tauri::command]
+pub fn toggle_mini_toolbar_from_key(app: tauri::AppHandle) -> Result<(), String> {
+    if platform::f12_handled_recently(400) {
+        return Ok(());
+    }
+    toggle_mini_toolbar_impl(&app, false)
+}
+
 #[tauri::command]
 pub fn open_preset_editor(app: tauri::AppHandle) -> Result<(), String> {
     let editor = app

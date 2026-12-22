@@ -25,16 +25,33 @@ static F12_SENDER: std::sync::OnceLock<std::sync::mpsc::Sender<()>> = std::sync:
 /// repeats the key-down message; the gate keeps that from flickering the bar.
 static F12_GATE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-fn f12_accepted() -> bool {
-    use std::sync::atomic::Ordering;
-    let now = std::time::SystemTime::now()
+/// Time of the last F12 press the hook itself took over. The windows also report
+/// F12 from their own key handler, which is the path that works while one of them
+/// holds the keyboard; this stamp lets that request stand down when the hook has
+/// already dealt with the same press.
+static F12_HANDLED_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| elapsed.as_millis() as u64)
-        .unwrap_or(0);
+        .unwrap_or(0)
+}
+
+/// Whether the keyboard hook forwarded an F12 press less than `window` ms ago.
+pub fn f12_handled_recently(window: u64) -> bool {
+    use std::sync::atomic::Ordering;
+    now_ms().saturating_sub(F12_HANDLED_AT.load(Ordering::Relaxed)) < window
+}
+
+fn f12_accepted() -> bool {
+    use std::sync::atomic::Ordering;
+    let now = now_ms();
     if now.saturating_sub(F12_GATE.load(Ordering::Relaxed)) < 250 {
         return false;
     }
     F12_GATE.store(now, Ordering::Relaxed);
+    F12_HANDLED_AT.store(now, Ordering::Relaxed);
     true
 }
 
@@ -351,15 +368,27 @@ pub fn track_window(app: AppHandle, target: std::sync::Arc<crate::state::AppStat
     // F12 -> mini toolbar, on its own thread: pressing it must not depend on the
     // overlay being visible, and the toggle must not run inside the keyboard
     // hook callback (a low-level hook that dawdles gets unhooked by Windows).
+    //
+    // The toggle itself is handed to the main thread. Showing or hiding a window
+    // from a worker thread makes Tauri round-trip to the event loop and wait for
+    // it; while one of the app's own windows has the keyboard that loop is busy
+    // servicing the webview, the wait times out and the press does nothing. That
+    // is why F12 used to look dead whenever the console window was in front.
     {
         let (sender, receiver) = std::sync::mpsc::channel::<()>();
         let _ = F12_SENDER.set(sender);
         let app = app.clone();
         thread::spawn(move || {
             for _ in receiver {
-                // No focus: the point of the toolbar is to keep the game focused.
-                if let Err(error) = toggle_mini_toolbar(&app, false) {
-                    eprintln!("Failed to toggle mini toolbar: {error}");
+                let app = app.clone();
+                let dispatched = app.clone().run_on_main_thread(move || {
+                    // No focus: the point of the toolbar is to keep the game focused.
+                    if let Err(error) = toggle_mini_toolbar(&app, false) {
+                        eprintln!("Failed to toggle mini toolbar: {error}");
+                    }
+                });
+                if let Err(error) = dispatched {
+                    eprintln!("Failed to queue the mini toolbar toggle: {error}");
                 }
             }
         });

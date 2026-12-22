@@ -4,6 +4,13 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.8] - 2026-12-22
+
+### Fixed
+
+- **F12 did nothing while the main window had the keyboard.** The toggle ran straight from the hook's worker thread, and every window operation from there round-trips to the event loop and waits for it. With one of the app's own windows in front that loop is busy servicing the webview, so the wait expired and the press was lost; with the game in front it was idle and the press worked. The toggle is now handed to the main thread, without taking focus.
+- **F12 is also read by the windows themselves.** Every app window now reports F12 from its own key handler, and the two paths are settled in Rust so a press the hook already forwarded is not toggled a second time.
+
 ## [1.3.7] - 2026-12-22
 
 ### Fixed
