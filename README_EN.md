@@ -16,7 +16,7 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 - Interface language: Simplified Chinese, Traditional Chinese or English, following the system language by default. Language and theme both live at the top right of the header; the window, the mini toolbar, the preset window and the tray menu switch together.
 - Theme: light, dark or follow the system, cycled from a single header icon (sun, moon, A for follow-the-system). In light theme the violet primaries use white ink and the slider handle keeps a visible rim; the shade preview and the shades themselves stay dark, because they stand in for a game screen.
 - A tray icon stays resident: its right-click menu shows or hides the shades, toggles the mini toolbar, locks the position, switches width presets, exports/imports config, and quits; left-clicking the icon brings the main window back.
-- Shortcuts are rebindable: click a keycap on the Shortcuts page and press the new combination. Show/hide shades, shrink to minimum, and add preset are registered system-wide.
+- Shortcuts are rebindable: click a keycap on the Shortcuts page and press the new combination. Show/hide shades, shrink to minimum, add preset and show/hide the mini toolbar all work system-wide, in game included.
 - A built-in compatibility self-check reports whether the app runs elevated, whether the target window is exclusive fullscreen (where an overlay cannot draw above the game), and whether display scaling matches the shade dimensions. It runs once on launch and can be re-run at any time.
 - A three-step first-run guide explains what the tool does, why it needs administrator rights, and how to pick the target window; reopen it any time from Guide in the header.
 - Settings export to JSON and import on another machine, carrying presets, appearance, and shortcuts. An import backs up the current settings to `settings.backup.json` first.
@@ -54,7 +54,7 @@ Each release's notes live on the [GitHub Releases](https://github.com/jonlisin/B
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.3.5` is the current recommended download: grab `BeatUpShade_1.3.5_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.3.9` is the current recommended download: grab `BeatUpShade_1.3.9_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 
@@ -63,12 +63,12 @@ Each release's notes live on the [GitHub Releases](https://github.com/jonlisin/B
 | `F3` | Show or hide the shades | Yes, system-wide |
 | `Esc` | Set shade width to the minimum, 20 px | Yes, system-wide |
 | `Ctrl + N` | Add or replace a width preset | Yes, system-wide |
+| `F12` | Show or hide the mini floating toolbar | Yes, system-wide |
 | `-` | Lock or unlock while the main window is active | Yes, window-scoped |
 | `←` / `→` | Adjust width after selecting a shade | No |
 | `↑` / `↓` | Adjust height after selecting a shade | No |
-| `F12` | Show or hide the mini floating toolbar | No |
 
-Click a keycap on the Shortcuts page and press the new combination to rebind; press `Esc` to cancel recording. The arrow keys are owned by the shade tweak and `F12` is polled separately, so both stay fixed. Combinations that collide with another action are rejected, a registration lost to another program is reported in the status bar and retried in the background.
+Click a keycap on the Shortcuts page and press the new combination to rebind; press `Esc` to cancel recording. The arrow keys are owned by the shade tweak, so they stay fixed. `F3` and `Ctrl + N` are registered as system hotkeys, while `Esc` and `F12` are read from a low-level keyboard hook: Windows keeps `F12` for debuggers, and an OS-level `Esc` would never reach the game. Both stay available while the game window is in front. Combinations that collide with another action are rejected, a registration lost to another program is reported in the status bar and retried in the background.
 
 Turning “Enable shortcuts” off releases the keys back to Windows. Arrow-key adjustments require a selected, unlocked shade and are captured globally, so the main window does not need to be focused. The selection clears after 5 seconds of inactivity.
 
