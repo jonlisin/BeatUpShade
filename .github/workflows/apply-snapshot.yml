@@ -1,0 +1,53 @@
+name: Apply snapshot
+
+# Temporary helper: unpacks a tarball of the prepared tree over the checkout,
+# commits it, then dispatches the Windows release build. Removed afterwards.
+on:
+  push:
+    paths:
+      - ".snapshot/request.json"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Extract the snapshot over the tree
+        run: |
+          set -euo pipefail
+          URL=$(node -e "process.stdout.write(require('./.snapshot/request.json').url)")
+          echo "snapshot: $URL"
+          curl -fsSL "$URL" -o /tmp/snapshot.tar.gz
+          tar -xzf /tmp/snapshot.tar.gz -C .
+          rm -rf node_modules
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':(exclude).snapshot' ':(exclude).github/workflows/apply-snapshot.yml'
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "feat(ui): 页头主题与语言、液态玻璃控件、引导跟随主题、兼容性自检多语言 (v1.3.6)"
+            git push origin HEAD:main
+          fi
+          git --no-pager log --oneline -3
+
+      - name: Dispatch the Windows release build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 8
+          gh workflow run release-Windows.yml --ref main -f tag=v1.3.6 -f ref=main
+          sleep 5
+          gh run list --workflow=release-Windows.yml --limit 3
