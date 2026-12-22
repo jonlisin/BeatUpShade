@@ -4,24 +4,22 @@
 
 Notable changes to BeatUpShade are recorded here.
 
-## [1.3.5] - 2026-12-22
+## [1.3.6] - 2026-12-22
 
 ### Added
 
-- The interface language can follow the system, alongside Simplified Chinese, Traditional Chinese and English. The resolved language is written back with the settings, so the tray menu matches the window even when the stored choice is "follow the system".
-- Why an in-app update fell back to a download is remembered: the About page's update button carries the reason in its tooltip instead of silently opening a page.
-
-### Fixed
-
-- The four rebindable shortcut rows were printed in Chinese in English and Traditional Chinese: they now go through the translator like every other label.
-- A version found through the public GitHub API was cached as final, so the About button offered "download" forever and never asked the in-app updater again. The check now retries the updater plugin twice, never caches a version it cannot install, and re-checks before handing over an installer; the fallback opens the installer itself rather than a release page.
-- English and Traditional Chinese no longer overflow the fixed 552 × 552 window: the Appearance sub-tabs, the four common-action buttons, the shortcut rows, the About page and the preset drop-down were tightened or reworded so every page fits without a scrollbar in all four language modes.
-- Traditional Chinese terms were normalised (控制台、權限、設定、偵測、全域、設定檔、範例), and the preset drop-down no longer shows an untranslated preset name such as "默认".
+- Theme and language controls moved out of Settings and into the header: one icon cycles follow-the-system, light and dark, and the two-letter chip opens 简 / 繁 / EN. Both apply immediately, and the header stays on one line with all three languages.
 
 ### Changed
 
-- In light theme the violet primaries (Show shades, the selected pill, the update button) were black-on-purple; they now carry white text on a deeper violet (`#5B45E0`, 6.3:1 instead of 4.0:1). Dark theme keeps its lighter violet.
-- The slider thumb is a white pill; on a white card it had no edge. In light theme the outer band of the pill is now shaded, so the handle reads as a handle and not as a gap in the track.
-- The app mark next to the title, and the one on the About page, is a glass tile now: violet to azure, lit from the top-left, a bright rim, a soft cast shadow and a sweep of sheen — pure CSS, no canvas.
+- Every clickable control now shares one liquid-glass skin: the header pills, the language menu and its options, preset chips, the compatibility details toggle, shortcut recorder rows, the guide and preset dialogs, the preset editor buttons, the colour swatch frame and the preset summary. The skin is pure CSS, so the canvas budget from 1.3.3 is untouched.
+- The elevation button uses the Fluent shield glyph instead of a star.
+
+### Fixed
+
+- The onboarding guide was hard-wired to the dark palette: it now follows the theme, with a light veil, a light panel and readable buttons.
+- Switching language in light theme flashed the dark shell first. The window no longer reloads on a language change, and each entry paints the stored theme before the first frame.
+- The compatibility self-check was half untranslated: all twelve check titles and explanations were fixed Chinese strings from Rust, and the level badge bypassed the translator. The backend now reports a stable key plus the numbers to fill in, and every sentence is translated for Traditional Chinese and English.
+- The compatibility header could wrap or overflow once the level badge appeared; the details toggle moved onto the summary row. The badge and the "Compatibility" label now sit on one baseline, and the level colours are darkened in light theme so the amber badge is legible on a white card.
 
 Older entries live on the [GitHub Releases](https://github.com/jonlisin/BeatUpShade/releases) page: each release there lists what changed since the previous stable version.

@@ -274,14 +274,13 @@ export function useBeatUpShade() {
   }, [syncSettingsState, save, broadcast]);
 
   // Language set to "follow the system": when Windows reports a new UI language the
-  // window reloads, exactly as it does after picking a language by hand.
+  // shell re-renders in place, the same way an explicit pick does.
   useEffect(() => {
     if (settings.language !== "system") return;
     const onLanguageChange = () => {
       const next = detectSystemLanguage();
       if (next === getLocale()) return;
       setLocale(next);
-      window.location.reload();
     };
     window.addEventListener("languagechange", onLanguageChange);
     return () => window.removeEventListener("languagechange", onLanguageChange);
@@ -292,10 +291,10 @@ export function useBeatUpShade() {
     syncSettingsState(merged);
     save(merged);
     broadcast(merged);
+    // No reload: every label already reads t() while rendering and the i18n store
+    // notifies subscribers, so the window swaps words in place. Reloading here used
+    // to repaint the dark shell for a frame before the light theme came back.
     setLocale(resolveLanguage(language));
-    // Every label is baked into the rendered tree, so the window reloads instead
-    // of re-rendering the whole shell just to swap words.
-    window.location.reload();
   }, [syncSettingsState, save, broadcast]);
 
   const updatePresetName = useCallback((index: number, name: string) => {

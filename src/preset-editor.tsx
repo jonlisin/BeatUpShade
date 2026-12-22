@@ -113,7 +113,7 @@ function PresetEditorApp() {
             aria-label={t("关闭")}
             title={t("关闭（Esc）")}
             onClick={() => void closeWindow()}
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[color:var(--line-1)] bg-[color:var(--fill-1)] text-[11px] leading-none text-[color:var(--tx-3)] transition-colors hover:border-[color:var(--line-3)] hover:bg-[color:var(--fill-3)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] leading-none text-[color:var(--tx-3)] hover:text-[color:var(--tx-hi)]"
           >
             ✕
           </button>
@@ -165,14 +165,14 @@ function PresetEditorApp() {
           <button
             type="button"
             onClick={() => void closeWindow()}
-            className="h-10 flex-1 rounded-full border border-[color:var(--line-2)] bg-[color:var(--fill-1)] text-[13px] font-semibold text-[color:var(--accent)] transition-colors hover:border-[color:var(--line-3)] hover:bg-[color:var(--fill-3)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass h-10 flex-1 rounded-full text-[13px] font-semibold text-[color:var(--accent)] hover:text-[color:var(--tx-hi)]"
           >
             {t("取消")}
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            className="h-10 flex-1 rounded-full bg-[#7867ff] text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(120,103,255,0.4)] transition-[filter] hover:brightness-110"
+            className="hit-sheen h-10 flex-1 rounded-full bg-[#7867ff] text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(120,103,255,0.4)] hover:brightness-110"
           >
             {t("保存")}
           </button>

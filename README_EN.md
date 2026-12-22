@@ -13,12 +13,12 @@ The main settings window is built with React 19 and Tailwind CSS v4 on top of a 
 - Opt-in elevation: a normal double-click starts unelevated, and the **Relaunch as administrator** button in the header relaunches it elevated in one click when the shades need to sit above the game window.
 - Adjusts symmetric shade width, height, and vertical position; includes width presets, preset sorting, and a mini floating toolbar.
 - The main window is fixed at 552 × 552 and split into Console, Appearance, Shortcuts, Settings, and About pages; Appearance has Position & Size, Color & Image, and Width Presets sub-tabs.
-- Interface language: Simplified Chinese, Traditional Chinese or English, following the system language by default — the window, the mini toolbar, the preset window and the tray menu all switch together.
-- Theme: light, dark or follow the system. In light theme the violet primaries use white ink and the slider handle keeps a visible rim; the shade preview and the shades themselves stay dark, because they stand in for a game screen.
+- Interface language: Simplified Chinese, Traditional Chinese or English, following the system language by default. Language and theme both live at the top right of the header; the window, the mini toolbar, the preset window and the tray menu switch together.
+- Theme: light, dark or follow the system, cycled from a single header icon (sun, moon, A for follow-the-system). In light theme the violet primaries use white ink and the slider handle keeps a visible rim; the shade preview and the shades themselves stay dark, because they stand in for a game screen.
 - A tray icon stays resident: its right-click menu shows or hides the shades, toggles the mini toolbar, locks the position, switches width presets, exports/imports config, and quits; left-clicking the icon brings the main window back.
 - Shortcuts are rebindable: click a keycap on the Shortcuts page and press the new combination. Show/hide shades, shrink to minimum, and add preset are registered system-wide.
 - A built-in compatibility self-check reports whether the app runs elevated, whether the target window is exclusive fullscreen (where an overlay cannot draw above the game), and whether display scaling matches the shade dimensions. It runs once on launch and can be re-run at any time.
-- A three-step first-run guide explains what the tool does, why it needs administrator rights, and how to pick the target window; it can be reopened from Settings.
+- A three-step first-run guide explains what the tool does, why it needs administrator rights, and how to pick the target window; reopen it any time from Guide in the header.
 - Settings export to JSON and import on another machine, carrying presets, appearance, and shortcuts. An import backs up the current settings to `settings.backup.json` first.
 - The shade preview reuses the overlay window's real DOM and styles, so the preview matches the live result.
 - Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window — a frameless card dismissed with `✕` or `Esc` — that adds a new preset or replaces an existing one.

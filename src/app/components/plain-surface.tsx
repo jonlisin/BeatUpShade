@@ -8,34 +8,30 @@ import { useEffect, type ReactNode } from "react";
  * coordinates and paints a displaced copy of whatever sits on it — a warped blob
  * with a peak and a doubled label. Until that is fixed in the engine, anything
  * that lives in an overlay uses these instead: the same silhouette, colour and
- * depth, built from gradients, inset highlights and shadows, with no canvas.
+ * depth, built from the theme tokens (see `.plain-panel` in app.css), so the
+ * surfaces follow the light and dark themes like the rest of the window.
  */
 
-/** A dark glass panel: soft top sheen, a light hairline along the top edge, deep cast shadow. */
+/** A glass panel: soft top sheen, a light hairline along the top edge, deep cast shadow. */
 export function PlainPanel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={`relative isolate overflow-hidden rounded-[24px] border border-white/12 bg-[linear-gradient(180deg,#171e2e_0%,#0e1320_58%,#0b0f1a_100%)] shadow-[0_24px_60px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.10)] ${className}`}
-    >
+    <div className={`plain-panel relative isolate overflow-hidden rounded-[24px] ${className}`}>
       {/* The room, caught on the upper glass: a wide, very soft pool of light. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -top-16 left-4 h-28 w-[calc(100%-2rem)] rounded-[50%] bg-[radial-gradient(closest-side,rgba(150,165,255,0.22),transparent)]"
+        className="plain-panel-glow pointer-events-none absolute -top-16 left-4 h-28 w-[calc(100%-2rem)] rounded-[50%]"
       />
       {/* The lit edge along the top, fading out at both ends. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.28),transparent)]"
-      />
+      <span aria-hidden className="plain-panel-edge pointer-events-none absolute inset-x-0 top-0 h-px" />
       {children}
     </div>
   );
 }
 
 /**
- * A pill button: a flat fill darkening toward the bottom, a 1px inner top
- * highlight and a soft cast shadow. `primary` is the tinted variant, taking its
- * colour from the app's accent.
+ * A pill button on the same CSS glass skin as the rest of the app: `ghost` is a
+ * pane of glass, `primary` keeps its accent fill and only borrows the sheen and
+ * the press.
  */
 export function PlainPill({
   children,
@@ -51,14 +47,14 @@ export function PlainPill({
   disabled?: boolean;
 }) {
   const skin = variant === "primary"
-    ? "border-[#8d7dff]/60 bg-[linear-gradient(180deg,#8b78ff,#6a55f5)] text-white shadow-[0_4px_16px_rgba(120,103,255,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110"
-    : "border-[color:var(--line-2)] bg-[color:var(--fill-1)] text-[#e2e6f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-[color:var(--fill-1)]";
+    ? "hit-sheen border border-[#8d7dff]/60 bg-[linear-gradient(180deg,#8b78ff,#6a55f5)] text-white shadow-[0_4px_16px_rgba(120,103,255,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110"
+    : "hit-glass text-[color:var(--tx-1)] hover:text-[color:var(--tx-hi)]";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border px-4 text-[12px] font-semibold whitespace-nowrap outline-none transition duration-150 select-none active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d121c] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 ${skin} ${className}`}
+      className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full px-4 text-[12px] font-semibold whitespace-nowrap outline-none select-none disabled:cursor-not-allowed disabled:opacity-40 ${skin} ${className}`}
     >
       {children}
     </button>
@@ -88,7 +84,8 @@ export function PlainDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#04060c]/85 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4"
+      style={{ background: "var(--veil)" }}
       onClick={onClose}
     >
       <div className="w-full max-w-[420px]" onClick={(event) => event.stopPropagation()}>

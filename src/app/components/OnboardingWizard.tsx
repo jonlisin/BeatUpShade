@@ -46,7 +46,9 @@ export function OnboardingWizard({
 
   return (
     // Opaque, too: nothing of the main window is meant to show through the guide.
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#080b13] p-3">
+    // The veil and the panel below both come from the theme tokens, so the guide is
+    // light on a light desktop and dark on a dark one, like every other surface.
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-3" style={{ background: "var(--guide-veil)" }}>
       <PlainPanel className="flex w-full max-w-[430px] flex-col gap-2 p-4">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold tracking-[0.13em] text-[color:var(--accent)]">
@@ -59,7 +61,7 @@ export function OnboardingWizard({
                 className="h-1.5 rounded-full transition-all duration-200"
                 style={{
                   width: index === step ? 14 : 6,
-                  background: index === step ? "#7867ff" : "rgba(255,255,255,0.18)",
+                  background: index === step ? "var(--accent)" : "var(--fill-3)",
                 }}
               />
             ))}

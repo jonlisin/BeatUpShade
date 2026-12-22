@@ -2,6 +2,32 @@
 <html lang="zh-CN" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <!-- Paint the stored theme before the first frame. Without this the window
+         shows the dark shell that index.html ships with until React mounts and
+         applyTheme() runs — most visible when the language change reloads the
+         window on a light-theme setup. -->
+    <script>
+      (function () {
+        try {
+          var raw =
+            localStorage.getItem("beat-up-shade-settings") ||
+            localStorage.getItem("screen-shade-settings");
+          var theme = raw ? (JSON.parse(raw) || {}).theme : "system";
+          if (theme !== "light" && theme !== "dark") {
+            theme =
+              window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          }
+          var root = document.documentElement;
+          root.dataset.theme = theme;
+          root.classList.toggle("dark", theme === "dark");
+          root.style.colorScheme = theme;
+        } catch (error) {
+          /* Storage blocked: fall through to the dark shell. */
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>BeatUpShade</title>

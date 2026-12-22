@@ -20,6 +20,13 @@
   --accent-soft: #c3b6ff;
   --ok: #79d4a9;
   --danger: #e6a3a3;
+  /* Compatibility badges: brighter on the dark card, deepened for the light one. */
+  --compat-ok: #79d4a9;
+  --compat-warn: #f0c36b;
+  --compat-error: #ff8b8b;
+  --compat-ok-bg: rgba(121, 212, 169, 0.14);
+  --compat-warn-bg: rgba(240, 195, 107, 0.16);
+  --compat-error-bg: rgba(255, 139, 139, 0.14);
   --fill-1: rgba(255, 255, 255, 0.05);
   --fill-2: rgba(255, 255, 255, 0.1);
   --fill-3: rgba(255, 255, 255, 0.16);
@@ -28,6 +35,9 @@
   --line-3: rgba(255, 255, 255, 0.32);
   --page-grad: radial-gradient(ellipse at 82% 0%, rgba(93, 82, 214, 0.18), transparent 40%), #0c101b;
   --scroll-thumb: rgba(255, 255, 255, 0.14);
+  /* Backdrop behind modal overlays and the first-run guide. */
+  --veil: rgba(4, 6, 12, 0.86);
+  --guide-veil: #080b13;
   --scroll-thumb-hover: rgba(255, 255, 255, 0.26);
 }
 
@@ -43,6 +53,12 @@
   --accent-soft: #7565e6;
   --ok: #1c8a5f;
   --danger: #c1443f;
+  --compat-ok: #10664a;
+  --compat-warn: #8a5a00;
+  --compat-error: #b02a26;
+  --compat-ok-bg: rgba(16, 102, 74, 0.12);
+  --compat-warn-bg: rgba(190, 134, 0, 0.17);
+  --compat-error-bg: rgba(176, 42, 38, 0.12);
   --fill-1: rgba(20, 28, 50, 0.05);
   --fill-2: rgba(20, 28, 50, 0.09);
   --fill-3: rgba(20, 28, 50, 0.14);
@@ -51,6 +67,8 @@
   --line-3: rgba(20, 28, 50, 0.3);
   --page-grad: radial-gradient(ellipse at 82% 0%, rgba(120, 103, 255, 0.18), transparent 42%), #eef1f8;
   --scroll-thumb: rgba(20, 28, 50, 0.18);
+  --veil: rgba(226, 231, 243, 0.9);
+  --guide-veil: #eef1f8;
   --scroll-thumb-hover: rgba(20, 28, 50, 0.32);
 }
 
@@ -452,4 +470,226 @@ html[data-theme="light"] .editor-card {
 .logo-tile > span {
   position: relative;
   z-index: 1;
+}
+
+/* Skin classes live in @layer components: unlayered rules would outrank
+   Tailwind utilities, and `hit-glass` would then override a control's own
+   `absolute` positioning — which is exactly what made the language menu
+   open as a block in the header instead of a floating panel. */
+@layer components {
+  /* ---- Liquid glass for every click target -----------------------------------
+     The WebGL kit cannot sample its backdrop inside a `position: fixed` overlay,
+     and one canvas per 16 px pill would be wasteful. This skin rebuilds the same
+     look in CSS: a translucent pane lit from the top, a bright rim, a soft cast
+     shadow, and a specular sheen that slides across on hover while the pane sinks
+     on press. Used by the header pills, the guide and dialog buttons, the
+     shortcut boxes, the language menu and the preset chips. */
+  /* The rim is a 1px ring in the shadow stack rather than a border: Tailwind's
+     preflight zeroes every border, and a ring survives that and lets the pane
+     keep one box-shadow list for rest, hover and press. */
+  .hit-glass {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0.02) 100%),
+      linear-gradient(180deg, var(--card-top) 0%, var(--card-bottom) 100%);
+    box-shadow:
+      0 0 0 1px var(--line-2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+      0 2px 7px rgba(4, 7, 16, 0.3);
+    transition:
+      transform 160ms cubic-bezier(0.2, 0.8, 0.3, 1),
+      box-shadow 200ms ease,
+      border-color 200ms ease,
+      filter 200ms ease;
+  }
+
+  .hit-glass::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -70% -35%;
+    background: radial-gradient(58% 58% at 26% 12%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 62%);
+    opacity: 0.5;
+    transition: opacity 220ms ease, transform 420ms ease;
+    pointer-events: none;
+  }
+
+  .hit-glass:hover {
+    filter: brightness(1.06);
+    box-shadow:
+      0 0 0 1px var(--line-3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+      0 5px 16px rgba(4, 7, 16, 0.34);
+  }
+
+  .hit-glass:hover::after {
+    opacity: 0.92;
+    transform: translateY(-6%);
+  }
+
+  .hit-glass:active {
+    transform: scale(0.965);
+    box-shadow:
+      0 0 0 1px var(--line-2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 2px 6px rgba(0, 0, 0, 0.28),
+      0 1px 4px rgba(4, 7, 16, 0.3);
+  }
+
+  .hit-glass:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px #3291ff,
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+
+  .hit-glass:disabled {
+    filter: none;
+    opacity: 0.45;
+    transform: none;
+  }
+
+  [data-theme="light"] .hit-glass {
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.66) 52%, rgba(255, 255, 255, 0.8) 100%),
+      linear-gradient(180deg, #ffffff 0%, #f4f6fc 100%);
+    box-shadow:
+      0 0 0 1px var(--line-1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1px 0 rgba(20, 28, 50, 0.06),
+      0 2px 7px rgba(31, 43, 74, 0.12);
+  }
+
+  [data-theme="light"] .hit-glass::after {
+    background: radial-gradient(58% 58% at 26% 12%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 62%);
+  }
+
+  [data-theme="light"] .hit-glass:hover {
+    box-shadow:
+      0 0 0 1px var(--line-2),
+      inset 0 1px 0 #ffffff,
+      inset 0 -1px 0 rgba(20, 28, 50, 0.08),
+      0 5px 16px rgba(31, 43, 74, 0.18);
+  }
+
+  /* Same sheen and press, no pane of its own: for buttons that already carry a
+     tinted fill (the elevation pill, the primary guide buttons, accent chips). */
+  .hit-sheen {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition:
+      transform 160ms cubic-bezier(0.2, 0.8, 0.3, 1),
+      filter 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .hit-sheen::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -70% -35%;
+    background: radial-gradient(58% 58% at 26% 12%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 62%);
+    opacity: 0.35;
+    transition: opacity 220ms ease, transform 420ms ease;
+    pointer-events: none;
+  }
+
+  .hit-sheen:hover {
+    filter: brightness(1.08);
+  }
+
+  .hit-sheen:hover::after {
+    opacity: 0.75;
+    transform: translateY(-6%);
+  }
+
+  .hit-sheen:active {
+    transform: scale(0.965);
+  }
+
+  /* ---- Solid glass for overlay panels ---------------------------------------
+     The guide and the preset dialog are `position: fixed` overlays, so they paint
+     their own surfaces from the theme tokens instead of sampling the page. */
+  .plain-panel {
+    border: 1px solid var(--line-2);
+    background-image: linear-gradient(180deg, var(--card-top) 0%, var(--card-bottom) 58%, var(--card-bottom) 100%);
+    box-shadow:
+      0 24px 60px rgba(4, 7, 16, 0.58),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  [data-theme="light"] .plain-panel {
+    border-color: var(--line-1);
+    box-shadow:
+      0 24px 60px rgba(31, 43, 74, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .plain-panel-glow {
+    background: radial-gradient(closest-side, rgba(150, 165, 255, 0.22), transparent);
+  }
+
+  [data-theme="light"] .plain-panel-glow {
+    background: radial-gradient(closest-side, rgba(120, 103, 255, 0.16), transparent);
+  }
+
+  .plain-panel-edge {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  }
+
+  [data-theme="light"] .plain-panel-edge {
+    background: linear-gradient(90deg, transparent, rgba(20, 28, 50, 0.12), transparent);
+  }
+
+  /* Native colour wells restyled as glass tiles: the frame is the glass, the well
+     inside keeps the chosen colour. Chrome refuses to let a colour input paint its
+     own gradient, so the skin wraps the swatch instead of replacing it. */
+  .color-well {
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 12px;
+    padding: 3px;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.1) 100%);
+    box-shadow:
+      0 0 0 1px var(--line-2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+      0 2px 7px rgba(4, 7, 16, 0.28);
+    transition: transform 160ms cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 200ms ease, border-color 200ms ease;
+  }
+
+  .color-well::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  .color-well::-webkit-color-swatch {
+    border: none;
+    border-radius: 9px;
+  }
+
+  .color-well:hover {
+    box-shadow:
+      0 0 0 1px var(--line-3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+      0 5px 16px rgba(4, 7, 16, 0.32);
+  }
+
+  .color-well:active {
+    transform: scale(0.97);
+  }
+
+  [data-theme="light"] .color-well {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.72) 100%);
+    box-shadow:
+      0 0 0 1px var(--line-1),
+      inset 0 1px 0 #ffffff,
+      inset 0 -1px 0 rgba(20, 28, 50, 0.06),
+      0 2px 7px rgba(31, 43, 74, 0.12);
+  }
 }

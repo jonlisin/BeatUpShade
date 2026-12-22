@@ -69,7 +69,7 @@ export function ShortcutRecorder({ label, binding, scope, disabled, onCapture }:
               setError(null);
             }}
             title={t("取消录制，保留原来的组合键")}
-            className="shrink-0 rounded-md border border-[color:var(--line-1)] px-1.5 py-0.5 text-[9px] text-[color:var(--tx-3)] transition-colors hover:border-[color:var(--line-3)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass shrink-0 rounded-md px-1.5 py-0.5 text-[9px] text-[color:var(--tx-3)] hover:text-[color:var(--tx-hi)]"
           >
             {t("取消")}
           </button>
@@ -83,11 +83,9 @@ export function ShortcutRecorder({ label, binding, scope, disabled, onCapture }:
           }}
           title={listening ? t("按下要使用的组合键（Esc 亦可绑定），点击「取消」放弃") : t("点击后按下新的组合键")}
           className={[
-            "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors",
-            listening
-              ? "border-[#7867ff] bg-[#7867ff]/25 text-[color:var(--tx-hi)]"
-              : "border-[color:var(--line-2)] bg-[color:var(--fill-2)] text-[color:var(--accent-soft)] hover:border-[color:var(--line-3)] hover:text-[color:var(--tx-hi)]",
-            disabled ? "cursor-not-allowed opacity-40" : "",
+            "hit-glass shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold",
+            listening ? "text-[color:var(--tx-hi)]" : "text-[color:var(--accent-soft)] hover:text-[color:var(--tx-hi)]",
+            listening ? "border-[#7867ff]" : "",
           ].join(" ")}
         >
           {listening ? t("请按下新的组合键…") : binding}
