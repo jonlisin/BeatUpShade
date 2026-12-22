@@ -14,7 +14,7 @@ body,
 }
 
 body {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ---- The slab -------------------------------------------------------------- */
@@ -132,7 +132,7 @@ body {
 
 .mini-brand-text b {
   color: var(--accent);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: 0.1em;
@@ -199,7 +199,8 @@ body {
   padding: 0 2px !important;
   border-radius: 13px !important;
   gap: 0 !important;
-  font-size: 9px !important;
+  overflow: hidden !important;
+  font-size: 10px !important;
   line-height: 1.15 !important;
 }
 
@@ -210,6 +211,8 @@ body {
 .mini-chip-text {
   display: flex;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   flex-direction: column;
   align-items: center;
   gap: 1px;
@@ -219,6 +222,8 @@ body {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* The tile is 42 px wide: keeping the name at 10 px lets a word like "Default" fit
+     on one line instead of spilling over the glass. */
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0;
@@ -228,7 +233,7 @@ body {
 
 .mini-chip-px {
   color: var(--accent-soft);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -287,7 +292,7 @@ body {
   min-width: 34px;
   padding: 0 9px !important;
   gap: 4px !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -299,7 +304,7 @@ body {
 .mini-label {
   flex: 0 0 auto;
   color: var(--tx-1);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.01em;
 }
@@ -321,7 +326,7 @@ body {
   border-radius: 8px;
   color: var(--accent-soft);
   background: rgba(120, 103, 255, 0.16);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

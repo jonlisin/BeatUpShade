@@ -639,7 +639,12 @@ export function useBeatUpShade() {
         return;
       }
       if (!settingsRef.current.shortcutsEnabled || isField) return;
-      if (!isTauri && event.key === "Escape") applyAction("minimize-width");
+      // Esc shrinks the shade here too: the Rust keyboard hook only handles the key
+      // while another program is in front, and a dialog keeps it for closing itself.
+      if (!event.defaultPrevented && !captureState.active && document.body.dataset.modal !== "1"
+        && matchesBinding(event, settingsRef.current.shortcuts.minimizeWidth)) {
+        applyAction("minimize-width");
+      }
       if (!isTauri && event.key === "F3") applyAction("toggle-overlay");
       if (event.key === "ArrowUp") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("increase-height"); }
       if (event.key === "ArrowDown") { if (selectedMaskRef.current) event.preventDefault(); if (!isTauri) applyAction("decrease-height"); }

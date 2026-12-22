@@ -2,7 +2,6 @@
 // poller and the physical bounds helper the compatibility check reads.
 
 
-use crate::commands::toggle_mini_toolbar_impl as toggle_mini_toolbar;
 use crate::state::{InteractionSettings, PickerHighlight, TargetWindow};
 use std::{ffi::c_void, thread, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
@@ -17,43 +16,9 @@ type MouseHook = *mut c_void;
 static PICKER_MOUSE_CLICKED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-/// Set once the keyboard hook is live; every F12 press is forwarded here so the
-/// toolbar toggle never has to wait for the overlay poller to wake up.
-static F12_SENDER: std::sync::OnceLock<std::sync::mpsc::Sender<()>> = std::sync::OnceLock::new();
-
-/// Time of the last accepted F12 press, in epoch milliseconds. Holding the key
-/// repeats the key-down message; the gate keeps that from flickering the bar.
-static F12_GATE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// Time of the last F12 press the hook itself took over. The windows also report
-/// F12 from their own key handler, which is the path that works while one of them
-/// holds the keyboard; this stamp lets that request stand down when the hook has
-/// already dealt with the same press.
-static F12_HANDLED_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis() as u64)
-        .unwrap_or(0)
-}
-
-/// Whether the keyboard hook forwarded an F12 press less than `window` ms ago.
-pub fn f12_handled_recently(window: u64) -> bool {
-    use std::sync::atomic::Ordering;
-    now_ms().saturating_sub(F12_HANDLED_AT.load(Ordering::Relaxed)) < window
-}
-
-fn f12_accepted() -> bool {
-    use std::sync::atomic::Ordering;
-    let now = now_ms();
-    if now.saturating_sub(F12_GATE.load(Ordering::Relaxed)) < 250 {
-        return false;
-    }
-    F12_GATE.store(now, Ordering::Relaxed);
-    F12_HANDLED_AT.store(now, Ordering::Relaxed);
-    true
-}
+/// Handle used by the keyboard hook to toggle the toolbar and to forward the
+/// hotkeys it owns. Set once at startup, before the hook is installed.
+static HOOK_APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -90,6 +55,7 @@ unsafe extern "system" {
     ) -> Bool;
     fn GetWindowTextW(window: Hwnd, text: *mut u16, max_count: i32) -> i32;
     fn GetWindowThreadProcessId(window: Hwnd, process_id: *mut Dword) -> Dword;
+    fn GetForegroundWindow() -> Hwnd;
     fn GetWindowRect(window: Hwnd, rect: *mut Rect) -> Bool;
     fn IsWindowVisible(window: Hwnd) -> Bool;
     fn IsIconic(window: Hwnd) -> Bool;
@@ -188,6 +154,40 @@ static KEYBOARD_STATE: std::sync::OnceLock<std::sync::Arc<crate::state::AppState
 static HOOK_ADJUSTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// Whether the window the user is typing into belongs to this app. The app's own
+/// Esc handling (dialogs, popovers) must win over the global shrink.
+fn own_window_focused() -> bool {
+    let foreground = unsafe { GetForegroundWindow() };
+    if foreground.is_null() {
+        return false;
+    }
+    let mut process_id = 0;
+    unsafe {
+        GetWindowThreadProcessId(foreground, &mut process_id);
+    }
+    process_id == unsafe { GetCurrentProcessId() }
+}
+
+/// Whether the modifier state matches the recorded mask (1 Ctrl, 2 Alt, 4 Shift).
+fn modifiers_match(mask: u8) -> bool {
+    let down = |key: i32| unsafe { GetAsyncKeyState(key) } < 0;
+    down(0x11) == (mask & 1 != 0) && down(0x12) == (mask & 2 != 0) && down(0x10) == (mask & 4 != 0)
+}
+
+/// The action bound to `vk` on the hook, if the modifiers line up.
+fn hook_action_for(state: &crate::state::AppState, vk: u32) -> Option<String> {
+    if !state
+        .hook_hotkeys_enabled
+        .load(std::sync::atomic::Ordering::SeqCst)
+    {
+        return None;
+    }
+    let list = state.hook_hotkeys.lock().ok()?;
+    list.iter()
+        .find(|(key, mask, _)| *key == vk && modifiers_match(*mask))
+        .map(|(_, _, action)| action.clone())
+}
+
 unsafe extern "system" fn keyboard_hook(code: i32, message: usize, data: isize) -> isize {
     let state = match KEYBOARD_STATE.get() {
         Some(state) => state,
@@ -195,17 +195,33 @@ unsafe extern "system" fn keyboard_hook(code: i32, message: usize, data: isize) 
     };
     let is_key_down = matches!(message, 0x0100 | 0x0104);
     let vk = unsafe { (*(data as *const KeyboardHookData)).vk_code };
-    // F12 belongs to the mini toolbar and stays live even with the shades down,
-    // so it is handled here, on the hook, instead of inside the overlay poller
-    // (which parks on a condvar whenever nothing is being followed). The worker
-    // thread does the window work; this callback only hands the press over.
-    if code >= 0 && is_key_down && vk == 0x7B {
-        if f12_accepted() {
-            if let Some(sender) = F12_SENDER.get() {
-                let _ = sender.send(());
+    // F12 and Esc are matched here instead of `RegisterHotKey`: F12 cannot be
+    // registered at all, and an OS-level Esc would never reach the game. Both are
+    // skipped while one of our own windows has the keyboard, so the app's own
+    // handlers stay in charge.
+    if code >= 0 && is_key_down && !own_window_focused() {
+        if let Some(action) = hook_action_for(state.as_ref(), vk) {
+            let consumes = action == crate::shortcuts::ACTION_TOGGLE_MINI_TOOLBAR;
+            // A held key repeats the key-down message; one press fires once.
+            let repeated = crate::state::hook_fires_too_soon(state.as_ref(), vk, 250);
+            if let (false, Some(app)) = (repeated, HOOK_APP.get()) {
+                if consumes {
+                    let app = app.clone();
+                    let _ = app.clone().run_on_main_thread(move || {
+                        if let Err(error) = crate::commands::toggle_mini_toolbar_impl(&app, false) {
+                            eprintln!("Failed to toggle mini toolbar from F12: {error}");
+                        }
+                    });
+                } else if let Err(error) = app.emit("shortcut-action", action.as_str()) {
+                    eprintln!("Failed to emit shortcut action: {error}");
+                }
+            }
+            if consumes {
+                // F12 is a debug key most games do not use; swallowing it keeps the
+                // toolbar toggle from also reaching them.
+                return 1;
             }
         }
-        return unsafe { CallNextHookEx(std::ptr::null_mut(), code, message, data) };
     }
     let is_arrow = matches!(vk, 0x25..=0x28);
     let should_consume = code >= 0 && is_key_down && is_arrow && {
@@ -361,38 +377,10 @@ fn rect(handle: isize) -> Option<Rect> {
 }
 
 pub fn track_window(app: AppHandle, target: std::sync::Arc<crate::state::AppState>) {
+    let _ = HOOK_APP.set(app.clone());
     thread::spawn(run_picker_mouse_hook);
     let keyboard_target = target.clone();
     thread::spawn(move || run_keyboard_hook(keyboard_target));
-
-    // F12 -> mini toolbar, on its own thread: pressing it must not depend on the
-    // overlay being visible, and the toggle must not run inside the keyboard
-    // hook callback (a low-level hook that dawdles gets unhooked by Windows).
-    //
-    // The toggle itself is handed to the main thread. Showing or hiding a window
-    // from a worker thread makes Tauri round-trip to the event loop and wait for
-    // it; while one of the app's own windows has the keyboard that loop is busy
-    // servicing the webview, the wait times out and the press does nothing. That
-    // is why F12 used to look dead whenever the console window was in front.
-    {
-        let (sender, receiver) = std::sync::mpsc::channel::<()>();
-        let _ = F12_SENDER.set(sender);
-        let app = app.clone();
-        thread::spawn(move || {
-            for _ in receiver {
-                let app = app.clone();
-                let dispatched = app.clone().run_on_main_thread(move || {
-                    // No focus: the point of the toolbar is to keep the game focused.
-                    if let Err(error) = toggle_mini_toolbar(&app, false) {
-                        eprintln!("Failed to toggle mini toolbar: {error}");
-                    }
-                });
-                if let Err(error) = dispatched {
-                    eprintln!("Failed to queue the mini toolbar toggle: {error}");
-                }
-            }
-        });
-    }
 
     thread::spawn(move || {
         let mut last_bounds = None;

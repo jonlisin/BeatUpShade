@@ -71,6 +71,34 @@ pub fn write_value(app: &AppHandle, mut settings: Value) -> Result<(), String> {
     fs::write(path, contents).map_err(|error| error.to_string())
 }
 
+/// Persist only the mini toolbar position.
+///
+/// The bar is the single writer of this key, and it saves on every drag. Going
+/// through the whole-document path would mean the file's copy wins over the
+/// caller's (see `write_value`), so a moved bar was never remembered; patching the
+/// one key here keeps both invariants: the bar can save, everything else cannot
+/// overwrite it.
+pub fn save_mini_toolbar_position(app: &AppHandle, x: i32, y: i32) -> Result<(), String> {
+    let path = settings_file(app)?;
+    let mut settings = if path.exists() {
+        match fs::read_to_string(&path).ok().and_then(|contents| serde_json::from_str::<Value>(&contents).ok()) {
+            Some(value) => value,
+            None => Value::Object(serde_json::Map::new()),
+        }
+    } else {
+        Value::Object(serde_json::Map::new())
+    };
+    let Some(document) = settings.as_object_mut() else {
+        return Err("设置文件格式异常".to_string());
+    };
+    document.insert(
+        "miniToolbarPosition".to_string(),
+        serde_json::json!({ "x": x, "y": y }),
+    );
+    let contents = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
+    fs::write(path, contents)
+}
+
 /// `(name, width)` pairs of the saved presets, used to build the tray submenu.
 pub fn preset_summary(app: &AppHandle) -> Vec<(String, u32)> {
     let Ok(Some(settings)) = read_value(app) else {

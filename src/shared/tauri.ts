@@ -43,6 +43,7 @@ export const commands = {
   startWindowPicker: "start_window_picker",
   toggleMiniToolbar: "toggle_mini_toolbar",
   toggleMiniToolbarFromKey: "toggle_mini_toolbar_from_key",
+  saveMiniToolbarPosition: "save_mini_toolbar_position",
   openPresetEditor: "open_preset_editor",
   hidePresetEditor: "hide_preset_editor",
   loadSettings: "load_settings",

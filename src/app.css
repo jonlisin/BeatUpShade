@@ -120,7 +120,7 @@ body {
   margin: 0;
   background: var(--page-grad);
   color: var(--tx-hi);
-  font-size: 11px;
+  font-size: 12px;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -218,18 +218,20 @@ body {
 
 /* ---- Compact type & spacing inside the shell ------------------------------ */
 .app-shell h1 {
-  font-size: 13px;
+  font-size: 14px;
 }
 .app-shell h3 {
-  font-size: 12px;
+  font-size: 13px;
 }
 .app-shell .shell-eyebrow {
-  font-size: 9px;
+  font-size: 10px;
 }
 .app-shell .shell-hint {
-  margin-top: 5px;
-  font-size: 9px;
+  margin-top: 4px;
+  font-size: 10px;
   color: var(--tx-3);
+  /* Even out the lines so a wider font does not leave a lone character behind. */
+  text-wrap: balance;
 }
 
 /* Belt-and-suspenders readable light text on the dark surface, even where a kit
@@ -329,7 +331,7 @@ body {
   border-radius: 6px;
   color: #b6adff;
   background: rgba(182, 173, 255, 0.12);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -400,19 +402,19 @@ html[data-theme="light"] .editor-card {
 }
 
 /* ---- Button label sizes ----------------------------------------------------
-   The glass kit's own size classes (`.text-[13px]` for `sm`) are baked into the
+   The glass kit's own size classes (`.text-[14px]` for `sm`) are baked into the
    button, and a Tailwind utility passed by the caller loses the cascade race
    against them. These two classes have a higher specificity, so a compact label
    really is compact — which is what keeps "显示挡板" / "Show shades" on one line
    inside the 96 px grid cell. */
 .app-shell .btn-label {
   padding-inline: 10px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .app-shell .btn-label-sm {
   padding-inline: 8px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .app-shell .btn-label,

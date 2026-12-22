@@ -181,8 +181,8 @@ export function Checkbox({
       </CheckboxControl>
       {label && (
         <label htmlFor={id} className="relative flex cursor-pointer flex-col justify-center select-none" style={{ minHeight: box }}>
-          <span className="text-[13px] leading-5 font-medium text-neutral-900 dark:text-white">{label}</span>
-          {description && <span className="text-[12px] text-neutral-500">{description}</span>}
+          <span className="text-[14px] leading-5 font-medium text-neutral-900 dark:text-white">{label}</span>
+          {description && <span className="text-[13px] text-neutral-500">{description}</span>}
         </label>
       )}
     </div>

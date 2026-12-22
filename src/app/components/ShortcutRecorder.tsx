@@ -50,13 +50,13 @@ export function ShortcutRecorder({ label, binding, scope, disabled, onCapture }:
   }, [listening, onCapture]);
 
   return (
-    <div className="flex flex-col gap-0.5 border-b border-[color:var(--line-1)] py-1.5">
-      <div className="flex min-h-6 items-center justify-between gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--tx-1)]">{label}</span>
+    <div className="flex flex-col border-b border-[color:var(--line-1)] py-1">
+      <div className="flex min-h-5 items-center justify-between gap-1.5">
+        <span className="min-w-0 flex-1 truncate text-[12px] text-[color:var(--tx-1)]">{label}</span>
         {scope && (
           <span
             title={scope === t("全局") ? t("全局有效，游戏内同样可用") : t("仅当主窗口处于前台时有效")}
-            className="shrink-0 rounded border border-[color:var(--line-1)] px-1 py-[1px] text-[8px] leading-none text-[color:var(--tx-3)]"
+            className="shrink-0 rounded border border-[color:var(--line-1)] px-1 py-[1px] text-[9px] leading-none text-[color:var(--tx-3)]"
           >
             {scope}
           </span>
@@ -69,7 +69,7 @@ export function ShortcutRecorder({ label, binding, scope, disabled, onCapture }:
               setError(null);
             }}
             title={t("取消录制，保留原来的组合键")}
-            className="hit-glass shrink-0 rounded-md px-1.5 py-0.5 text-[9px] text-[color:var(--tx-3)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass shrink-0 rounded-md px-1.5 py-0.5 text-[10px] text-[color:var(--tx-3)] hover:text-[color:var(--tx-hi)]"
           >
             {t("取消")}
           </button>
@@ -83,7 +83,7 @@ export function ShortcutRecorder({ label, binding, scope, disabled, onCapture }:
           }}
           title={listening ? t("按下要使用的组合键（Esc 亦可绑定），点击「取消」放弃") : t("点击后按下新的组合键")}
           className={[
-            "hit-glass shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold",
+            "hit-glass shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold",
             listening ? "text-[color:var(--tx-hi)]" : "text-[color:var(--accent-soft)] hover:text-[color:var(--tx-hi)]",
             listening ? "border-[#7867ff]" : "",
           ].join(" ")}
@@ -91,7 +91,7 @@ export function ShortcutRecorder({ label, binding, scope, disabled, onCapture }:
           {listening ? t("请按下新的组合键…") : binding}
         </button>
       </div>
-      {error && <span className="text-[9px] leading-tight text-[color:var(--danger)]">{error}</span>}
+      {error && <span className="text-[10px] leading-tight text-[color:var(--danger)]">{error}</span>}
     </div>
   );
 }

@@ -19,7 +19,7 @@ export type WidthPreset = {
 
 export type PresetSortMode = "usage" | "manual" | "width-ascending" | "width-descending";
 
-export type ShortcutAction = "toggleOverlay" | "minimizeWidth" | "addPreset" | "toggleLock";
+export type ShortcutAction = "toggleOverlay" | "minimizeWidth" | "addPreset" | "toggleMiniToolbar" | "toggleLock";
 
 /** Light, dark, or follow the operating system. */
 export type ThemeMode = "system" | "light" | "dark";
@@ -92,6 +92,7 @@ export const defaults: Settings = {
     toggleOverlay: "F3",
     minimizeWidth: "Esc",
     addPreset: "Ctrl+N",
+    toggleMiniToolbar: "F12",
     toggleLock: "-",
   },
   onboardingDone: false,
@@ -107,6 +108,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
   "toggleOverlay",
   "minimizeWidth",
   "addPreset",
+  "toggleMiniToolbar",
   "toggleLock",
 ];
 
@@ -114,21 +116,26 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   toggleOverlay: "显示 / 隐藏挡板",
   minimizeWidth: "挡板缩至最短宽度",
   addPreset: "添加或覆盖宽度预设",
+  toggleMiniToolbar: "显示 / 隐藏悬浮条",
   toggleLock: "锁定 / 解锁挡板位置",
 };
 
-/** Actions registered system-wide by the Rust side. The lock toggle stays
- *  window-scoped so it never steals a key from every other program. */
+/** Actions that work system-wide, in game included. F12 and Esc reach the app
+ *  through its keyboard hook (Windows keeps F12 for debuggers and Esc has to stay
+ *  usable inside the game), the rest are ordinary global hotkeys. The lock toggle
+ *  stays window-scoped so it never steals a key from every other program. */
 export const GLOBAL_SHORTCUT_ACTIONS: ShortcutAction[] = [
   "toggleOverlay",
   "minimizeWidth",
   "addPreset",
+  "toggleMiniToolbar",
 ];
 
 export const SHORTCUT_BACKEND_IDS: Record<string, ShortcutAction> = {
   "toggle-overlay": "toggleOverlay",
   "minimize-width": "minimizeWidth",
   "add-preset": "addPreset",
+  "toggle-mini-toolbar": "toggleMiniToolbar",
 };
 
 /** Map UI bindings onto the action ids the backend registers. */

@@ -40,9 +40,9 @@ export type GlassTabsProps<T extends string> = {
 }
 
 const sizes = {
-  xs: 'h-6 px-1.5 text-[10px] gap-1',
+  xs: 'h-6 px-1.5 text-[11px] gap-1',
   sm: 'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',
-  md: 'h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',
+  md: 'h-8 px-3.5 text-[14px] gap-1.5 [&_svg]:size-4',
   lg: 'h-10 px-4 text-sm gap-2 [&_svg]:size-4',
 }
 

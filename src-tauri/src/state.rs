@@ -32,6 +32,16 @@ pub struct AppState {
     pub poller_lock: Mutex<bool>,
     /// Global shortcuts currently registered, paired with the UI action they fire.
     pub shortcuts: Mutex<Vec<(Shortcut, String)>>,
+    /// Hotkeys read on the keyboard hook instead of `RegisterHotKey`: the OS keeps
+    /// F12 for debuggers, and Esc has to stay usable inside the game, so both are
+    /// matched here as `(virtual key, modifier mask, action)`. Mask bits: 1 Ctrl,
+    /// 2 Alt, 4 Shift.
+    pub hook_hotkeys: Mutex<Vec<(u32, u8, String)>>,
+    /// Mirrors the "shortcuts enabled" switch for the hook, which runs off the UI thread.
+    pub hook_hotkeys_enabled: AtomicBool,
+    /// Last time each hook hotkey fired: a held key repeats the key-down message,
+    /// and one press must not shrink the shades twice.
+    pub hook_last_fire: Mutex<Vec<(u32, u64)>>,
     /// Signature of the preset list the tray submenu was last built from, so the
     /// menu is only rebuilt when the presets actually change.
     pub tray_presets: Mutex<String>,
@@ -73,6 +83,29 @@ pub struct TargetWindow {
     pub process_name: String,
     pub is_default: bool,
     pub selected: bool,
+}
+
+/// Whether `vk` fired on the hook less than `window_ms` ago, recording this press
+/// when it did not. Keeps a held key from repeating an action.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub fn hook_fires_too_soon(state: &AppState, vk: u32, window_ms: u64) -> bool {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as u64)
+        .unwrap_or(0);
+    let Ok(mut fires) = state.hook_last_fire.lock() else {
+        return false;
+    };
+    if let Some(entry) = fires.iter_mut().find(|(key, _)| *key == vk) {
+        if now.saturating_sub(entry.1) < window_ms {
+            return true;
+        }
+        entry.1 = now;
+        return false;
+    }
+    fires.retain(|(_, at)| now.saturating_sub(*at) < 5_000);
+    fires.push((vk, now));
+    false
 }
 
 pub fn touch_activity(state: &AppState) {
@@ -119,6 +152,9 @@ impl AppState {
             poller_notify: Condvar::new(),
             poller_lock: Mutex::new(false),
             shortcuts: Mutex::new(Vec::new()),
+            hook_hotkeys: Mutex::new(Vec::new()),
+            hook_hotkeys_enabled: AtomicBool::new(true),
+            hook_last_fire: Mutex::new(Vec::new()),
             tray_presets: Mutex::new(String::new()),
         }
     }

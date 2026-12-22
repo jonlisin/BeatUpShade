@@ -4,6 +4,20 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.9] - 2026-12-22
+
+### Changed
+
+- **F12 now follows the same path as the other shortcuts.** Windows keeps `F12` for debuggers, so registering it as a system hotkey often fails; `F12` and `Esc` are read from the low-level keyboard hook instead, while `F3` and `Ctrl + N` stay registered hotkeys. All four work while the game window is in front, and one press still fires once.
+- **Esc shrinks the shades system-wide, in game included.** The key is no longer swallowed, so the game still receives `Esc`. When one of the app's own windows is in front the interface keeps handling it, and while a dialog or the guide is open `Esc` only closes that.
+- **F12 and Esc are rebindable** on the Shortcuts page like every other action, with the usual conflict warning.
+- **All interface text is one step larger.** Every page and the mini toolbar moved up by 1 px for high-DPI reading; the Shortcuts page, the English About page and the English hints were re-laid out, and all five pages were measured in three languages to stay inside one screen without scrolling or clipping.
+
+### Fixed
+
+- **The mini toolbar forgot its position after being hidden and shown again.** A dragged position is now written through a save that patches only that field instead of being overwritten by the older settings on disk, and the position is also flushed just before hiding.
+- The English About page keeps its acknowledgements and author's note inside the window at the larger font.
+
 ## [1.3.8] - 2026-12-22
 
 ### Fixed

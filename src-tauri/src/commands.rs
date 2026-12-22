@@ -129,6 +129,13 @@ pub fn toggle_mini_toolbar_impl(app: &tauri::AppHandle, focus: bool) -> Result<(
         .get_webview_window("mini-toolbar")
         .ok_or_else(|| "找不到悬浮条窗口".to_string())?;
     if toolbar.is_visible().map_err(|error| error.to_string())? {
+        // Remember where the bar was left before folding it away: a drag that ends
+        // just before hiding must not lose the last few pixels of movement.
+        if let Ok(position) = toolbar.outer_position() {
+            if let Err(error) = store::save_mini_toolbar_position(app, position.x, position.y) {
+                eprintln!("Failed to remember mini toolbar position: {error}");
+            }
+        }
         return toolbar.hide().map_err(|error| error.to_string());
     }
 
@@ -205,21 +212,24 @@ fn toolbar_reachable(
     })
 }
 
+/// Persist the mini toolbar position on its own. The bar is the only writer of this
+/// value, so it is patched into the settings file instead of saving the whole
+/// document, which is what kept a moved bar from being remembered.
+#[tauri::command]
+pub fn save_mini_toolbar_position(app: tauri::AppHandle, x: i32, y: i32) -> Result<(), String> {
+    store::save_mini_toolbar_position(&app, x, y)
+}
+
 #[tauri::command]
 pub fn toggle_mini_toolbar(app: tauri::AppHandle) -> Result<(), String> {
     toggle_mini_toolbar_impl(&app, true)
 }
 
-/// F12 pressed while one of the app's own windows holds the keyboard. The keyboard
-/// hook only reaches keys aimed at other programs reliably when the app is idle, so
-/// this path exists for the focused case: if the hook already forwarded this press
-/// the request is dropped, otherwise the toolbar is toggled here, on the main
-/// thread, without taking focus away from the window.
+/// F12 pressed while one of the app's own windows holds the keyboard. The key is
+/// deliberately window-local: it never reaches into the game, so it cannot collide
+/// with a game binding, and the toolbar still opens without taking focus.
 #[tauri::command]
 pub fn toggle_mini_toolbar_from_key(app: tauri::AppHandle) -> Result<(), String> {
-    if platform::f12_handled_recently(400) {
-        return Ok(());
-    }
     toggle_mini_toolbar_impl(&app, false)
 }
 

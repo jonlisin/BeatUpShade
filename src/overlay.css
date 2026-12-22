@@ -241,7 +241,7 @@ button { cursor: pointer; }
   color: #fff;
   background: rgba(15, 19, 30, .75);
   box-shadow: 0 5px 18px rgba(0, 0, 0, .28);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 650;
   pointer-events: none;
 }

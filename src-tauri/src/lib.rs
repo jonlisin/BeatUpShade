@@ -134,9 +134,9 @@ pub fn run() {
             }
             if window.label() == "mini-toolbar" {
                 // The window itself persists its position (debounced in the
-                // toolbar UI), so nothing to do here: writing the settings file
-                // on every `Moved` event during a drag both stuttered and raced
-                // the UI's own save.
+                // toolbar UI), and hiding it saves one last time, so nothing to
+                // do here: writing the settings file on every `Moved` event
+                // during a drag both stuttered and raced the UI's own save.
                 return;
             }
             if window.label() != "main" {
@@ -200,6 +200,7 @@ pub fn run() {
             commands::start_window_picker,
             commands::toggle_mini_toolbar,
             commands::toggle_mini_toolbar_from_key,
+            commands::save_mini_toolbar_position,
             commands::open_preset_editor,
             commands::hide_preset_editor,
             commands::load_settings,

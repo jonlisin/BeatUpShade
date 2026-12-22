@@ -58,14 +58,14 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
   return (
     <PlainDialog open={open} onClose={() => onOpenChange(false)}>
       <PlainPanel className="flex flex-col gap-1 p-4">
-        <h2 className="text-[15px] font-bold text-[color:var(--tx-hi)]">{t("添加或覆盖宽度预设")}</h2>
-        <p className="text-[11px] leading-relaxed text-[color:var(--tx-2)]">
+        <h2 className="text-[16px] font-bold text-[color:var(--tx-hi)]">{t("添加或覆盖宽度预设")}</h2>
+        <p className="text-[12px] leading-relaxed text-[color:var(--tx-2)]">
           {t("保存常用挡板宽度，便于在控制台或悬浮条中调用。")}
         </p>
 
         <div className="flex flex-col gap-3 py-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-[color:var(--tx-2)]">{t("操作")}</span>
+            <span className="text-[12px] text-[color:var(--tx-2)]">{t("操作")}</span>
             <select
               aria-label={t("操作")}
               value={target}
@@ -76,7 +76,7 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
             </select>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-[color:var(--tx-2)]">{t("名称")}</span>
+            <span className="text-[12px] text-[color:var(--tx-2)]">{t("名称")}</span>
             <input
               type="text"
               aria-label={t("预设名称")}
@@ -88,7 +88,7 @@ export function PresetDialog({ open, onOpenChange, presets, currentWidth, onSubm
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-[color:var(--tx-2)]">{t("宽度（px）")}</span>
+            <span className="text-[12px] text-[color:var(--tx-2)]">{t("宽度（px）")}</span>
             <input
               type="number"
               aria-label={t("预设宽度")}

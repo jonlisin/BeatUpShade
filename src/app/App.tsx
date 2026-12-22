@@ -126,7 +126,7 @@ export function App() {
       label: (
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="min-w-0 flex-1 truncate">{w.isDefault ? "★ " : ""}{(w.title || t("无标题窗口")).slice(0, 18)}</span>
-          <span className="shrink-0 text-[10px] text-[color:var(--tx-3)]">{w.processName || t("未知进程")}</span>
+          <span className="shrink-0 text-[11px] text-[color:var(--tx-3)]">{w.processName || t("未知进程")}</span>
         </span>
       ),
     })),
@@ -159,8 +159,8 @@ export function App() {
       <header className="flex items-center gap-3 pb-0">
         <div className="logo-tile grid h-9 w-9 place-items-center text-base font-bold"><span>B</span></div>
         <div>
-          <h1 className="text-[15px] font-extrabold tracking-tight">{t("激舞挡板 BeatUpShade")}</h1>
-          <p className="mt-0.5 text-[11px] text-[color:var(--tx-3)]">{t("精准遮挡 · 专注视野 · 实时跟随")}</p>
+          <h1 className="text-[16px] font-extrabold tracking-tight">{t("激舞挡板 BeatUpShade")}</h1>
+          <p className="mt-0.5 text-[12px] text-[color:var(--tx-3)]">{t("精准遮挡 · 专注视野 · 实时跟随")}</p>
         </div>
         <div className="ml-auto flex shrink-0 flex-col items-end gap-[3px]">
           <button
@@ -168,7 +168,7 @@ export function App() {
             disabled={b.runningAsAdmin}
             title={b.runningAsAdmin ? t("当前已以管理员身份运行") : t("以管理员身份重新启动后，挡板方可覆盖于游戏窗口之上；游戏内可直接操作，无需切回桌面。")}
             onClick={() => void b.actions.relaunchAsAdmin()}
-            className="hit-sheen inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[10px] font-semibold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 enabled:border-[color:var(--line-2)] enabled:bg-gradient-to-r enabled:from-[#7867ff]/30 enabled:to-[#4fb0ff]/25 enabled:text-[color:var(--tx-hi)] enabled:shadow-[0_2px_10px_rgba(120,103,255,0.25)] enabled:backdrop-blur-md enabled:hover:border-[color:var(--line-2)] enabled:hover:from-[#7867ff]/50 enabled:hover:to-[#4fb0ff]/40 enabled:hover:text-[color:var(--tx-hi)] enabled:hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)]"
+            className="hit-sheen inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 enabled:border-[color:var(--line-2)] enabled:bg-gradient-to-r enabled:from-[#7867ff]/30 enabled:to-[#4fb0ff]/25 enabled:text-[color:var(--tx-hi)] enabled:shadow-[0_2px_10px_rgba(120,103,255,0.25)] enabled:backdrop-blur-md enabled:hover:border-[color:var(--line-2)] enabled:hover:from-[#7867ff]/50 enabled:hover:to-[#4fb0ff]/40 enabled:hover:text-[color:var(--tx-hi)] enabled:hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)]"
           >
             {/* Microsoft Fluent System Icons — Shield 24 Regular (assets/Shield). */}
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
@@ -185,10 +185,10 @@ export function App() {
               onClick={() => actions.update({ theme: nextTheme(settings.theme) })}
               title={`${t("主题")}：${themeName}（${t("点击切换")}）`}
               aria-label={`${t("主题")}：${themeName}`}
-              className="hit-glass grid h-[16px] w-[26px] shrink-0 place-items-center rounded-full text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]"
+              className="hit-glass grid h-[18px] w-[28px] shrink-0 place-items-center rounded-full text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]"
             >
               {settings.theme === "system" ? (
-                <span className="text-[9px] font-bold leading-none">A</span>
+                <span className="text-[11px] font-bold leading-none">A</span>
               ) : settings.theme === "light" ? (
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
@@ -209,7 +209,7 @@ export function App() {
                 aria-haspopup="listbox"
                 aria-expanded={langMenuOpen}
                 title={`${t("语言")}：${settings.language === "system" ? t("跟随系统") : LOCALE_LABELS[settings.language]}`}
-                className={`hit-glass flex h-[16px] items-center gap-[3px] rounded-full px-[6px] text-[9px] leading-none font-semibold ${
+                className={`hit-glass flex h-[18px] items-center gap-[3px] rounded-full px-[7px] text-[11px] leading-none font-semibold ${
                   langMenuOpen ? "text-[color:var(--tx-hi)]" : "text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]"
                 }`}
               >
@@ -230,7 +230,7 @@ export function App() {
                   <div
                     role="listbox"
                     aria-label={t("语言")}
-                    className="hit-glass absolute top-[19px] right-0 z-50 w-[118px] rounded-[10px] p-1 shadow-[0_12px_28px_rgba(0,0,0,0.38)]"
+                    className="hit-glass absolute top-[21px] right-0 z-50 w-[124px] rounded-[10px] p-1 shadow-[0_12px_28px_rgba(0,0,0,0.38)]"
                   >
                     {([{ value: "system" as LanguageMode, label: t("跟随系统"), short: "Auto" }].concat(
                       LOCALES.map((entry) => ({ value: entry.id as LanguageMode, label: t(LOCALE_LABELS[entry.id]), short: LOCALE_SHORT[entry.id] })),
@@ -241,10 +241,10 @@ export function App() {
                         role="option"
                         aria-selected={settings.language === option.value}
                         onClick={() => { actions.setLanguage(option.value); setLangMenuOpen(false); }}
-                        className={`${settings.language === option.value ? "accent-fill hit-sheen" : "hit-sheen text-[color:var(--tx-1)] hover:text-[color:var(--tx-hi)]"} flex w-full items-center justify-between gap-2 rounded-md px-[6px] py-[4px] text-[10px]`}
+                        className={`${settings.language === option.value ? "accent-fill hit-sheen" : "hit-sheen text-[color:var(--tx-1)] hover:text-[color:var(--tx-hi)]"} flex w-full items-center justify-between gap-2 rounded-md px-[6px] py-[4px] text-[11px]`}
                       >
                         <span className="truncate">{option.label}</span>
-                        <span className="shrink-0 text-[8px] opacity-70">{option.short}</span>
+                        <span className="shrink-0 text-[9px] opacity-70">{option.short}</span>
                       </button>
                     ))}
                   </div>
@@ -256,7 +256,7 @@ export function App() {
             onClick={() => actions.update({ onboardingDone: false })}
             title={t("重新查看新手引导：功能概览、管理员权限、选择窗口、悬浮条与托盘、快捷键与配置")}
             aria-label={t("重新查看新手引导")}
-            className="hit-glass group inline-flex h-[16px] items-center gap-1 rounded-full pl-1 pr-2 text-[9px] leading-none font-medium text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass group inline-flex h-[18px] items-center gap-1.5 rounded-full pl-1.5 pr-2.5 text-[11px] leading-none font-medium text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]"
           >
             <svg width="9" height="9" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 opacity-80 transition-opacity group-hover:opacity-100">
               <circle cx="8" cy="8" r="6.4" stroke="currentColor" strokeWidth="1.4" />
@@ -419,7 +419,7 @@ export function App() {
                         }}
                       />
                       <GlassButton size="sm" onClick={() => fileInputRef.current?.click()}>{t("选择图片")}</GlassButton>
-                      <span className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--tx-2)]">
+                      <span className="min-w-0 flex-1 truncate text-[12px] text-[color:var(--tx-2)]">
                         {settings.image ? t("已选择图片") : t("尚未选择")}
                       </span>
                       {settings.image && (
@@ -440,7 +440,7 @@ export function App() {
             <GlassCard className="p-3.5">
               <div className="mb-2 flex items-baseline gap-3">
                 <span className="shell-eyebrow shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("键盘操作")}</span>
-                <h2 className="shrink-0 text-[12px] font-bold">{t("快捷键")}</h2>
+                <h2 className="shrink-0 text-[13px] font-bold">{t("快捷键")}</h2>
               </div>
               <div className="flex flex-col">
                 {SHORTCUT_ACTIONS.map((action) => (
@@ -454,16 +454,18 @@ export function App() {
                 ))}
                 <ShortcutRow label={t("选中挡板后调整宽度")} keys="← / →" />
                 <ShortcutRow label={t("选中挡板后调整高度")} keys="↑ / ↓" />
-                <ShortcutRow label={t("显示 / 隐藏悬浮条")} keys="F12" />
               </div>
-              <div className="mt-2 border-t border-[color:var(--line-1)] pt-2">
+              <div className="mt-1.5 border-t border-[color:var(--line-1)] pt-1.5">
                 <Switch
                   label={t("启用快捷键")}
-                  description={t("关闭后仅保留 F12")}
+                  description={t("关闭后全部快捷键失效")}
                   checked={settings.shortcutsEnabled}
                   onChange={(checked) => actions.update({ shortcutsEnabled: checked })}
                 />
-                <p className="shell-hint">{t("点击按键框后按新组合键，Esc 也可绑定；方向键固定微调挡板，F12 固定开关悬浮条。")}</p>
+                <p className="shell-hint">
+                  <span className="block">{t("点击按键框后按新组合键；方向键固定用于微调挡板。")}</span>
+                  <span className="block">{t("F3、Esc、Ctrl+N 与 F12 在游戏窗口下同样可用。")}</span>
+                </p>
               </div>
             </GlassCard>
           )}
@@ -475,7 +477,7 @@ export function App() {
             <GlassCard className="flex flex-1 flex-col p-3">
               <div className="flex items-baseline gap-3">
                 <span className="shell-eyebrow shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("使用偏好")}</span>
-                <h2 className="shrink-0 text-[12px] font-bold">{t("设置")}</h2>
+                <h2 className="shrink-0 text-[13px] font-bold">{t("设置")}</h2>
               </div>
               <div className="mt-2 flex flex-1 flex-col justify-between gap-2">
                 <Switch
@@ -508,7 +510,7 @@ export function App() {
             <GlassCard className="p-3">
               <div className="flex items-baseline gap-3">
                 <span className="shell-eyebrow shrink-0 whitespace-nowrap font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("配置文件")}</span>
-                <h2 className="shrink-0 text-[12px] font-bold">{t("导入 / 导出")}</h2>
+                <h2 className="shrink-0 text-[13px] font-bold">{t("导入 / 导出")}</h2>
               </div>
               <div className="mt-2 flex gap-2">
                 <GlassButton size="sm" className="h-8 flex-1 btn-label" onClick={() => void actions.exportSettings()}>{t("导出配置")}</GlassButton>
@@ -531,8 +533,8 @@ export function App() {
         <aside className="side-column">
           <GlassCard className="p-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-[12px] font-bold">{t("挡板预览")}</span>
-              <span className={`text-[10px] ${b.overlayVisible ? "text-[color:var(--ok)]" : "text-[color:var(--tx-3)]"}`}>
+              <span className="text-[13px] font-bold">{t("挡板预览")}</span>
+              <span className={`text-[11px] ${b.overlayVisible ? "text-[color:var(--ok)]" : "text-[color:var(--tx-3)]"}`}>
                 {b.overlayVisible ? t("实时") : t("已隐藏")}
               </span>
             </div>
@@ -573,7 +575,7 @@ export function App() {
         </aside>
       </div>
 
-      <footer className="flex items-center justify-between gap-2 border-t border-[color:var(--line-1)] pt-1.5 text-[10px] text-[color:var(--tx-3)]">
+      <footer className="flex items-center justify-between gap-2 border-t border-[color:var(--line-1)] pt-1.5 text-[11px] text-[color:var(--tx-3)]">
         <span className="shrink-0">V{__APP_VERSION__} · Designed by Jonlisin(煙嵐)</span>
         <span className="shrink-0">{t("设置仅保存在本机")}</span>
       </footer>
@@ -603,7 +605,7 @@ export function App() {
 function StatusLine() {
   const status = useStatusText();
   return (
-    <p className="mt-auto pt-1 text-[11px] text-[color:var(--tx-2)]" role="status">
+    <p className="mt-auto pt-1 text-[12px] text-[color:var(--tx-2)]" role="status">
       {t(status)}
     </p>
   );
@@ -612,9 +614,9 @@ function StatusLine() {
 
 function ShortcutRow({ label, keys }: { label: string; keys: string }) {
   return (
-    <div className="flex min-h-5 items-center justify-between border-b border-[color:var(--line-1)] py-1">
-      <span className="text-[11px] text-[color:var(--tx-1)]">{label}</span>
-      <kbd className="rounded-md border border-[color:var(--line-2)] bg-[color:var(--fill-2)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--accent-soft)]">{keys}</kbd>
+    <div className="flex min-h-[18px] items-center justify-between border-b border-[color:var(--line-1)] py-[3px]">
+      <span className="min-w-0 flex-1 truncate text-[12px] text-[color:var(--tx-1)]">{label}</span>
+      <kbd className="rounded-md border border-[color:var(--line-2)] bg-[color:var(--fill-2)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--accent-soft)]">{keys}</kbd>
     </div>
   );
 }
@@ -639,7 +641,7 @@ function PreviewScreen({ settings }: { settings: Settings }) {
     <div className={cls} style={vars}>
       <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 text-[color:var(--tx-2)]">
         <span className="text-[color:var(--tx-hi)]">{t("专注打激舞")}</span>
-        <span className="text-[11px]">{t("清晰视野，不受干扰")}</span>
+        <span className="text-[12px]">{t("清晰视野，不受干扰")}</span>
       </div>
       <div className="shade-mask shade-mask-left">
         <span className="shade-track" /><span className="shade-track" /><span className="shade-track" />
@@ -682,11 +684,11 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
           <button
             key={index}
             type="button"
-            className="hit-glass flex h-8 min-w-0 flex-col items-center justify-center rounded-xl px-0.5 text-[9px] text-[color:var(--tx-1)]"
+            className="hit-glass flex h-8 min-w-0 flex-col items-center justify-center rounded-xl px-0.5 text-[10px] text-[color:var(--tx-1)]"
             onClick={() => { actions.update({ width: preset.width }); actions.showRulerTemporarily(); }}
           >
             <span className="max-w-full truncate leading-tight">{t(preset.name || "预设")}</span>
-            <small className="text-[7px] leading-tight text-[color:var(--accent-soft)]">{preset.width}px</small>
+            <small className="text-[8px] leading-tight text-[color:var(--accent-soft)]">{preset.width}px</small>
           </button>
         ))}
       </div>
@@ -696,7 +698,7 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
         </GlassButton>
       )}
       <details className="rounded-xl p-0">
-        <summary className="hit-glass cursor-pointer rounded-lg px-2 py-1 text-[12px] text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]">{t("编辑预设名称与宽度")}</summary>
+        <summary className="hit-glass cursor-pointer rounded-lg px-2 py-1 text-[13px] text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]">{t("编辑预设名称与宽度")}</summary>
         <div className="mt-2 flex flex-col gap-1.5">
           {settings.presets.map((preset, index) => (
             <div key={preset.name + index} className="flex items-center gap-1.5">
@@ -705,7 +707,7 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
                 maxLength={24}
                 value={preset.name}
                 onChange={(e) => actions.updatePresetName(index, e.target.value)}
-                className="h-8 min-w-0 flex-1 rounded-lg bg-[color:var(--fill-2)] px-2 text-[11px] text-[color:var(--tx-hi)] outline-none"
+                className="h-8 min-w-0 flex-1 rounded-lg bg-[color:var(--fill-2)] px-2 text-[12px] text-[color:var(--tx-hi)] outline-none"
               />
               <input
                 type="number"
@@ -717,12 +719,12 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
                 onBlur={() => commitWidth(index)}
                 onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                 onFocus={(e) => e.target.select()}
-                className="preset-width-input h-8 w-[58px] min-w-0 rounded-lg bg-[color:var(--fill-2)] px-1.5 text-[11px] text-[color:var(--tx-hi)] outline-none"
+                className="preset-width-input h-8 w-[58px] min-w-0 rounded-lg bg-[color:var(--fill-2)] px-1.5 text-[12px] text-[color:var(--tx-hi)] outline-none"
               />
               <GlassButton
                 size="sm"
                 aria-label={t("删除预设")}
-                className="h-8 w-8 shrink-0 rounded-lg px-0 text-[12px]"
+                className="h-8 w-8 shrink-0 rounded-lg px-0 text-[13px]"
                 onClick={() => actions.deletePreset(index)}
               >
                 ✕
@@ -731,7 +733,7 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
           ))}
         </div>
       </details>
-      <p className="text-[10px] text-[color:var(--tx-3)]">{t("默认包含一个 200 px 示例，可自行添加预设；宽度范围 20–500 px。")}</p>
+      <p className="text-[11px] text-[color:var(--tx-3)]">{t("默认包含一个 200 px 示例，可自行添加预设；宽度范围 20–500 px。")}</p>
     </div>
   );
 }

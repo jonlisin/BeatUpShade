@@ -12,7 +12,7 @@ import { RangeSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { createSettingsStore } from "@/shared/settings-store";
 import { clampMaskWidth, MASK_WIDTH_MAX, MASK_WIDTH_MIN, sortPresets, type PresetSortMode, type Settings } from "@/shared/settings";
 import { installDesktopShell } from "@/shared/desktop-shell";
-import { emitTauri, events, isTauri, listenTauri } from "@/shared/tauri";
+import { commands, emitTauri, events, invokeTauri, isTauri, listenTauri } from "@/shared/tauri";
 import "./app.css";
 import "./mini-toolbar.css";
 import { t } from "./shared/i18n";
@@ -292,7 +292,10 @@ function MiniToolbar() {
       if (positionTimer.current !== null) clearTimeout(positionTimer.current);
       positionTimer.current = setTimeout(() => {
         positionTimer.current = null;
-        store.save();
+        // The bar owns this key: patch it in the settings file instead of saving the
+        // whole document, whose file copy deliberately wins over the caller's.
+        void invokeTauri(commands.saveMiniToolbarPosition, { x: payload.x, y: payload.y })
+          .catch((error: unknown) => console.error(t("保存悬浮条位置失败："), error));
         store.broadcast();
       }, 180);
     }).then((fn) => { if (disposed) fn(); else disposers.push(fn); });

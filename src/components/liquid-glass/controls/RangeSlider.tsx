@@ -202,7 +202,7 @@ export function RangeSlider({
   return (
     <Field data-theme={theme} className="flex w-full max-w-md flex-col gap-2">
       {(label || showValue) && (
-        <div className="flex items-center justify-between px-1 text-[13px] font-medium">
+        <div className="flex items-center justify-between px-1 text-[14px] font-medium">
           <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
           {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500" />}
         </div>

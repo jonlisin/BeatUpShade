@@ -54,7 +54,7 @@ export function PlainPill({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full px-4 text-[12px] font-semibold whitespace-nowrap outline-none select-none disabled:cursor-not-allowed disabled:opacity-40 ${skin} ${className}`}
+      className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full px-4 text-[13px] font-semibold whitespace-nowrap outline-none select-none disabled:cursor-not-allowed disabled:opacity-40 ${skin} ${className}`}
     >
       {children}
     </button>
@@ -77,7 +77,12 @@ export function PlainDialog({
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Tells the global handler to leave Escape alone while a dialog is up.
+    document.body.dataset.modal = "1";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      delete document.body.dataset.modal;
+    };
   }, [open, onClose]);
 
   if (!open) return null;

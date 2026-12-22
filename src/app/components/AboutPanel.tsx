@@ -20,8 +20,10 @@ type AboutPanelProps = {
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] py-[2px] last:border-0">
-      <span className="shrink-0 text-[9.5px] text-[color:var(--tx-3)]">{label}</span>
-      <span className="min-w-0 truncate text-right text-[10.5px] font-semibold text-[color:var(--tx-hi)]" title={typeof children === "string" ? children : undefined}>
+      <span className="shrink-0 text-[10.5px] text-[color:var(--tx-3)]">{label}</span>
+      {/* Values may be longer than the row at the larger font: let them wrap instead of
+          cutting the product name off with an ellipsis. */}
+      <span className="min-w-0 text-right text-[11.5px] leading-tight font-semibold text-[color:var(--tx-hi)]" title={typeof children === "string" ? children : undefined}>
         {children}
       </span>
     </div>
@@ -157,10 +159,10 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
           <div className="flex items-center gap-2">
             <div className="logo-tile grid h-8 w-8 shrink-0 place-items-center text-sm font-bold"><span>B</span></div>
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-extrabold tracking-tight">
+              <p className="truncate text-[13px] font-extrabold tracking-tight">
                 {t("激舞挡板 BeatUpShade")}
               </p>
-              <p className="mt-0.5 text-[9px] text-[color:var(--tx-3)]">{t("精准遮挡 · 专注视野")}</p>
+              <p className="mt-0.5 text-[10px] text-[color:var(--tx-3)]">{t("精准遮挡 · 专注视野")}</p>
             </div>
           </div>
           <div className="mt-2">
@@ -175,7 +177,7 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
         <GlassCard className="p-2">
           <div className="flex items-center justify-between">
             <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("版本信息")}</span>
-            {badge && <span className={`text-[9.5px] font-semibold ${badge.tone}`}>{badge.text}</span>}
+            {badge && <span className={`text-[10.5px] font-semibold ${badge.tone}`}>{badge.text}</span>}
           </div>
           <div className="mt-1.5">
             <InfoRow label={t("版本号")}>V{version}</InfoRow>
@@ -210,30 +212,30 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
               />
             </div>
           )}
-          <p className="mt-1.5 line-clamp-2 text-[9.5px] leading-[1.45] text-[color:var(--tx-3)]">{hint}</p>
-          {installError && <p className="mt-1 line-clamp-2 text-[9.5px] leading-[1.45] text-[color:var(--danger)]">{installError}</p>}
+          <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-[1.45] text-[color:var(--tx-3)]">{hint}</p>
+          {installError && <p className="mt-1 line-clamp-2 text-[10.5px] leading-[1.45] text-[color:var(--danger)]">{installError}</p>}
         </GlassCard>
       </div>
 
       <div className="flex min-w-0 flex-col gap-1.5">
         <GlassCard className="p-2">
           <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("特别鸣谢")}</span>
-          <p className="mt-1 text-[10.5px] leading-[1.6] text-[color:var(--tx-2)]">
+          <p className="mt-1 text-[11.5px] leading-[1.6] text-[color:var(--tx-2)]">
             {t("liquid-glass 玻璃组件库（MIT）、Tauri 2 与 WebView2、React 19、Tailwind CSS v4 的开发者与维护者，以及一路试用、反馈问题并提出建议的每一位玩家。")}
           </p>
         </GlassCard>
 
         <GlassCard className="p-2">
           <span className="shell-eyebrow font-bold uppercase tracking-[0.13em] text-[color:var(--accent)]">{t("项目说明与作者声明")}</span>
-          <p className="mt-1 text-[10.5px] leading-[1.6] text-[color:var(--tx-2)]">
+          <p className="mt-1 text-[11.5px] leading-[1.6] text-[color:var(--tx-2)]">
             <b className="text-[color:var(--tx-hi)]">{t("项目说明：")}</b>
             {t("跟随所选窗口，在左右两侧显示对称挡板，缩短可视键位范围、减少视觉干扰。程序完全本地运行，不读取游戏数据，除检查更新外不产生网络请求。")}
           </p>
-          <p className="mt-1.5 text-[10.5px] leading-[1.6] text-[color:var(--tx-2)]">
+          <p className="mt-1.5 text-[11.5px] leading-[1.6] text-[color:var(--tx-2)]">
             <b className="text-[color:var(--tx-hi)]">{t("作者声明：")}</b>
             {t("本程序仅做视野遮挡，不修改游戏文件、不注入游戏进程、不提供任何自动操作或作弊功能，与 Audition 及其发行方无关。软件按「现状」提供，使用风险自负；请勿用于商业倒卖，转载或再分发时请保留原作者与许可信息。")}
           </p>
-          <p className="mt-1.5 text-[9.5px] leading-[1.6] text-[color:var(--tx-3)]">
+          <p className="mt-1.5 text-[10.5px] leading-[1.6] text-[color:var(--tx-3)]">
             {t("版本检查只读取 GitHub Releases 的公开版本信息，不上传任何本机数据。")}
           </p>
         </GlassCard>

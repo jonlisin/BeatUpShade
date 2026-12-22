@@ -35,14 +35,14 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
           </span>
           {report && (
             <span
-              className="inline-flex h-[14px] shrink-0 items-center whitespace-nowrap rounded-full px-1.5 text-[9px] font-semibold leading-none"
+              className="inline-flex h-[14px] shrink-0 items-center whitespace-nowrap rounded-full px-1.5 text-[10px] font-semibold leading-none"
               style={{ color: levelColor(level), background: levelFill(level) }}
             >
               {t(COMPAT_LEVEL_LABELS[level])}
             </span>
           )}
         </div>
-        <GlassButton size="sm" className="h-6 shrink-0 px-2 text-[10px] btn-label-sm" onClick={onRun} disabled={running}>
+        <GlassButton size="sm" className="h-6 shrink-0 px-2 text-[11px] btn-label-sm" onClick={onRun} disabled={running}>
           {running ? t("检测中…") : t("重新检测")}
         </GlassButton>
       </div>
@@ -51,13 +51,13 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
 
       {report && (
         <div className="flex items-start justify-between gap-1.5">
-          <p className="min-w-0 flex-1 text-[10px] leading-tight text-[color:var(--tx-2)]">
+          <p className="min-w-0 flex-1 text-[11px] leading-tight text-[color:var(--tx-2)]">
             {issueCount > 0 ? t("{n} 项待处理：{issue}", { n: issueCount, issue: firstIssue }) : t("检查完成")}
           </p>
           <button
             type="button"
             onClick={() => setOpen((current) => !current)}
-            className="hit-glass shrink-0 whitespace-nowrap rounded-full px-1.5 py-[2px] text-[9px] leading-none text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass shrink-0 whitespace-nowrap rounded-full px-1.5 py-[2px] text-[10px] leading-none text-[color:var(--tx-2)] hover:text-[color:var(--tx-hi)]"
           >
             {open ? t("收起明细") : t("明细")}
           </button>
@@ -74,9 +74,9 @@ export function CompatPanel({ report, running, onRun }: CompatPanelProps) {
                 style={{ background: levelColor(item.level) }}
               />
               <div className="min-w-0">
-                <p className="text-[10px] leading-tight text-[color:var(--tx-1)]">{compatTitle(item)}</p>
+                <p className="text-[11px] leading-tight text-[color:var(--tx-1)]">{compatTitle(item)}</p>
                 {item.level !== "ok" && (
-                  <p className="text-[9px] leading-snug text-[color:var(--tx-3)]">{compatDetail(item)}</p>
+                  <p className="text-[10px] leading-snug text-[color:var(--tx-3)]">{compatDetail(item)}</p>
                 )}
               </div>
             </div>

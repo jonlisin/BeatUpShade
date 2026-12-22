@@ -105,15 +105,15 @@ function PresetEditorApp() {
       <div className="editor-card">
         <div className="editor-head" onPointerDown={startDrag}>
           <div className="min-w-0">
-            <h1 className="text-[17px] font-semibold">{t("添加或覆盖宽度预设")}</h1>
-            <p className="mt-1 text-[13px] opacity-70">{t("保存常用挡板宽度，便于在控制台或悬浮条中调用。")}</p>
+            <h1 className="text-[18px] font-semibold">{t("添加或覆盖宽度预设")}</h1>
+            <p className="mt-1 text-[14px] opacity-70">{t("保存常用挡板宽度，便于在控制台或悬浮条中调用。")}</p>
           </div>
           <button
             type="button"
             aria-label={t("关闭")}
             title={t("关闭（Esc）")}
             onClick={() => void closeWindow()}
-            className="hit-glass grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] leading-none text-[color:var(--tx-3)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] leading-none text-[color:var(--tx-3)] hover:text-[color:var(--tx-hi)]"
           >
             ✕
           </button>
@@ -165,14 +165,14 @@ function PresetEditorApp() {
           <button
             type="button"
             onClick={() => void closeWindow()}
-            className="hit-glass h-10 flex-1 rounded-full text-[13px] font-semibold text-[color:var(--accent)] hover:text-[color:var(--tx-hi)]"
+            className="hit-glass h-10 flex-1 rounded-full text-[14px] font-semibold text-[color:var(--accent)] hover:text-[color:var(--tx-hi)]"
           >
             {t("取消")}
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            className="hit-sheen h-10 flex-1 rounded-full bg-[#7867ff] text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(120,103,255,0.4)] hover:brightness-110"
+            className="hit-sheen h-10 flex-1 rounded-full bg-[#7867ff] text-[14px] font-semibold text-white shadow-[0_4px_14px_rgba(120,103,255,0.4)] hover:brightness-110"
           >
             {t("保存")}
           </button>
