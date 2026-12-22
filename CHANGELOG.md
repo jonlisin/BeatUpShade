@@ -4,22 +4,16 @@
 
 Notable changes to BeatUpShade are recorded here.
 
-## [1.3.6] - 2026-12-22
-
-### Added
-
-- Theme and language controls moved out of Settings and into the header: one icon cycles follow-the-system, light and dark, and the two-letter chip opens 简 / 繁 / EN. Both apply immediately, and the header stays on one line with all three languages.
-
-### Changed
-
-- Every clickable control now shares one liquid-glass skin: the header pills, the language menu and its options, preset chips, the compatibility details toggle, shortcut recorder rows, the guide and preset dialogs, the preset editor buttons, the colour swatch frame and the preset summary. The skin is pure CSS, so the canvas budget from 1.3.3 is untouched.
-- The elevation button uses the Fluent shield glyph instead of a star.
+## [1.3.7] - 2026-12-22
 
 ### Fixed
 
-- The onboarding guide was hard-wired to the dark palette: it now follows the theme, with a light veil, a light panel and readable buttons.
-- Switching language in light theme flashed the dark shell first. The window no longer reloads on a language change, and each entry paints the stored theme before the first frame.
-- The compatibility self-check was half untranslated: all twelve check titles and explanations were fixed Chinese strings from Rust, and the level badge bypassed the translator. The backend now reports a stable key plus the numbers to fill in, and every sentence is translated for Traditional Chinese and English.
-- The compatibility header could wrap or overflow once the level badge appeared; the details toggle moved onto the summary row. The badge and the "Compatibility" label now sit on one baseline, and the level colours are darkened in light theme so the amber badge is legible on a white card.
+- **F12 stopped working whenever the shades were hidden.** The key was read by the overlay poller, which parks on a wait signal while nothing is being followed, so pressing F12 after hiding the shades, or before a game window had been picked, did nothing at all even though the tray menu and the console button still toggled the bar. F12 now rides the existing low-level keyboard hook and toggles the bar from its own thread, independent of the shade state.
+- **F12 could pull focus away from the game.** Showing the bar called `set_focus` unconditionally, which stole keyboard focus mid-match and could minimise an exclusive-fullscreen game. The shortcut and the two automatic show paths now open the bar without focus; only a click in the app or the tray hands it focus.
+- **The bar could open off screen.** The saved position is a physical coordinate, so after unplugging a display or shrinking the resolution it pointed outside every work area. A position that would leave less than a third of the bar visible is now ignored and the bar opens bottom-centre on the primary display.
+
+### Changed
+
+- Dragging the bar no longer rewrites the settings file on every window move event. The toolbar UI already persists the position with a debounce, so the duplicate writer (and the risk of two writers racing over settings) is gone.
 
 Older entries live on the [GitHub Releases](https://github.com/jonlisin/BeatUpShade/releases) page: each release there lists what changed since the previous stable version.

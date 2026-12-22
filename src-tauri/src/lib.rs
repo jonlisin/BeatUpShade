@@ -116,7 +116,7 @@ pub fn run() {
 
             // Optional: bring the mini toolbar up together with the app.
             if setting_flag(app.handle(), "miniToolbarAutoShowOnLaunch") {
-                if let Err(error) = commands::toggle_mini_toolbar_impl(app.handle()) {
+                if let Err(error) = commands::toggle_mini_toolbar_impl(app.handle(), false) {
                     eprintln!("Failed to show the mini toolbar at launch: {error}");
                 }
             }
@@ -133,12 +133,10 @@ pub fn run() {
                 return;
             }
             if window.label() == "mini-toolbar" {
-                if let WindowEvent::Moved(position) = event {
-                    if let Err(error) = store::save_mini_toolbar_position(window.app_handle(), *position)
-                    {
-                        eprintln!("Failed to save mini toolbar position: {error}");
-                    }
-                }
+                // The window itself persists its position (debounced in the
+                // toolbar UI), so nothing to do here: writing the settings file
+                // on every `Moved` event during a drag both stuttered and raced
+                // the UI's own save.
                 return;
             }
             if window.label() != "main" {
@@ -153,7 +151,7 @@ pub fn run() {
                 {
                     if let Some(toolbar) = window.app_handle().get_webview_window("mini-toolbar") {
                         if !toolbar.is_visible().unwrap_or(false) {
-                            let _ = commands::toggle_mini_toolbar_impl(window.app_handle());
+                            let _ = commands::toggle_mini_toolbar_impl(window.app_handle(), false);
                         }
                     }
                 }

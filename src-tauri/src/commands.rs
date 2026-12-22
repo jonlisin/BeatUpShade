@@ -121,51 +121,93 @@ pub fn set_selected_mask(
     Ok(())
 }
 
-pub fn toggle_mini_toolbar_impl(app: &tauri::AppHandle) -> Result<(), String> {
+/// Toggle the mini toolbar. `focus` is false for the shortcuts and the automatic
+/// show paths: taking focus away from the game is exactly what the toolbar is
+/// meant to avoid, while a click from the app or the tray may hand it focus.
+pub fn toggle_mini_toolbar_impl(app: &tauri::AppHandle, focus: bool) -> Result<(), String> {
     let toolbar = app
         .get_webview_window("mini-toolbar")
         .ok_or_else(|| "找不到悬浮条窗口".to_string())?;
     if toolbar.is_visible().map_err(|error| error.to_string())? {
-        toolbar.hide().map_err(|error| error.to_string())
-    } else {
-        let saved_position = match store::read_value(app) {
-            Ok(Some(settings)) => settings.get("miniToolbarPosition").and_then(|position| {
-                Some((
-                    i32::try_from(position.get("x")?.as_i64()?).ok()?,
-                    i32::try_from(position.get("y")?.as_i64()?).ok()?,
-                ))
-            }),
-            Ok(None) => None,
-            Err(error) => {
-                eprintln!("Failed to read mini toolbar position: {error}");
-                None
-            }
-        };
-        if let Some((x, y)) = saved_position {
-            toolbar
-                .set_position(PhysicalPosition::new(x, y))
-                .map_err(|error| error.to_string())?;
-        } else if let Some(monitor) = toolbar
-            .primary_monitor()
-            .map_err(|error| error.to_string())?
-        {
-            let work_area = monitor.work_area();
-            let size = toolbar.outer_size().map_err(|error| error.to_string())?;
-            let x =
-                work_area.position.x + work_area.size.width.saturating_sub(size.width) as i32 / 2;
-            let y = work_area.position.y + work_area.size.height.saturating_sub(size.height) as i32;
-            toolbar
-                .set_position(PhysicalPosition::new(x, y))
-                .map_err(|error| error.to_string())?;
-        }
-        toolbar.show().map_err(|error| error.to_string())?;
-        toolbar.set_focus().map_err(|error| error.to_string())
+        return toolbar.hide().map_err(|error| error.to_string());
     }
+
+    let size = toolbar.outer_size().map_err(|error| error.to_string())?;
+    let saved_position = match store::read_value(app) {
+        Ok(Some(settings)) => settings.get("miniToolbarPosition").and_then(|position| {
+            Some((
+                i32::try_from(position.get("x")?.as_i64()?).ok()?,
+                i32::try_from(position.get("y")?.as_i64()?).ok()?,
+            ))
+        }),
+        Ok(None) => None,
+        Err(error) => {
+            eprintln!("Failed to read mini toolbar position: {error}");
+            None
+        }
+    };
+
+    // A saved position is a physical coordinate, so it can point at a display
+    // that is no longer attached (or outside a shrunken resolution). Reusing it
+    // there makes the toolbar open off screen, which looks like F12 doing
+    // nothing, so the default spot is used instead.
+    if let Some((x, y)) = saved_position.filter(|&(x, y)| toolbar_reachable(app, (x, y), size))
+    {
+        toolbar
+            .set_position(PhysicalPosition::new(x, y))
+            .map_err(|error| error.to_string())?;
+    } else if let Some(monitor) = toolbar
+        .primary_monitor()
+        .map_err(|error| error.to_string())?
+    {
+        let work_area = monitor.work_area();
+        let x = work_area.position.x + work_area.size.width.saturating_sub(size.width) as i32 / 2;
+        let y = work_area.position.y + work_area.size.height.saturating_sub(size.height) as i32;
+        toolbar
+            .set_position(PhysicalPosition::new(x, y))
+            .map_err(|error| error.to_string())?;
+    }
+
+    toolbar.show().map_err(|error| error.to_string())?;
+    if focus {
+        toolbar.set_focus().map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// Whether a good part of the toolbar would still be on screen at `(x, y)`.
+fn toolbar_reachable(
+    app: &tauri::AppHandle,
+    position: (i32, i32),
+    size: tauri::PhysicalSize<u32>,
+) -> bool {
+    let monitors = app.available_monitors().unwrap_or_default();
+    let width = i64::from(size.width);
+    let height = i64::from(size.height);
+    if width <= 0 || height <= 0 {
+        return false;
+    }
+    let left_edge = i64::from(position.0);
+    let top_edge = i64::from(position.1);
+    monitors.iter().any(|monitor| {
+        let area = monitor.work_area();
+        let left = i64::from(area.position.x);
+        let top = i64::from(area.position.y);
+        let right = left + i64::from(area.size.width);
+        let bottom = top + i64::from(area.size.height);
+        // Intersection box; a third of the slab has to stay visible so the drag
+        // handle and the presets row remain reachable.
+        let visible_width = (left_edge + width).min(right) - left_edge.max(left);
+        let visible_height = (top_edge + height).min(bottom) - top_edge.max(top);
+        visible_width > 0
+            && visible_height > 0
+            && visible_width * visible_height * 3 >= width * height
+    })
 }
 
 #[tauri::command]
 pub fn toggle_mini_toolbar(app: tauri::AppHandle) -> Result<(), String> {
-    toggle_mini_toolbar_impl(&app)
+    toggle_mini_toolbar_impl(&app, true)
 }
 
 #[tauri::command]

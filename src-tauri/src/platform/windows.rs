@@ -17,6 +17,27 @@ type MouseHook = *mut c_void;
 static PICKER_MOUSE_CLICKED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// Set once the keyboard hook is live; every F12 press is forwarded here so the
+/// toolbar toggle never has to wait for the overlay poller to wake up.
+static F12_SENDER: std::sync::OnceLock<std::sync::mpsc::Sender<()>> = std::sync::OnceLock::new();
+
+/// Time of the last accepted F12 press, in epoch milliseconds. Holding the key
+/// repeats the key-down message; the gate keeps that from flickering the bar.
+static F12_GATE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn f12_accepted() -> bool {
+    use std::sync::atomic::Ordering;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as u64)
+        .unwrap_or(0);
+    if now.saturating_sub(F12_GATE.load(Ordering::Relaxed)) < 250 {
+        return false;
+    }
+    F12_GATE.store(now, Ordering::Relaxed);
+    true
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Rect {
@@ -157,6 +178,18 @@ unsafe extern "system" fn keyboard_hook(code: i32, message: usize, data: isize) 
     };
     let is_key_down = matches!(message, 0x0100 | 0x0104);
     let vk = unsafe { (*(data as *const KeyboardHookData)).vk_code };
+    // F12 belongs to the mini toolbar and stays live even with the shades down,
+    // so it is handled here, on the hook, instead of inside the overlay poller
+    // (which parks on a condvar whenever nothing is being followed). The worker
+    // thread does the window work; this callback only hands the press over.
+    if code >= 0 && is_key_down && vk == 0x7B {
+        if f12_accepted() {
+            if let Some(sender) = F12_SENDER.get() {
+                let _ = sender.send(());
+            }
+        }
+        return unsafe { CallNextHookEx(std::ptr::null_mut(), code, message, data) };
+    }
     let is_arrow = matches!(vk, 0x25..=0x28);
     let should_consume = code >= 0 && is_key_down && is_arrow && {
         let selected = state.selected_mask.lock().ok();
@@ -314,10 +347,27 @@ pub fn track_window(app: AppHandle, target: std::sync::Arc<crate::state::AppStat
     thread::spawn(run_picker_mouse_hook);
     let keyboard_target = target.clone();
     thread::spawn(move || run_keyboard_hook(keyboard_target));
+
+    // F12 -> mini toolbar, on its own thread: pressing it must not depend on the
+    // overlay being visible, and the toggle must not run inside the keyboard
+    // hook callback (a low-level hook that dawdles gets unhooked by Windows).
+    {
+        let (sender, receiver) = std::sync::mpsc::channel::<()>();
+        let _ = F12_SENDER.set(sender);
+        let app = app.clone();
+        thread::spawn(move || {
+            for _ in receiver {
+                // No focus: the point of the toolbar is to keep the game focused.
+                if let Err(error) = toggle_mini_toolbar(&app, false) {
+                    eprintln!("Failed to toggle mini toolbar: {error}");
+                }
+            }
+        });
+    }
+
     thread::spawn(move || {
         let mut last_bounds = None;
         let mut last_left_down = false;
-        let mut last_f12_down = false;
         let mut last_picker_mode = false;
         let mut picker_input_armed = false;
         let mut last_picker_screen = None;
@@ -346,14 +396,6 @@ pub fn track_window(app: AppHandle, target: std::sync::Arc<crate::state::AppStat
                 }
                 continue;
             }
-            let f12_down = unsafe { GetAsyncKeyState(0x7B) } < 0;
-            if f12_down && !last_f12_down {
-                if let Err(error) = toggle_mini_toolbar(&app) {
-                    eprintln!("Failed to toggle mini toolbar: {error}");
-                }
-            }
-            last_f12_down = f12_down;
-
             let left_state = unsafe { GetAsyncKeyState(0x01) };
             let left_down = left_state < 0;
             let left_clicked = (left_down && !last_left_down) || (left_state & 1 != 0);

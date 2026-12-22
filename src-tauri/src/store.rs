@@ -3,7 +3,7 @@
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager, PhysicalPosition};
+use tauri::{AppHandle, Manager};
 
 /// Keys an imported file must contain at least one of to be recognised as ours.
 const KNOWN_KEYS: [&str; 14] = [
@@ -46,7 +46,8 @@ pub fn read_value(app: &AppHandle) -> Result<Option<Value>, String> {
 }
 
 /// Write the settings document, keeping the per-machine mini toolbar position
-/// that the window event handler writes independently of the UI.
+/// when the incoming document does not carry one: that key belongs to the
+/// toolbar window, which persists it on its own after a drag.
 pub fn write_value(app: &AppHandle, mut settings: Value) -> Result<(), String> {
     let path = settings_file(app)?;
     if path.exists() {
@@ -66,28 +67,6 @@ pub fn write_value(app: &AppHandle, mut settings: Value) -> Result<(), String> {
             Err(error) => eprintln!("Failed to preserve mini toolbar position: {error}"),
         }
     }
-    let contents = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
-    fs::write(path, contents).map_err(|error| error.to_string())
-}
-
-pub fn save_mini_toolbar_position(
-    app: &AppHandle,
-    position: PhysicalPosition<i32>,
-) -> Result<(), String> {
-    let path = settings_file(app)?;
-    let mut settings = if path.exists() {
-        let contents = fs::read_to_string(&path).map_err(|error| error.to_string())?;
-        serde_json::from_str::<Value>(&contents).map_err(|error| error.to_string())?
-    } else {
-        serde_json::json!({})
-    };
-    let Some(settings) = settings.as_object_mut() else {
-        return Err("设置文件格式无效，无法保存悬浮条位置".to_string());
-    };
-    settings.insert(
-        "miniToolbarPosition".to_string(),
-        serde_json::json!({ "x": position.x, "y": position.y }),
-    );
     let contents = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
     fs::write(path, contents).map_err(|error| error.to_string())
 }
