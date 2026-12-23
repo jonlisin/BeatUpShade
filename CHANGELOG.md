@@ -4,6 +4,18 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.13] - 2026-12-23
+
+### Changed
+
+- **The three Appearance tabs are now equal-width four-character labels**: 位置大小 / 颜色图片 / 宽度预设, dropping the conjunction that made the three pills different widths. Simplified Chinese, Traditional Chinese and English were updated together.
+- **The preset grid shows at most nine tiles.** Three columns of three fill the panel exactly; the Expand button only appears past nine, so the list can no longer push itself out of view.
+
+### Fixed
+
+- **The Colour tab scrolled.** Vertical gaps were tightened, the background-image row is now a single label with the accepted formats moved into the Choose image button's tooltip, and the English status text was shortened to Not set / Selected instead of truncating to "Not sele…". Verified screen by screen in Simplified Chinese, Traditional Chinese and English, in both themes.
+- **Preset tiles on the mini toolbar still looked as if their top had been shaved.** The 16 px lock dot was anchored at `top/right: -3px`, straddling the 13 px corner of the 42 px tile and biting a notch out of the glass. The dot is now 9 px and sits inside the corner; it only appears under the pointer, on keyboard focus, or when the preset is locked, so the resting tile is one unbroken piece of glass. The glass gradients, top specular and hover lift are unchanged.
+
 ## [1.3.12] - 2026-12-23
 
 ### Fixed

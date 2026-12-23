@@ -67,8 +67,8 @@ const nextTheme = (mode: ThemeMode): ThemeMode =>
   THEME_CYCLE[(THEME_CYCLE.indexOf(mode) + 1) % THEME_CYCLE.length];
 
 const APPEARANCE_TABS = [
-  { value: "size", label: "位置与大小" },
-  { value: "style", label: "颜色与图片" },
+  { value: "size", label: "位置大小" },
+  { value: "style", label: "颜色图片" },
   { value: "presets", label: "宽度预设" },
 ] as const;
 
@@ -423,7 +423,7 @@ export function App() {
               )}
 
               {b.activeSub === "style" && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2">
                   <RangeSlider
                     size="sm"
                     label={t("挡板不透明度")}
@@ -459,7 +459,7 @@ export function App() {
                     onChange={(checked) => actions.update({ showRuler: checked })}
                   />
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-[color:var(--tx-1)]">{t("背景图片（PNG、SVG、JPEG、WebP、GIF、BMP）")}</span>
+                    <span className="text-xs text-[color:var(--tx-1)]">{t("背景图片")}</span>
                     <div className="flex items-center gap-2">
                       <input
                         ref={fileInputRef}
@@ -478,8 +478,14 @@ export function App() {
                           e.target.value = "";
                         }}
                       />
-                      <GlassButton size="sm" onClick={() => fileInputRef.current?.click()}>{t("选择图片")}</GlassButton>
-                      <span className="min-w-0 flex-1 truncate text-[12px] text-[color:var(--tx-2)]">
+                      <GlassButton
+                        size="sm"
+                        title={t("背景图片（PNG、SVG、JPEG、WebP、GIF、BMP）")}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {t("选择图片")}
+                      </GlassButton>
+                      <span className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--tx-2)]">
                         {settings.image ? t("已选择图片") : t("尚未选择")}
                       </span>
                       {settings.image && (
@@ -715,7 +721,7 @@ function PreviewScreen({ settings }: { settings: Settings }) {
 
 function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd: () => void }) {
   const { settings, actions } = b;
-  const visible = b.presetsExpanded ? settings.presets : settings.presets.slice(0, 10);
+  const visible = b.presetsExpanded ? settings.presets : settings.presets.slice(0, 9);
   // Local text drafts for each width input, so typing an intermediate value
   // like "190" or "182" is not clamped to 20 while still being entered.
   const [drafts, setDrafts] = useState<Record<number, string>>({});
@@ -752,7 +758,7 @@ function PresetPanel({ b, onAdd }: { b: ReturnType<typeof useBeatUpShade>; onAdd
           </button>
         ))}
       </div>
-      {settings.presets.length > 10 && (
+      {settings.presets.length > 9 && (
         <GlassButton size="sm" onClick={() => b.setPresetsExpanded(!b.presetsExpanded)}>
           {b.presetsExpanded ? t("收起") : t("展开（{n} 个）", { n: settings.presets.length })}
         </GlassButton>
