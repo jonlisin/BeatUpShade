@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { GlassButton, GlassCard } from "@/components/liquid-glass";
 import { cachedUpdateResult, checkForUpdates, describeProgress, hasPendingInstall, installPendingUpdate, installerUrl, lastUpdaterError, openReleasePage, type InstallProgress, type UpdateCheck } from "../update-check";
 import { t } from "../../shared/i18n";
+import appIcon from "../../../src-tauri/icons/128x128.png";
 
 type AboutPanelProps = {
   version: string;
@@ -157,7 +158,14 @@ export function AboutPanel({ version, notice, onStatus }: AboutPanelProps) {
       <div className="flex min-w-0 flex-col gap-1.5">
         <GlassCard className="p-2">
           <div className="flex items-center gap-2">
-            <div className="logo-tile grid h-8 w-8 shrink-0 place-items-center text-sm font-bold"><span>B</span></div>
+            {/* The shipped app icon, same art as the header, taskbar and installer: the
+                letter tile this used to be looked like a different product next to them. */}
+            <img
+              src={appIcon}
+              alt=""
+              draggable={false}
+              className="logo-tile h-8 w-8 shrink-0 object-contain"
+            />
             <div className="min-w-0">
               <p className="truncate text-[13px] font-extrabold tracking-tight">
                 {t("激舞挡板 BeatUpShade")}

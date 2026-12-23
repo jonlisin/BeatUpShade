@@ -528,9 +528,13 @@ export function App() {
                   checked={settings.shortcutsEnabled}
                   onChange={(checked) => actions.update({ shortcutsEnabled: checked })}
                 />
-                <p className="shell-hint">
-                  <span className="block">{t("点击按键框后按新组合键；方向键固定用于微调挡板。")}</span>
-                  <span className="block">{t("F3、Esc、Ctrl+N 与 F12 在游戏窗口下同样可用。")}</span>
+                {/* One flowing paragraph, not two stacked blocks: each fact was a single
+                    short line, so stacking them left the right half of the card empty.
+                    `shell-hint-flush` turns off the balancing used elsewhere, which would
+                    otherwise keep splitting these into two half-width lines. */}
+                <p className="shell-hint shell-hint-flush">
+                  {t("点击按键框后按新组合键；方向键固定用于微调挡板。")}{" "}
+                  {t("F3、Esc、Ctrl+N 与 F12 在游戏窗口下同样可用。")}
                 </p>
               </div>
             </GlassCard>

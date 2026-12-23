@@ -1,3 +1,10 @@
+## [1.3.15] - 2026-12-23
+
+### Changed
+
+- The hint under the shortcut switches on the Shortcuts page is one flowing paragraph again: it used to be two stacked one-line facts, which balanced into half-width lines and left the right half of the card empty.
+- The About page now shows the shipped app icon in place of the letter tile, matching the header, taskbar, tray and installer.
+
 ## [1.3.14] - 2026-12-23
 
 ### Fixed
