@@ -57,6 +57,8 @@ export type Settings = {
   language: LanguageMode;
   /** Light, dark or follow the system; applies to the main window and the mini toolbar. */
   theme: ThemeMode;
+  /** Stored layout of this document; bumped when a one-off migration has to run. */
+  settingsVersion?: number;
 };
 
 export type TargetWindow = {
@@ -97,10 +99,11 @@ export const defaults: Settings = {
   },
   onboardingDone: false,
   closeBehavior: "quit",
-  miniToolbarAutoShowOnLaunch: false,
+  miniToolbarAutoShowOnLaunch: true,
   miniToolbarAutoShowOnMinimize: false,
   language: "system",
   theme: "system",
+  settingsVersion: 2,
 };
 
 /** Actions with a rebindable accelerator, in display order. */
@@ -201,6 +204,10 @@ export function normalizeSettings(value: unknown): Settings {
     return { ...defaults, presets: defaults.presets.map((preset) => ({ ...preset })) };
   }
   const parsed = value as Partial<Settings>;
+  // v1 stored the toolbar explicitly, so every existing document says "off" even though
+  // the shipped default is now "on". The switch belongs to the user from here on: this
+  // lifts the old documents to the new default exactly once, and their next choice sticks.
+  const liftToolbarDefault = Number(parsed.settingsVersion ?? 1) < 2;
   const oldBuiltInPresetCount = Array.isArray(parsed.presets)
     && parsed.presets.length >= 10
     && parsed.presets.slice(0, 10).every((item, index) => {
@@ -236,9 +243,11 @@ export function normalizeSettings(value: unknown): Settings {
     shortcuts: normalizeShortcuts(parsed.shortcuts),
     onboardingDone: typeof parsed.onboardingDone === "boolean" ? parsed.onboardingDone : defaults.onboardingDone,
     closeBehavior: parsed.closeBehavior === "tray" ? "tray" : defaults.closeBehavior,
-    miniToolbarAutoShowOnLaunch: typeof parsed.miniToolbarAutoShowOnLaunch === "boolean"
-      ? parsed.miniToolbarAutoShowOnLaunch
-      : defaults.miniToolbarAutoShowOnLaunch,
+    miniToolbarAutoShowOnLaunch: liftToolbarDefault
+      ? true
+      : typeof parsed.miniToolbarAutoShowOnLaunch === "boolean"
+        ? parsed.miniToolbarAutoShowOnLaunch
+        : defaults.miniToolbarAutoShowOnLaunch,
     miniToolbarAutoShowOnMinimize: typeof parsed.miniToolbarAutoShowOnMinimize === "boolean"
       ? parsed.miniToolbarAutoShowOnMinimize
       : defaults.miniToolbarAutoShowOnMinimize,

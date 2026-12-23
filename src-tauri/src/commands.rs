@@ -6,7 +6,10 @@ use crate::state::{
 };
 use crate::{compat, elevation, platform, shortcuts, store, tray};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock, atomic::Ordering};
+use std::sync::{
+    Arc, Mutex, OnceLock,
+    atomic::{AtomicBool, Ordering},
+};
 use tauri::{Emitter, Manager, PhysicalPosition, State};
 
 #[tauri::command]
@@ -238,6 +241,13 @@ pub fn toggle_mini_toolbar_from_key(app: tauri::AppHandle) -> Result<(), String>
 /// because opening the editor reloads it, which wipes any state the page was holding.
 static PRESET_EDITOR_TARGET: OnceLock<Mutex<Option<usize>>> = OnceLock::new();
 
+/// Whether the editor has been asked to open since the last time it was hidden.
+///
+/// The window exists from launch and its page loads immediately, so "the page is
+/// running" cannot stand in for "the user asked for the editor": without this the
+/// editor measured itself and showed up beside the main window on every start.
+static PRESET_EDITOR_REQUESTED: AtomicBool = AtomicBool::new(false);
+
 fn preset_editor_target_slot() -> &'static Mutex<Option<usize>> {
     PRESET_EDITOR_TARGET.get_or_init(|| Mutex::new(None))
 }
@@ -250,6 +260,7 @@ pub fn open_preset_editor(app: tauri::AppHandle, target: Option<usize>) -> Resul
     if let Ok(mut slot) = preset_editor_target_slot().lock() {
         *slot = target;
     }
+    PRESET_EDITOR_REQUESTED.store(true, Ordering::SeqCst);
     // Hide first, then reload: the window shows the previous session's form for a
     // frame otherwise, and the jump from the old height to the new one is exactly
     // the flash this avoids. The page itself shows the window once it has laid out
@@ -284,8 +295,16 @@ pub fn preset_editor_target() -> Option<usize> {
     preset_editor_target_slot().lock().ok().and_then(|slot| *slot)
 }
 
+/// Read once by the editor on load: it only shows itself when this open was asked for,
+/// not when the page merely came up with the rest of the app.
+#[tauri::command]
+pub fn preset_editor_requested() -> bool {
+    PRESET_EDITOR_REQUESTED.load(Ordering::SeqCst)
+}
+
 #[tauri::command]
 pub fn hide_preset_editor(app: tauri::AppHandle) -> Result<(), String> {
+    PRESET_EDITOR_REQUESTED.store(false, Ordering::SeqCst);
     if let Some(editor) = app.get_webview_window("preset-editor") {
         editor.hide().map_err(|error| error.to_string())?;
     }

@@ -1,3 +1,14 @@
+## [1.3.14] - 2026-12-23
+
+### Fixed
+
+- The add-preset window no longer flashes up beside the main window at launch: the backend now records whether the editor was actually asked to open, and the page only shows itself for a requested open.
+- The mini toolbar preset tile no longer looks shaved at the top: the preset area keeps 4 px of headroom so the 1 px hover lift and the lock pip are no longer clipped, and the lock pip is back to its original size and corner position.
+
+### Changed
+
+- "Show the mini toolbar on launch" now defaults to on; existing settings are lifted to the new default once and then follow the user's own choice.
+
 # Changelog
 
 > **Run as administrator for seamless in-game shade interaction.** With administrator rights the shades sit above the game window and receive mouse input, so you can select and adjust them without clicking back to the desktop. Launch the elevated instance from the **Run as administrator** button at the top-right of the main window, or right-click the executable and choose **Run as administrator**. BeatUpShade starts unelevated on purpose: an always-elevated launch made a declined UAC prompt or a failed elevated instance fight the standard one through the single-instance guard.

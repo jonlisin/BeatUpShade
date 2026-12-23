@@ -36,6 +36,16 @@ fn setting_flag(app: &tauri::AppHandle, key: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// `setting_flag` for an option that is on unless the user turned it off: with no
+/// settings file yet, the first launch must still start from the shipped default.
+fn setting_flag_default_on(app: &tauri::AppHandle, key: &str) -> bool {
+    store::read_value(app)
+        .ok()
+        .flatten()
+        .and_then(|settings| settings.get(key).and_then(|value| value.as_bool()))
+        .unwrap_or(true)
+}
+
 /// Read one string value out of the persisted settings document.
 fn setting_text(app: &tauri::AppHandle, key: &str) -> Option<String> {
     store::read_value(app)
@@ -118,7 +128,7 @@ pub fn run() {
             }
 
             // Optional: bring the mini toolbar up together with the app.
-            if setting_flag(app.handle(), "miniToolbarAutoShowOnLaunch") {
+            if setting_flag_default_on(app.handle(), "miniToolbarAutoShowOnLaunch") {
                 if let Err(error) = commands::toggle_mini_toolbar_impl(app.handle(), false) {
                     eprintln!("Failed to show the mini toolbar at launch: {error}");
                 }
@@ -207,6 +217,7 @@ pub fn run() {
             commands::open_preset_editor,
             commands::show_preset_editor,
             commands::preset_editor_target,
+            commands::preset_editor_requested,
             commands::hide_preset_editor,
             commands::load_settings,
             commands::save_settings,

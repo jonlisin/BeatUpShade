@@ -47,6 +47,7 @@ export const commands = {
   openPresetEditor: "open_preset_editor",
   showPresetEditor: "show_preset_editor",
   presetEditorTarget: "preset_editor_target",
+  presetEditorRequested: "preset_editor_requested",
   hidePresetEditor: "hide_preset_editor",
   loadSettings: "load_settings",
   saveSettings: "save_settings",

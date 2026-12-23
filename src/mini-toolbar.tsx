@@ -36,11 +36,13 @@ const BAR_PADDING_Y = 20; // 10 top + 10 bottom
 const ROW_GAP = 5;
 const MAIN_ROW_MIN = 52; // a single row is slightly taller than a chip
 const SLIDER_ROW = 27;
+/** Vertical padding of the presets area: headroom for the 1 px hover lift, mirrored from the CSS. */
+const PRESETS_PAD_Y = 4;
 
 /** Height of the preset area for `rows` unfolded rows of chips. */
 function rowsHeight(rows: number): number {
   if (rows <= 1) return MAIN_ROW_MIN;
-  return rows * CHIP + (rows - 1) * CHIP_GAP;
+  return rows * CHIP + (rows - 1) * CHIP_GAP + PRESETS_PAD_Y * 2;
 }
 
 /** The window height that shows `rows` preset rows plus the pinned width row, and nothing more. */

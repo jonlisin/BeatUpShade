@@ -67,6 +67,10 @@ function PresetEditorApp() {
   const [widthText, setWidthText] = useState<string>(String(store.settings.width));
   const [draftWidth, setDraftWidth] = useState<number>(store.settings.width);
   const [ready, setReady] = useState(false);
+  // The window exists from launch and loads this page right away, so being loaded is not
+  // the same as having been opened: at startup the editor must stay hidden instead of
+  // measuring itself and popping up beside the main window.
+  const [requested, setRequested] = useState(false);
   // Editing one preset in place (double-clicked in the mini toolbar) instead of the
   // add / overwrite form: the picker is hidden and the two fields act on that preset.
   const [editing, setEditing] = useState(false);
@@ -77,18 +81,21 @@ function PresetEditorApp() {
       const presets = store.settings.presets;
       // The window is reloaded on every open, so the backend hands over which preset
       // to edit; anything else opens the add / overwrite form as before.
-      let requested: number | null = null;
+      let requestedTarget: number | null = null;
+      let opened = true;
       if (isTauri) {
         try {
-          requested = await invokeTauri<number | null>(commands.presetEditorTarget);
+          requestedTarget = await invokeTauri<number | null>(commands.presetEditorTarget);
+          opened = await invokeTauri<boolean>(commands.presetEditorRequested);
         } catch {
-          requested = null;
+          requestedTarget = null;
         }
       }
-      const preset = requested === null ? undefined : presets[requested];
-      if (preset && requested !== null) {
+      setRequested(opened);
+      const preset = requestedTarget === null ? undefined : presets[requestedTarget];
+      if (preset && requestedTarget !== null) {
         setEditing(true);
-        setTarget(String(requested));
+        setTarget(String(requestedTarget));
         setName(preset.name);
         setWidthText(String(preset.width));
         setDraftWidth(preset.width);
@@ -109,7 +116,7 @@ function PresetEditorApp() {
   // Chromium stops requestAnimationFrame callbacks for hidden documents, so waiting on a
   // frame would leave the editor invisible for ever.
   useLayoutEffect(() => {
-    if (!ready) return undefined;
+    if (!ready || !requested) return undefined;
     let cancelled = false;
     void (async () => {
       let measured = 0;
@@ -133,7 +140,7 @@ function PresetEditorApp() {
     return () => {
       cancelled = true;
     };
-  }, [ready]);
+  }, [ready, requested, editing]);
 
   const syncNameFromTarget = (nextTarget: string) => {
     const presets = store.settings.presets;
