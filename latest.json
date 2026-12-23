@@ -1,15 +1,15 @@
 {
-  "version": "1.3.11",
+  "version": "1.3.12",
   "notes": "Draft: the real notes come from release/notes.md before the release is published.",
-  "pub_date": "2026-12-23T04:58:31.439Z",
+  "pub_date": "2026-12-23T05:48:54.959Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTR0dZQ2NWMGd5ek1zQjEvQTd4MjcwRDBhMnRLaTc3RlhVUlFuT1FrUnFLUGMxUllrU3Zid1Vtb2R2UUYzS3FMMjRQcnM0V01BdjR4bko3L2JuQmlpWVgrdEczeVo4Z0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDAxOTA4CWZpbGU6QmVhdFVwU2hhZGVfMS4zLjExX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjMuMTEKbnpTRVIrRzh5R2N3VjIwT1R6enp6YlE5cG9HdXNYTDE2ZDVJaFhTUy80UnBYYXdFOW9JQnN5RDkvUGl5a2J0b1djeTlxclhtWjhOQlFBWCt4aUNJQUE9PQo=",
-      "url": "https://api.github.com/repos/jonlisin/BeatUpShade/releases/assets/925867566"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTR0dZQ2NWMGd5elBqOTh4TWRJVlJVQVhjNTNLZ0o4TXFkanhXRHE2cFEybzFMY0xKR2dYNDE2ZXBzcWJnUkw5WFVYbmI4VnlIcXpSRFBMcVl4ZldSYmsvd1p1RHN5cUFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDA0OTMxCWZpbGU6QmVhdFVwU2hhZGVfMS4zLjEyX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjMuMTIKTlZiTm12anN1UjczMi83V0w0WTVXRHMzeFNvRUR6WGIwNE5BalhGZEFPeXBLMnZoLzNXQUFVZzdWVHJ4N2xyM1VaSlBYT2twdmNqQzZWT2NWRDcwQlE9PQo=",
+      "url": "https://api.github.com/repos/jonlisin/BeatUpShade/releases/assets/926070301"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTR0dZQ2NWMGd5ek1zQjEvQTd4MjcwRDBhMnRLaTc3RlhVUlFuT1FrUnFLUGMxUllrU3Zid1Vtb2R2UUYzS3FMMjRQcnM0V01BdjR4bko3L2JuQmlpWVgrdEczeVo4Z0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDAxOTA4CWZpbGU6QmVhdFVwU2hhZGVfMS4zLjExX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjMuMTEKbnpTRVIrRzh5R2N3VjIwT1R6enp6YlE5cG9HdXNYTDE2ZDVJaFhTUy80UnBYYXdFOW9JQnN5RDkvUGl5a2J0b1djeTlxclhtWjhOQlFBWCt4aUNJQUE9PQo=",
-      "url": "https://api.github.com/repos/jonlisin/BeatUpShade/releases/assets/925867566"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTR0dZQ2NWMGd5elBqOTh4TWRJVlJVQVhjNTNLZ0o4TXFkanhXRHE2cFEybzFMY0xKR2dYNDE2ZXBzcWJnUkw5WFVYbmI4VnlIcXpSRFBMcVl4ZldSYmsvd1p1RHN5cUFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDA0OTMxCWZpbGU6QmVhdFVwU2hhZGVfMS4zLjEyX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjMuMTIKTlZiTm12anN1UjczMi83V0w0WTVXRHMzeFNvRUR6WGIwNE5BalhGZEFPeXBLMnZoLzNXQUFVZzdWVHJ4N2xyM1VaSlBYT2twdmNqQzZWT2NWRDcwQlE9PQo=",
+      "url": "https://api.github.com/repos/jonlisin/BeatUpShade/releases/assets/926070301"
     }
   }
 }
