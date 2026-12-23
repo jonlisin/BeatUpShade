@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createSettingsStore } from "@/shared/settings-store";
 import { clampPresetWidth, MASK_WIDTH_MAX, type WidthPreset } from "@/shared/settings";
@@ -16,21 +16,49 @@ document.body.classList.add("preset-editor-mode");
 
 const store = createSettingsStore();
 
-/** Window heights: the add / overwrite form, and the shorter in-place edit form. */
-const FORM_HEIGHT = 470;
-const EDIT_HEIGHT = 336;
+/** The card sits inside `.editor-root`, whose padding is not part of its own box. */
+const ROOT_PADDING = 16;
+/** Heights used when measuring cannot (a hidden webview that has not laid out yet). */
+const FALLBACK_HEIGHT = { form: 420, edit: 336 };
 
-/** Resize the window to `height`, keeping whatever width the user dragged it to. */
+/** Resize the window to `height`, keeping whatever width it has. */
 async function fitWindow(height: number): Promise<void> {
   try {
     const win = getCurrentWindow();
     const factor = await win.scaleFactor();
     const size = await win.innerSize();
-    if (Math.abs(size.height / factor - height) <= 1) return;
-    await win.setSize(new LogicalSize(size.width / factor, height));
+    if (Math.abs(size.height / factor - height) > 1) {
+      await win.setSize(new LogicalSize(size.width / factor, height));
+    }
   } catch (error) {
     console.error(t("调整预设编辑器高度失败："), error);
   }
+}
+
+/** The window's height for the card as it actually laid out.
+ *
+ * The card is measured rather than derived from a constant: font metrics and the
+ * display scale both move the natural height, and a too-small constant is what left
+ * the buttons under the bottom edge. Measuring happens while `editor-measuring` lifts
+ * the card out of the stretch, so it reports its content instead of the window. */
+async function fitToContent(): Promise<number> {
+  const card = document.querySelector<HTMLElement>(".editor-card");
+  const body = document.body;
+  body.classList.add("editor-measuring");
+  const height = card ? Math.ceil(card.getBoundingClientRect().height) + ROOT_PADDING : 0;
+  body.classList.remove("editor-measuring");
+  if (!card || height < 200) return 0;
+  try {
+    const win = getCurrentWindow();
+    const factor = await win.scaleFactor();
+    const size = await win.innerSize();
+    if (Math.abs(size.height / factor - height) > 1) {
+      await win.setSize(new LogicalSize(size.width / factor, height));
+    }
+  } catch (error) {
+    console.error(t("调整预设编辑器高度失败："), error);
+  }
+  return height;
 }
 
 function PresetEditorApp() {
@@ -72,13 +100,40 @@ function PresetEditorApp() {
         setDraftWidth(store.settings.width);
       }
       setReady(true);
-      // The edit form drops the preset picker, so it fits a shorter card: the window
-      // is sized to the form instead of leaving a band of empty glass under it.
-      if (isTauri) {
-        void fitWindow(preset ? EDIT_HEIGHT : FORM_HEIGHT);
-      }
     })();
   }, []);
+
+  // Lay out, resize to the card, and only then show: the window used to appear at the
+  // previous size and jump to this one, which is the flash that came with every open.
+  // A layout effect, not an animation frame: the window is still hidden at this point and
+  // Chromium stops requestAnimationFrame callbacks for hidden documents, so waiting on a
+  // frame would leave the editor invisible for ever.
+  useLayoutEffect(() => {
+    if (!ready) return undefined;
+    let cancelled = false;
+    void (async () => {
+      let measured = 0;
+      try {
+        measured = await fitToContent();
+      } catch (error: unknown) {
+        console.error(t("调整预设编辑器高度失败："), error);
+      }
+      if (cancelled || !isTauri) return;
+      // Showing the window is the one step that must not be skipped: a failed
+      // measurement falls back to the height the backend already applied.
+      try {
+        if (measured === 0) {
+          await fitWindow(editing ? FALLBACK_HEIGHT.edit : FALLBACK_HEIGHT.form);
+        }
+        await invokeTauri(commands.showPresetEditor);
+      } catch (error: unknown) {
+        console.error(t("显示预设编辑器失败："), error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [ready]);
 
   const syncNameFromTarget = (nextTarget: string) => {
     const presets = store.settings.presets;

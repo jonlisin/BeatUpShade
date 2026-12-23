@@ -90,6 +90,10 @@ body {
 }
 
 /* ---- Brand + drag handle ---------------------------------------------------- */
+/* No `-webkit-app-region: drag` here: Chromium treats such a region as a window
+   caption and forces the default arrow over it, so the grab cursor never showed.
+   The drag itself comes from `data-tauri-drag-region` (or the explicit
+   startDragging call in mini-toolbar.tsx), which leaves the cursor alone. */
 .mini-brand {
   display: flex;
   flex: 0 0 auto;
@@ -98,7 +102,6 @@ body {
   padding: 4px 6px;
   border-radius: 11px;
   cursor: grab;
-  -webkit-app-region: drag;
 }
 
 .mini-brand:active {
@@ -232,8 +235,45 @@ body {
   outline-offset: 2px;
 }
 
+.mini-chip-face:hover {
+  background:
+    radial-gradient(126% 114% at 28% -22%, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(160deg, rgba(104, 114, 155, 0.97), rgba(42, 49, 72, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 -3px 8px rgba(4, 7, 16, 0.24),
+    0 0 12px rgba(139, 123, 255, 0.34);
+  transform: translateY(-1px);
+}
+
+/* The lit sheen of the glass: a specular band across the top that answers the pointer,
+   which is what the kit's canvas layer used to draw before the tile became CSS. */
+.mini-chip-face::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 52%);
+  content: "";
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.mini-chip-face:hover::after {
+  opacity: 1;
+}
+
 .mini-chip-face:active {
-  transform: scale(0.965);
+  transform: scale(0.955);
+  box-shadow:
+    inset 0 2px 6px rgba(4, 7, 16, 0.42),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 0 6px rgba(120, 103, 255, 0.18);
+}
+
+.mini-chip-face:active::after {
+  opacity: 0.35;
 }
 
 .mini-chip[data-active="true"] .mini-chip-face {
@@ -271,7 +311,29 @@ html[data-theme="light"] .mini-chip[data-active="true"] .mini-chip-face {
     0 0 10px rgba(91, 69, 224, 0.26);
 }
 
+/* Hover on the lit tile: the violet deepens instead of falling back to the grey glass. */
+.mini-chip[data-active="true"] .mini-chip-face:hover {
+  background: linear-gradient(160deg, #a294ff, #745efb);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+    inset 0 -3px 9px rgba(46, 30, 138, 0.34),
+    0 0 14px rgba(120, 103, 255, 0.44);
+}
+
+html[data-theme="light"] .mini-chip-face:hover {
+  color: #161c2b;
+  background: linear-gradient(160deg, #ffffff, #e6ebf7);
+}
+
+html[data-theme="light"] .mini-chip[data-active="true"] .mini-chip-face:hover {
+  color: #ffffff;
+  background: linear-gradient(160deg, #9686ff, #6552f0);
+}
+
 .mini-chip-text {
+  position: relative;
+  z-index: 1;
   display: flex;
   min-width: 0;
   max-width: 100%;

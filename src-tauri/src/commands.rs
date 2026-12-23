@@ -250,8 +250,28 @@ pub fn open_preset_editor(app: tauri::AppHandle, target: Option<usize>) -> Resul
     if let Ok(mut slot) = preset_editor_target_slot().lock() {
         *slot = target;
     }
-    // Reload so the form reflects the latest settings every time it opens.
+    // Hide first, then reload: the window shows the previous session's form for a
+    // frame otherwise, and the jump from the old height to the new one is exactly
+    // the flash this avoids. The page itself shows the window once it has laid out
+    // and resized to its content (see show_preset_editor).
+    let _ = editor.hide();
+    if let Ok(size) = editor.inner_size() {
+        let factor = editor.scale_factor().unwrap_or(1.0);
+        let width = size.width as f64 / factor;
+        let height = if target.is_some() { 336.0 } else { 420.0 };
+        let _ = editor.set_size(tauri::LogicalSize::new(width, height));
+    }
     let _ = editor.eval("location.reload()");
+    Ok(())
+}
+
+/// Called by the editor once it is laid out at its final height, so the window is
+/// never shown mid-resize.
+#[tauri::command]
+pub fn show_preset_editor(app: tauri::AppHandle) -> Result<(), String> {
+    let editor = app
+        .get_webview_window("preset-editor")
+        .ok_or_else(|| "找不到预设编辑器窗口".to_string())?;
     editor.show().map_err(|error| error.to_string())?;
     editor.set_focus().map_err(|error| error.to_string())?;
     Ok(())

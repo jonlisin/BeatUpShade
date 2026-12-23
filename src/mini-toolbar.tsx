@@ -15,7 +15,7 @@ import { installDesktopShell } from "@/shared/desktop-shell";
 import { commands, emitTauri, events, invokeTauri, isTauri, listenTauri } from "@/shared/tauri";
 import "./app.css";
 import "./mini-toolbar.css";
-import { t } from "./shared/i18n";
+import { subscribeLocale, t } from "./shared/i18n";
 
 // A desktop window: no text selection, no context menu, no browser hotkeys.
 installDesktopShell();
@@ -62,6 +62,9 @@ function MiniToolbar() {
   const [expanded, setExpanded] = useState(false);
   const [dragging, setDragging] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+
+  // The settings push re-applies the locale in the store; this redraws the labels.
+  useEffect(() => subscribeLocale(refresh), []);
 
   const suppressClick = useRef(false);
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -337,6 +340,15 @@ function MiniToolbar() {
   }, []);
 
   // ---- Resize handle (bottom-right corner) -----------------------------------
+  // The bar is dragged by its handle. Doing it here rather than with Chromium's
+  // `app-region: drag` keeps the grab cursor: a caption region always reports the
+  // default arrow, whatever the CSS asks for.
+  const beginBarDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !isTauri) return;
+    void getCurrentWindow().startDragging().catch(() => undefined);
+  };
+
+  // ---- Resize handle (bottom-right corner) -----------------------------------
   const beginResize = async (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -386,7 +398,12 @@ function MiniToolbar() {
   return (
     <div className="mini-bar" ref={barRef} data-expanded={expanded ? "true" : "false"}>
       <div className="mini-row mini-row-main" ref={mainRowRef}>
-        <div className="mini-brand" data-tauri-drag-region aria-label={t("拖动悬浮条")} title={t("宽度预设 · 拖动可移动悬浮条")}>
+        <div
+          className="mini-brand"
+          aria-label={t("拖动悬浮条")}
+          title={t("宽度预设 · 拖动可移动悬浮条")}
+          onPointerDown={beginBarDrag}
+        >
           <span className="mini-grip" aria-hidden="true">
             <i /><i /><i /><i /><i /><i />
           </span>

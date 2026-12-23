@@ -56,7 +56,7 @@ Each release's notes live on the [GitHub Releases](https://github.com/jonlisin/B
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.3.11` is the current recommended download: grab `BeatUpShade_1.3.11_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.3.12` is the current recommended download: grab `BeatUpShade_1.3.12_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 

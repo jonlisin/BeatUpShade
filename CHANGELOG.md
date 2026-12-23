@@ -4,6 +4,16 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.12] - 2026-12-23
+
+### Fixed
+
+- **Minimise and close did nothing.** The frameless header called `minimize()` / `close()` on the window, but the capability only allowed `start-dragging` and `set-size`, so the two commands were rejected and the buttons looked dead. The capability now allows the window commands the chrome needs, and the drag attribute no longer sits on a header that wraps them: the mark, the title block and the empty band between the title and the controls are the handles, so a press on a button can only be a press.
+- **The rounded window had square corners.** Chromium paints its canvas colour over the whole window rectangle — dark under `color-scheme: dark`, white in the light theme — which squared off the corners of the card (and read as a pale shadow around them). The root is transparent now and the card is painted on `#root`, with paint containment so the full-window veils behind the guide and the dialogs are clipped to the same rounded edge.
+- **The preset editor flashed on every open.** The window was shown at the previous height and then jumped to another one once the page had loaded. It now opens hidden, is measured against the card it actually laid out (form, edit mode and every language lay out differently), resized once, and only then shown; the card also lost its outer shadow, and the buttons keep a 17 px margin from the bottom edge instead of sitting on it.
+- **No grab cursor over the mini toolbar handle, and no glass on its presets.** `-webkit-app-region: drag` makes Chromium treat the area as a window caption and forces the default arrow, whatever the CSS asks for; the drag is started explicitly instead, so the handle shows grab / grabbing again. Preset tiles regained their hover specular, rim light and press inset.
+- **The mini toolbar kept its old language.** The locale was only resolved when settings were saved, so a push from the main window changed the numbers but not the words. Applying settings now re-resolves the language and the open windows redraw; preset names stay as the user wrote them.
+
 ## [1.3.11] - 2026-12-23
 
 ### Changed

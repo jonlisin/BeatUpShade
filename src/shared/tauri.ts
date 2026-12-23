@@ -45,6 +45,7 @@ export const commands = {
   toggleMiniToolbarFromKey: "toggle_mini_toolbar_from_key",
   saveMiniToolbarPosition: "save_mini_toolbar_position",
   openPresetEditor: "open_preset_editor",
+  showPresetEditor: "show_preset_editor",
   presetEditorTarget: "preset_editor_target",
   hidePresetEditor: "hide_preset_editor",
   loadSettings: "load_settings",

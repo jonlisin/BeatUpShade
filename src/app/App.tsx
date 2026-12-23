@@ -180,9 +180,11 @@ export function App() {
 
   return (
     <main className="app-shell">
-      {/* The frameless window is moved by this title bar: every non-interactive part
-          of the header carries the drag attribute, the buttons inside stay clickable. */}
-      <header className="flex items-center gap-3 pb-0" data-tauri-drag-region>
+      {/* The frameless window is moved by its title bar. The drag attribute sits on the
+          mark, the title block and the empty band between them and the controls — never
+          on an element that wraps a button, so a click on minimise / close can only be
+          a click. */}
+      <header className="flex items-center gap-3 pb-0">
         {/* The mark is the shipped app icon, not a letter tile: what the user sees
             here matches the taskbar, the tray and the installer. The art carries its
             own silhouette, so it is placed unclipped and unadorned. */}
@@ -197,7 +199,10 @@ export function App() {
           <h1 className="text-[16px] font-extrabold tracking-tight">{t("激舞挡板 BeatUpShade")}</h1>
           <p className="mt-0.5 text-[12px] text-[color:var(--tx-3)]">{t("精准遮挡 · 专注视野 · 实时跟随")}</p>
         </div>
-        <div className="ml-auto flex shrink-0 flex-col items-end gap-[3px]">
+        {/* Empty band between the title and the controls: the part of the header a
+            pointer reaches for when it means to move the window. */}
+        <div className="flex-1 self-stretch" data-tauri-drag-region aria-hidden="true" />
+        <div className="flex shrink-0 flex-col items-end gap-[3px]">
           <div className="flex items-center gap-1.5">
             <button
               type="button"

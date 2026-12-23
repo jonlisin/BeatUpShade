@@ -205,6 +205,7 @@ pub fn run() {
             commands::toggle_mini_toolbar_from_key,
             commands::save_mini_toolbar_position,
             commands::open_preset_editor,
+            commands::show_preset_editor,
             commands::preset_editor_target,
             commands::hide_preset_editor,
             commands::load_settings,

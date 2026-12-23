@@ -26,6 +26,10 @@ export function createSettingsStore(): SettingsStore {
   setLocale(resolveLanguage(settings.language));
 
   function applyRoot(): void {
+    // The language lives in the same file as the theme, and every window keeps a copy
+    // of it: re-reading it here is what makes a change made in the main window reach
+    // the already-open mini toolbar and preset editor.
+    setLocale(resolveLanguage(settings.language));
     applySettingsToRoot(settings);
   }
 
