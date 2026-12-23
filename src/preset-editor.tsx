@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createSettingsStore } from "@/shared/settings-store";
 import { clampPresetWidth, MASK_WIDTH_MAX, type WidthPreset } from "@/shared/settings";
 import { installDesktopShell } from "@/shared/desktop-shell";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invokeTauri, commands, isTauri } from "@/shared/tauri";
 import "./app.css";
@@ -15,22 +16,68 @@ document.body.classList.add("preset-editor-mode");
 
 const store = createSettingsStore();
 
+/** Window heights: the add / overwrite form, and the shorter in-place edit form. */
+const FORM_HEIGHT = 470;
+const EDIT_HEIGHT = 336;
+
+/** Resize the window to `height`, keeping whatever width the user dragged it to. */
+async function fitWindow(height: number): Promise<void> {
+  try {
+    const win = getCurrentWindow();
+    const factor = await win.scaleFactor();
+    const size = await win.innerSize();
+    if (Math.abs(size.height / factor - height) <= 1) return;
+    await win.setSize(new LogicalSize(size.width / factor, height));
+  } catch (error) {
+    console.error(t("调整预设编辑器高度失败："), error);
+  }
+}
+
 function PresetEditorApp() {
   const [target, setTarget] = useState<string>("new");
   const [name, setName] = useState("");
   const [widthText, setWidthText] = useState<string>(String(store.settings.width));
   const [draftWidth, setDraftWidth] = useState<number>(store.settings.width);
   const [ready, setReady] = useState(false);
+  // Editing one preset in place (double-clicked in the mini toolbar) instead of the
+  // add / overwrite form: the picker is hidden and the two fields act on that preset.
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    void store.load().then(() => {
+    void (async () => {
+      await store.load();
       const presets = store.settings.presets;
-      setTarget(presets.length < 30 ? "new" : "0");
-      setName(presets.length < 30 ? t("预设{seq}", { seq: presets.length + 1 }) : "");
-      setWidthText(String(store.settings.width));
-      setDraftWidth(store.settings.width);
+      // The window is reloaded on every open, so the backend hands over which preset
+      // to edit; anything else opens the add / overwrite form as before.
+      let requested: number | null = null;
+      if (isTauri) {
+        try {
+          requested = await invokeTauri<number | null>(commands.presetEditorTarget);
+        } catch {
+          requested = null;
+        }
+      }
+      const preset = requested === null ? undefined : presets[requested];
+      if (preset && requested !== null) {
+        setEditing(true);
+        setTarget(String(requested));
+        setName(preset.name);
+        setWidthText(String(preset.width));
+        setDraftWidth(preset.width);
+      } else {
+        setEditing(false);
+        setTarget(presets.length < 30 ? "new" : "0");
+        setName(presets.length < 30 ? t("预设{seq}", { seq: presets.length + 1 }) : "");
+        setWidthText(String(store.settings.width));
+        setDraftWidth(store.settings.width);
+      }
       setReady(true);
-    });
+      // The edit form drops the preset picker, so it fits a shorter card: the window
+      // is sized to the form instead of leaving a band of empty glass under it.
+      if (isTauri) {
+        void fitWindow(preset ? EDIT_HEIGHT : FORM_HEIGHT);
+      }
+    })();
   }, []);
 
   const syncNameFromTarget = (nextTarget: string) => {
@@ -105,8 +152,10 @@ function PresetEditorApp() {
       <div className="editor-card">
         <div className="editor-head" onPointerDown={startDrag}>
           <div className="min-w-0">
-            <h1 className="text-[18px] font-semibold">{t("添加或覆盖宽度预设")}</h1>
-            <p className="mt-1 text-[14px] opacity-70">{t("保存常用挡板宽度，便于在控制台或悬浮条中调用。")}</p>
+            <h1 className="text-[18px] font-semibold">{editing ? t("编辑预设") : t("添加或覆盖宽度预设")}</h1>
+            <p className="mt-1 text-[14px] opacity-70">
+              {editing ? t("修改这个预设的名称与宽度，保存后立即生效。") : t("保存常用挡板宽度，便于在控制台或悬浮条中调用。")}
+            </p>
           </div>
           <button
             type="button"
@@ -120,6 +169,7 @@ function PresetEditorApp() {
         </div>
 
         <div className="flex flex-col gap-4 py-2">
+          {!editing && (
           <label className="flex flex-col gap-1.5">
             <span className="text-sm text-[color:var(--tx-2)]">{t("操作")}</span>
             <select
@@ -130,6 +180,7 @@ function PresetEditorApp() {
               {options}
             </select>
           </label>
+          )}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm text-[color:var(--tx-2)]">{t("名称")}</span>
             <input
@@ -161,7 +212,7 @@ function PresetEditorApp() {
           </label>
         </div>
 
-        <div className="mt-2.5 flex gap-2.5">
+        <div className="mt-auto flex gap-2.5 pt-2.5">
           <button
             type="button"
             onClick={() => void closeWindow()}

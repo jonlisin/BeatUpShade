@@ -190,22 +190,85 @@ body {
   opacity: 0.4;
 }
 
-/* Chips are GlassButton (size sm), resized to a 42 px tile: the kit's press physics stays,
-   the pill geometry does not. */
+/* A preset tile is painted here rather than by the glass kit: the kit's layer draws a pill
+   silhouette that inflates past the 42 px host, and the host's own clip then shaved the top
+   corners flat. CSS keeps the same glass read and a true 13 px corner at every DPI. */
 .mini-chip-face {
-  width: 42px !important;
-  height: 42px !important;
-  min-width: 42px !important;
-  padding: 0 2px !important;
-  border-radius: 13px !important;
-  gap: 0 !important;
-  overflow: hidden !important;
-  font-size: 10px !important;
-  line-height: 1.15 !important;
+  position: relative;
+  display: flex;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  padding: 0 2px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 13px;
+  overflow: hidden;
+  color: #eef1fb;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(126% 114% at 28% -22%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(160deg, rgba(64, 72, 101, 0.93), rgba(22, 27, 42, 0.95));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 -3px 8px rgba(4, 7, 16, 0.30),
+    0 0 8px rgba(5, 8, 16, 0.30);
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.12s ease;
+}
+
+.mini-chip-face:focus-visible {
+  outline: 2px solid rgba(180, 168, 255, 0.9);
+  outline-offset: 2px;
+}
+
+.mini-chip-face:active {
+  transform: scale(0.965);
 }
 
 .mini-chip[data-active="true"] .mini-chip-face {
-  color: #ffffff !important;
+  color: #ffffff;
+  background: linear-gradient(160deg, #9182ff, #6a55f2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.20),
+    inset 0 -3px 9px rgba(46, 30, 138, 0.38),
+    0 0 10px rgba(104, 84, 240, 0.30);
+}
+
+/* On the violet tile the accent-soft value has no contrast left: the size line takes the
+   same white as the name, a shade quieter. */
+.mini-chip[data-active="true"] .mini-chip-face .mini-chip-px {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+html[data-theme="light"] .mini-chip-face {
+  color: #1b2233;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(232, 236, 247, 0.97));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(22, 28, 43, 0.10),
+    inset 0 -3px 8px rgba(28, 35, 58, 0.06),
+    0 0 8px rgba(24, 30, 48, 0.14);
+}
+
+html[data-theme="light"] .mini-chip[data-active="true"] .mini-chip-face {
+  color: #ffffff;
+  background: linear-gradient(160deg, #8a78ff, #5b45e0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 0 10px rgba(91, 69, 224, 0.26);
 }
 
 .mini-chip-text {

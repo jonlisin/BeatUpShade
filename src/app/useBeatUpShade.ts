@@ -359,7 +359,7 @@ export function useBeatUpShade() {
 
   const openPresetEditor = useCallback(() => {
     if (isTauri) {
-      invokeTauri(commands.openPresetEditor).catch((error: unknown) => {
+      invokeTauri(commands.openPresetEditor, { target: null }).catch((error: unknown) => {
         console.error(t("打开预设编辑器失败："), error);
         setStatus(t("打开预设编辑器失败"));
       });

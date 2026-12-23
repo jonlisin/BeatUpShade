@@ -6,7 +6,7 @@ use crate::state::{
 };
 use crate::{compat, elevation, platform, shortcuts, store, tray};
 use std::collections::HashMap;
-use std::sync::{Arc, atomic::Ordering};
+use std::sync::{Arc, Mutex, OnceLock, atomic::Ordering};
 use tauri::{Emitter, Manager, PhysicalPosition, State};
 
 #[tauri::command]
@@ -233,16 +233,35 @@ pub fn toggle_mini_toolbar_from_key(app: tauri::AppHandle) -> Result<(), String>
     toggle_mini_toolbar_impl(&app, false)
 }
 
+/// The preset the editor was last asked to open: `None` for the add / overwrite form,
+/// `Some(index)` to edit that preset in place. It lives here rather than in the page
+/// because opening the editor reloads it, which wipes any state the page was holding.
+static PRESET_EDITOR_TARGET: OnceLock<Mutex<Option<usize>>> = OnceLock::new();
+
+fn preset_editor_target_slot() -> &'static Mutex<Option<usize>> {
+    PRESET_EDITOR_TARGET.get_or_init(|| Mutex::new(None))
+}
+
 #[tauri::command]
-pub fn open_preset_editor(app: tauri::AppHandle) -> Result<(), String> {
+pub fn open_preset_editor(app: tauri::AppHandle, target: Option<usize>) -> Result<(), String> {
     let editor = app
         .get_webview_window("preset-editor")
         .ok_or_else(|| "找不到预设编辑器窗口".to_string())?;
+    if let Ok(mut slot) = preset_editor_target_slot().lock() {
+        *slot = target;
+    }
     // Reload so the form reflects the latest settings every time it opens.
     let _ = editor.eval("location.reload()");
     editor.show().map_err(|error| error.to_string())?;
     editor.set_focus().map_err(|error| error.to_string())?;
     Ok(())
+}
+
+/// Read once by the editor on load, so a double-click on a toolbar preset can open
+/// the form already filled in with that preset.
+#[tauri::command]
+pub fn preset_editor_target() -> Option<usize> {
+    preset_editor_target_slot().lock().ok().and_then(|slot| *slot)
 }
 
 #[tauri::command]

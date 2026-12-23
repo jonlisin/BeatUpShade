@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import {
   GlassButton,
   GlassTabs,
@@ -13,6 +13,8 @@ import { OnboardingWizard } from "./components/OnboardingWizard";
 import { ShortcutRecorder } from "./components/ShortcutRecorder";
 import { checkForUpdates } from "./update-check";
 import { useBeatUpShade } from "./useBeatUpShade";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isTauri } from "@/shared/tauri";
 import { useStatusText } from "./status-store";
 import {
   defaults,
@@ -26,6 +28,9 @@ import {
   type ThemeMode,
 } from "@/shared/settings";
 import { LOCALES, subscribeLocale, t, type Locale } from "../shared/i18n";
+// The header mark is the shipped icon itself, imported straight from the bundle
+// source so there is one copy of the artwork in the repository.
+import appIcon from "../../src-tauri/icons/128x128.png";
 
 // Both panels are only needed after a click (「关于」标签、新增预设)，先切出来按需加载。
 const AboutPanel = lazy(() => import("./components/AboutPanel").then((m) => ({ default: m.AboutPanel })));
@@ -69,6 +74,25 @@ const APPEARANCE_TABS = [
 
 export function App() {
   const b = useBeatUpShade();
+  // Frameless window: the header carries its own controls. `close()` goes through the
+  // same close handler the native button used to trigger, so "close to tray" and the
+  // cleanup of the child windows still apply.
+  const minimiseWindow = useCallback(async () => {
+    if (!isTauri) return;
+    try {
+      await getCurrentWindow().minimize();
+    } catch (error: unknown) {
+      console.error(t("最小化窗口失败："), error);
+    }
+  }, []);
+  const closeWindow = useCallback(async () => {
+    if (!isTauri) return;
+    try {
+      await getCurrentWindow().close();
+    } catch (error: unknown) {
+      console.error(t("关闭窗口失败："), error);
+    }
+  }, []);
   const { settings, actions } = b;
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Set once the launch check finds something newer: drives the red dot on the
@@ -156,26 +180,54 @@ export function App() {
 
   return (
     <main className="app-shell">
-      <header className="flex items-center gap-3 pb-0">
-        <div className="logo-tile grid h-9 w-9 place-items-center text-base font-bold"><span>B</span></div>
-        <div>
+      {/* The frameless window is moved by this title bar: every non-interactive part
+          of the header carries the drag attribute, the buttons inside stay clickable. */}
+      <header className="flex items-center gap-3 pb-0" data-tauri-drag-region>
+        {/* The mark is the shipped app icon, not a letter tile: what the user sees
+            here matches the taskbar, the tray and the installer. The art carries its
+            own silhouette, so it is placed unclipped and unadorned. */}
+        <img
+          src={appIcon}
+          alt=""
+          draggable={false}
+          data-tauri-drag-region
+          className="logo-tile h-10 w-10 shrink-0 object-contain"
+        />
+        <div data-tauri-drag-region>
           <h1 className="text-[16px] font-extrabold tracking-tight">{t("激舞挡板 BeatUpShade")}</h1>
           <p className="mt-0.5 text-[12px] text-[color:var(--tx-3)]">{t("精准遮挡 · 专注视野 · 实时跟随")}</p>
         </div>
         <div className="ml-auto flex shrink-0 flex-col items-end gap-[3px]">
-          <button
-            type="button"
-            disabled={b.runningAsAdmin}
-            title={b.runningAsAdmin ? t("当前已以管理员身份运行") : t("以管理员身份重新启动后，挡板方可覆盖于游戏窗口之上；游戏内可直接操作，无需切回桌面。")}
-            onClick={() => void b.actions.relaunchAsAdmin()}
-            className="hit-sheen inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 enabled:border-[color:var(--line-2)] enabled:bg-gradient-to-r enabled:from-[#7867ff]/30 enabled:to-[#4fb0ff]/25 enabled:text-[color:var(--tx-hi)] enabled:shadow-[0_2px_10px_rgba(120,103,255,0.25)] enabled:backdrop-blur-md enabled:hover:border-[color:var(--line-2)] enabled:hover:from-[#7867ff]/50 enabled:hover:to-[#4fb0ff]/40 enabled:hover:text-[color:var(--tx-hi)] enabled:hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)]"
-          >
-            {/* Microsoft Fluent System Icons — Shield 24 Regular (assets/Shield). */}
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
-              <path d="M12.01 21.9996C11.94 21.9996 11.86 21.9896 11.79 21.9696C11.43 21.8596 3 19.2396 3 11.9996V5.84957C3 5.45957 3.29 5.13957 3.68 5.09957C3.72 5.09957 7.33 4.71957 11.61 2.10957C11.85 1.95957 12.15 1.95957 12.39 2.10957C16.67 4.72957 20.28 5.09957 20.32 5.09957C20.7 5.13957 21 5.45957 21 5.84957V11.9996C21 19.2396 12.58 21.8596 12.22 21.9696C12.15 21.9896 12.08 21.9996 12 21.9996H12.01ZM4.51 6.49957V11.9996C4.51 17.5296 10.76 20.0196 12.01 20.4596C13.26 20.0196 19.51 17.5296 19.51 11.9996V6.49957C18.24 6.27957 15.36 5.58957 12.01 3.62957C8.66 5.59957 5.77 6.27957 4.51 6.49957Z" fill="currentColor" opacity="0.95" />
-            </svg>
-            {b.runningAsAdmin ? t("已以管理员身份运行") : t("以管理员身份重新启动")}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={b.runningAsAdmin}
+              title={b.runningAsAdmin ? t("当前已以管理员身份运行") : t("以管理员身份重新启动后，挡板方可覆盖于游戏窗口之上；游戏内可直接操作，无需切回桌面。")}
+              aria-label={b.runningAsAdmin ? t("当前已以管理员身份运行") : t("以管理员身份重新启动")}
+              onClick={() => void b.actions.relaunchAsAdmin()}
+              className="admin-shield hit-sheen grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 enabled:border-[color:var(--line-2)] enabled:bg-gradient-to-br enabled:from-[#7867ff]/35 enabled:to-[#4fb0ff]/28 enabled:text-[color:var(--tx-hi)] enabled:shadow-[0_2px_10px_rgba(120,103,255,0.25)] enabled:backdrop-blur-md enabled:hover:from-[#7867ff]/55 enabled:hover:to-[#4fb0ff]/42 enabled:hover:text-[color:var(--tx-hi)] enabled:hover:shadow-[0_4px_16px_rgba(120,103,255,0.4)]"
+            >
+              {/* Microsoft Fluent System Icons — Shield 24 Regular (assets/Shield).
+                  The label lives in the tooltip: at 22 px only the shield reads clearly. */}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+                <path d="M12.01 21.9996C11.94 21.9996 11.86 21.9896 11.79 21.9696C11.43 21.8596 3 19.2396 3 11.9996V5.84957C3 5.45957 3.29 5.13957 3.68 5.09957C3.72 5.09957 7.33 4.71957 11.61 2.10957C11.85 1.95957 12.15 1.95957 12.39 2.10957C16.67 4.72957 20.28 5.09957 20.32 5.09957C20.7 5.13957 21 5.45957 21 5.84957V11.9996C21 19.2396 12.58 21.8596 12.22 21.9696C12.15 21.9896 12.08 21.9996 12 21.9996H12.01ZM4.51 6.49957V11.9996C4.51 17.5296 10.76 20.0196 12.01 20.4596C13.26 20.0196 19.51 17.5296 19.51 11.9996V6.49957C18.24 6.27957 15.36 5.58957 12.01 3.62957C8.66 5.59957 5.77 6.27957 4.51 6.49957Z" fill="currentColor" opacity="0.95" />
+              </svg>
+            </button>
+            {/* A frameless window owns its close and minimise buttons. The title bar is
+                fixed-size, so there is no maximise: the pair mirrors a native frame. */}
+            <div className="flex items-center gap-[2px]" role="group" aria-label={t("窗口控制")}>
+              <button type="button" className="win-btn" title={t("最小化")} aria-label={t("最小化")} onClick={() => void minimiseWindow()}>
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                  <path d="M2.2 5h5.6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                </svg>
+              </button>
+              <button type="button" className="win-btn win-btn-close" title={t("关闭")} aria-label={t("关闭")} onClick={() => void closeWindow()}>
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                  <path d="M2.6 2.6l4.8 4.8M7.4 2.6L2.6 7.4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
           {/* Theme, language and the guide sit in one row under the elevation pill:
               the two settings that used to live on the Settings page are one click
               away from every page now. */}

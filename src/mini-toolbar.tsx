@@ -121,6 +121,16 @@ function MiniToolbar() {
     commit();
   };
 
+  // Double-clicking an unlocked chip opens that preset in the frameless editor, so a
+  // name or width can be fixed without hunting for Ctrl + N and the picker. Locked
+  // presets stay a single click: their whole point is not to be touched by accident.
+  const editPreset = (index: number) => {
+    if (!isTauri) return;
+    invokeTauri(commands.openPresetEditor, { target: index }).catch((error: unknown) => {
+      console.error(t("打开预设编辑器失败："), error);
+    });
+  };
+
   const toggleLock = (index: number) => {
     const preset = settings.presets[index];
     if (!preset) return;
@@ -401,16 +411,26 @@ function MiniToolbar() {
                 data-active={active ? "true" : undefined}
                 hidden={index >= visible}
                 onPointerDown={(event) => beginChipDrag(event, index)}
+                onDoubleClick={(event) => {
+                  if (preset.positionLocked || suppressClick.current) return;
+                  if (event.target instanceof Element && event.target.closest(".mini-lock")) return;
+                  event.preventDefault();
+                  editPreset(index);
+                }}
               >
-                <GlassButton
-                  size="sm"
-                  material={active ? "tinted" : "clear"}
-                  tint={active ? undefined : 0.4}
-                  pull={false}
+                {/* A plain tile, not a GlassButton: the kit's glass layer draws its silhouette for a
+                    pill and inflates past the 42 px host, so the clip of that host flattened the top
+                    corners. The tile is painted in CSS instead and keeps its rounded top at every DPI. */}
+                <button
+                  type="button"
                   className={`mini-chip-face${active ? " accent-fill" : ""}`}
                   aria-pressed={active}
                   aria-label={t("{name}，{width} 像素", { name: t(preset.name || "预设"), width: preset.width })}
-                  title={t("{name} · {width} px", { name: t(preset.name || "预设"), width: preset.width })}
+                  title={
+                    preset.positionLocked
+                      ? t("{name} · {width} px", { name: t(preset.name || "预设"), width: preset.width })
+                      : `${t("{name} · {width} px", { name: t(preset.name || "预设"), width: preset.width })} · ${t("双击编辑")}`
+                  }
                   onClick={() => {
                     if (suppressClick.current) {
                       suppressClick.current = false;
@@ -423,7 +443,7 @@ function MiniToolbar() {
                     <span className="mini-chip-name">{t(preset.name || "预设")}</span>
                     <span className="mini-chip-px">{preset.width}px</span>
                   </span>
-                </GlassButton>
+                </button>
 
                 <button
                   type="button"

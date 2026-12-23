@@ -4,24 +4,25 @@ BeatUpShade is a Windows desktop screen-shade utility built with Tauri 2, Rust, 
 
 The main settings window is built with React 19 and Tailwind CSS v4 on top of a liquid-glass component library; the shade overlay, mini toolbar, and preset editor remain lightweight native TypeScript pages.
 
-> **Run as administrator for seamless in-game shade interaction.** With administrator rights the shades sit above the game window and receive mouse input, so you can select and adjust them inside the game without clicking back to the desktop. Use the **Relaunch as administrator** button at the top-right of the main window, or right-click the executable and choose **Run as administrator**. BeatUpShade starts unelevated on purpose, so a declined UAC prompt cannot trap the app in a relaunch loop.
+> **Run as administrator for seamless in-game shade interaction.** With administrator rights the shades sit above the game window and receive mouse input, so you can select and adjust them inside the game without clicking back to the desktop. Click the shield icon at the top-right of the main window, or right-click the executable and choose **Run as administrator**. BeatUpShade starts unelevated on purpose, so a declined UAC prompt cannot trap the app in a relaunch loop.
 
 ## Features
 
 - Finds `audition.exe` and `BeatWorld.exe` first; choose another target from the window list or use the window picker.
 - Follows the target window and supports showing, hiding, locking, and interactively adjusting the shades.
-- Opt-in elevation: a normal double-click starts unelevated, and the **Relaunch as administrator** button in the header relaunches it elevated in one click when the shades need to sit above the game window.
+- Opt-in elevation: a normal double-click starts unelevated, and the shield icon in the header relaunches it elevated in one click when the shades need to sit above the game window.
 - Adjusts symmetric shade width, height, and vertical position; includes width presets, preset sorting, and a mini floating toolbar.
+- The main window draws its own title bar — frameless, with theme-aware corners and rim, minimise and close at the top right, and a draggable title area — and its mark is the icon that ships with the installer.
 - The main window is fixed at 552 × 552 and split into Console, Appearance, Shortcuts, Settings, and About pages; Appearance has Position & Size, Color & Image, and Width Presets sub-tabs.
 - Interface language: Simplified Chinese, Traditional Chinese or English, following the system language by default. Language and theme both live at the top right of the header; the window, the mini toolbar, the preset window and the tray menu switch together.
 - Theme: light, dark or follow the system, cycled from a single header icon (sun, moon, A for follow-the-system). In light theme the violet primaries use white ink and the slider handle keeps a visible rim; the shade preview and the shades themselves stay dark, because they stand in for a game screen.
 - A tray icon stays resident: its right-click menu shows or hides the shades, toggles the mini toolbar, locks the position, switches width presets, exports/imports config, and quits; left-clicking the icon brings the main window back.
 - Shortcuts are rebindable: click a keycap on the Shortcuts page and press the new combination. Show/hide shades, shrink to minimum, add preset and show/hide the mini toolbar all work system-wide, in game included.
 - A built-in compatibility self-check reports whether the app runs elevated, whether the target window is exclusive fullscreen (where an overlay cannot draw above the game), and whether display scaling matches the shade dimensions. It runs once on launch and can be re-run at any time.
-- A three-step first-run guide explains what the tool does, why it needs administrator rights, and how to pick the target window; reopen it any time from Guide in the header.
+- A five-step first-run guide explains what the tool does, why it needs administrator rights, and how to pick the target window; reopen it any time from Guide in the header.
 - Settings export to JSON and import on another machine, carrying presets, appearance, and shortcuts. An import backs up the current settings to `settings.backup.json` first.
 - The shade preview reuses the overlay window's real DOM and styles, so the preview matches the live result.
-- Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window — a frameless card dismissed with `✕` or `Esc` — that adds a new preset or replaces an existing one.
+- Up to 30 width presets; `Ctrl + N` or the Add button opens a separate preset editor window — a frameless card dismissed with `✕` or `Esc` — that adds a new preset or replaces an existing one. Double-clicking an unlocked preset on the mini toolbar opens that same window pre-filled with the preset, so its name and width can be edited in place.
 - The mini toolbar uses the glass style, shows at most 10 presets in one row, and folds the rest behind a `+N` button; expanding adapts the window height to the rows shown, and the bottom-right handle resizes it manually.
 - Customizes color, opacity, solid-color mode, and image backgrounds. Supported image formats are PNG, SVG, JPEG, WebP, GIF, and BMP; each image must be no larger than 1.5 MB.
 - A fixed 300 px width ruler with 10 segments, two tick levels, and labels 1–10 appears while a shade is selected, or for about 3 seconds after applying a preset or adjusting width.
@@ -37,7 +38,7 @@ The left column holds the console controls and game-window picker; the right col
 
 ![BeatUpShade main window (light)](docs/images/beatupshade-light.png)
 
-The same window in light theme: white ink on the deeper violet primaries, a slider handle with a visible rim, and the glass app mark beside the title.
+The same window in light theme: white ink on the deeper violet primaries, a slider handle with a visible rim, and a title bar that follows the theme.
 
 ## Changelog
 
@@ -55,7 +56,7 @@ Each release's notes live on the [GitHub Releases](https://github.com/jonlisin/B
 2. Run the installer and follow its prompts.
 3. Launch BeatUpShade and select or pick a window to follow.
 
-`v1.3.10` is the current recommended download: grab `BeatUpShade_1.3.10_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
+`v1.3.11` is the current recommended download: grab `BeatUpShade_1.3.11_x64-setup.exe` from the Releases page and verify it against the SHA256 listed in the release notes. The older `v1.0.0-rc.1` and `v1.0.0-rc.2` are pre-release candidates; `rc.1` is missing its installer, so do not install from it. Code signing is not configured in the current workflow, so an unsigned installer may trigger a Windows SmartScreen warning.
 
 ## Keyboard shortcuts
 
@@ -125,7 +126,7 @@ On Windows, settings are stored at:
 
 **Why is the target window list empty?** Make sure the target application is running, then refresh the list. The picker can select other visible windows.
 
-**Why can I not click or drag the shades inside the game?** The game window sits above normal-privilege windows, so an unelevated shade is covered and receives no mouse input. Elevate BeatUpShade: click **Relaunch as administrator** at the top-right of the main window, or right-click the executable and choose **Run as administrator**. The shades then line up with the game window seamlessly and no click back to the desktop is needed.
+**Why can I not click or drag the shades inside the game?** The game window sits above normal-privilege windows, so an unelevated shade is covered and receives no mouse input. Elevate BeatUpShade: click the shield icon at the top-right of the main window, or right-click the executable and choose **Run as administrator**. The shades then line up with the game window seamlessly and no click back to the desktop is needed.
 
 **Why are shortcuts not working?** Check that “Enable shortcuts” is turned on. Arrow keys also require a selected, unlocked shade; `-` works only while the main window is active.
 

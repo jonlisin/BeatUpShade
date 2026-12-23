@@ -4,6 +4,23 @@
 
 Notable changes to BeatUpShade are recorded here.
 
+## [1.3.11] - 2026-12-23
+
+### Changed
+
+- **The main window draws its own title bar.** The system frame is gone: the window is frameless, its corners, rim and title bar follow the light / dark theme, the minimise and close buttons sit top right, and the title area drags the window. Nothing about the header now comes from Windows.
+- **Elevation is a shield icon instead of a sentence.** The long "Relaunch as administrator" label looked out of place in a 552 px window; it is now a round shield button that keeps the full wording in its tooltip and accessible name and greys out once elevated. Theme, language and the guide moved to the row beneath it.
+- **The header mark is the app icon.** The letter tile is replaced by the icon that ships with the installer, imported from `src-tauri/icons`, so the header matches the taskbar and the tray.
+- **Presets on the mini toolbar are drawn as plain glass tiles.** They used to be rendered by the liquid-glass button, whose pill silhouette was wider than the tile and got clipped by the row, which shaved the top edge. The active tile is still white on violet.
+
+### Added
+
+- **Double-click a preset on the mini toolbar to edit it.** Unlocked presets open the frameless preset editor pre-filled with that preset's name and width; the add / overwrite form is unchanged.
+
+### Fixed
+
+- **Missing and stale translations.** Every one of the 353 interface strings was audited across Simplified Chinese, Traditional Chinese and English; the missing keys were added. Guide step 2 and the compatibility notice now point at the shield icon at the top right instead of a text button that no longer exists, and both English and Traditional Chinese guides were re-checked screen by screen for leftovers and overflow.
+
 ## [1.3.10] - 2026-12-22
 
 ### Fixed
